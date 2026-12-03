@@ -55,6 +55,19 @@ ini, jadi label `head` diisi pseudo-label dari model SH17 (conf ≥ 0,5). Hasil:
 
 Hasil di `runs/train/<name>/` (tidak di-commit). Metrik untuk laporan disalin ke `docs/assets/`.
 
+## 3. Classifier APD scikit-learn (stage 3)
+
+Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
+
+```
+.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi01.csv
+.venv\Scripts\python training/train_classifier.py
+```
+
+Output: `data/ppe-clf/dataset_clean.csv`, `models/ppe-clf.joblib` (tidak di-commit), dan `docs/assets/classifier/`
+(metrics.md/json, confusion matrix tiap model + aturan stage 2, feature importance, sebaran label). Rancangan fitur &
+kelas: `docs/design.md` bagian 7.
+
 ## Atribusi
 
 SH17 Dataset, CC BY-NC-SA 4.0 — H. M. Ahmad and A. Rahimi, arXiv:2407.04590, 2024.

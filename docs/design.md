@@ -169,6 +169,23 @@ mengirim `0` sebelum jam tersinkron).
 | `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
 | `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision"}` |
+| `<prefix>/<node>/sensors` | ESP32 → server, dashboard (stage 3) | 0 | `{"ts":...,"node":"gate1","ldr":1830,"light_pct":45,"pir":1,"ir":0,"temp_c":29.5,"hum":71}` |
+
+**Stage 3: prediksi classifier di `detection`.** Payload `detection` di atas tetap, ditambah field dari classifier
+scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
+
+```json
+{"ts":1796316248.2,"person_count":1,
+ "persons":[{"id":2,"helmet":false,"vest":true,"violation_s":3.5,"cls":"TANPA_HELM","conf":0.91}],
+ "violators":[2],
+ "prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"random_forest","violation_s":3.5,
+               "probs":{"PATUH":0.05,"TANPA_APD":0.03,"TANPA_HELM":0.91,"TANPA_ROMPI":0.01}}}
+```
+
+- `cls` ∈ `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`; `prediction.cls` = orang dengan pelanggaran terberat
+  (TANPA_APD > TANPA_HELM > TANPA_ROMPI > PATUH, lalu terlama), atau `KOSONG` jika tidak ada orang di ROI.
+- `helmet`/`vest` per orang selalu konsisten dengan `cls`. `model` = `rule` jika server berjalan tanpa file model.
+- ESP32 menggerakkan aktuator dari `prediction.cls` lewat tabel pemetaan (bukan ambang buatan sendiri).
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -237,3 +254,22 @@ Satu baris per kejadian, diawali tag:
 [NET] wifi connected ip=10.10.0.2          (irisan 2)
 [MQTT] rx detection person_count=1 violators=1   (irisan 2)
 ```
+
+## 7. Classifier APD scikit-learn (stage 3)
+
+YOLO26 tetap pendeteksi utama (person, head, helmet, safety-vest). Keputusan "APD dipakai atau tidak" per orang, yang
+di stage 2 dibuat oleh aturan geometri (`compliance.py`), di stage 3 dibuat oleh classifier scikit-learn yang dilatih
+dari rekaman webcam tim.
+
+| Bagian | Isi |
+|---|---|
+| Kelas | `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (4 kelas; `KOSONG` hanya dari pipeline) |
+| Fitur (23, `vision/features.py`) | Orang: conf, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, kecerahan area orang. Helm & rompi terbaik milik orang itu: conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam kotak orang, jumlah. Kepala: conf, posisi, IoU kepala-helm |
+| Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2) dan sensor ESP32 (`light_pct`, `light_raw`, `motion`, `obstacle`, `temp_c`, `hum`) |
+| Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 |
+| Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
+
+Sensor lingkungan (LDR, PIR, DHT11, IR) dicatat di setiap baris dan ditampilkan di dashboard, tetapi **tidak** dipakai
+sebagai fitur: suhu/kelembapan tidak menentukan apakah seseorang memakai helm, dan memasukkannya hanya membuat model
+menghafal kondisi ruangan saat rekaman. Kecerahan dari kamera sudah menjadi fitur.
+
