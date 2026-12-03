@@ -710,7 +710,7 @@ void setup() {
   tlsClient.setCACert(CA_CERT);  // verifikasi sertifikat broker (bukan setInsecure)
   tlsClient.setHandshakeTimeout(30);  // detik; 8 s terlalu singkat untuk simulasi di browser wokwi.com
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  mqtt.setBufferSize(1024);      // payload detection bisa > 256 byte (default)
+  mqtt.setBufferSize(2048);      // payload detection: ~350 byte untuk 1 orang, +~95 byte/orang (default 256)
   mqtt.setCallback(onMqttMessage);
 
   stateSince = millis();

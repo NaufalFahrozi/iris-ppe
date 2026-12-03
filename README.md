@@ -70,6 +70,13 @@ wokwi.com di browser, lalu menjalankan vision di jendela sendiri. Di wokwi.com t
 8. Server vision (kamera → YOLO → MQTT): `.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show`
    (`--source` = nomor kamera; di laptop tim webcam USB = 1).
 
+9. Stage 3, classifier scikit-learn (panduan lengkap: [docs/panduan-rekam-dataset.md](docs/panduan-rekam-dataset.md)):
+   - Rekam dataset: `.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv`
+     (tombol 1-4 = label, 0 = jeda; tambah `--no-mqtt` kalau rakitan ESP32 belum nyala).
+   - Cek jumlah data: `.venv\Scripts\python training/dataset_stats.py`
+   - Latih & evaluasi: `.venv\Scripts\python training/train_classifier.py` → `models/ppe-clf.joblib` + metrik di
+     `docs/assets/classifier/`. Setelah file model ada, `run_vision.py` otomatis memakai classifier (tanpa model = aturan geometri).
+
 **Panduan uji & demo langkah demi langkah: [docs/demo-runbook.md](docs/demo-runbook.md).**
 Rancangan, GPIO, state machine, dan format MQTT: [docs/design.md](docs/design.md). Hasil uji: [docs/testing-log.md](docs/testing-log.md).
 

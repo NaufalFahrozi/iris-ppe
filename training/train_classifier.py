@@ -80,7 +80,7 @@ def split(df: pd.DataFrame, test_size: float, seed: int):
     seg_per_class = df.groupby("label")["segment"].nunique()
     if seg_per_class.min() >= n_splits:
         sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-        tr, te = next(sgkf.split(df, df["label"], groups=df["segment"]))
+        tr, te = next(sgkf.split(df, df["label"].to_numpy(dtype=object), groups=df["segment"].to_numpy(dtype=object)))
         return df.iloc[tr], df.iloc[te], f"StratifiedGroupKFold per segmen ({n_splits} lipatan, 1 lipatan = test)"
     # Fallback: segmen terlalu sedikit -> tiap segmen dipotong menurut waktu (awal = train, akhir = test)
     print(f"[SPLIT] PERINGATAN: segmen per kelas minimal {seg_per_class.min()} < {n_splits}; pakai split waktu "
@@ -184,10 +184,12 @@ def main() -> None:
     train, test, split_desc = split(df, args.test_size, args.seed)
     print(f"[SPLIT] {split_desc}: train {len(train)} baris ({train['segment'].nunique()} segmen), "
           f"test {len(test)} baris ({test['segment'].nunique()} segmen)")
-    Xtr, ytr, Xte, yte = train[FEATURES].values, train["label"].values, test[FEATURES].values, test["label"].values
+    # .to_numpy(dtype=object): pandas 3 menyimpan teks sebagai array Arrow yang tidak bisa diindeks scikit-learn
+    Xtr, Xte = train[FEATURES].to_numpy(dtype=float), test[FEATURES].to_numpy(dtype=float)
+    ytr, yte = train["label"].to_numpy(dtype=object), test["label"].to_numpy(dtype=object)
 
     # Pemilihan model: cross-validation per segmen di data TRAIN saja (data test tidak dipakai untuk memilih)
-    cv_groups = train["segment"].values
+    cv_groups = train["segment"].to_numpy(dtype=object)
     n_cv = int(min(5, train.groupby("label")["segment"].nunique().min()))
     results = {}
     for name, est in candidates(args.seed).items():
@@ -206,7 +208,7 @@ def main() -> None:
 
     best_name = max(results, key=lambda n: (results[n][1]["cv_f1_macro_mean"] or 0, results[n][1]["f1_macro"]))
     best, best_m = results[best_name]
-    rule = evaluate(yte, test["rule_cls"].values) if "rule_cls" in test else None
+    rule = evaluate(yte, test["rule_cls"].to_numpy(dtype=object)) if "rule_cls" in test else None
     print(f"[MODEL] terpilih: {best_name}")
     if rule:
         print(f"[RULE]  aturan geometri stage 2 pada data test yang sama: acc {fmt(rule['accuracy'])} "
