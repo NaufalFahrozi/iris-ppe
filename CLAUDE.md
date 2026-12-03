@@ -195,6 +195,14 @@ Kamera zona ────┼─► Server vision terpusat (laptop, GPU RTX 4050)
 - **Serial Monitor:** firmware mencetak log terstruktur (koneksi WiFi/MQTT, payload diterima, transisi state, aksi aktuator). Ini bukti untuk rubrik Serial dan Debugging.
 - **Broker MQTT (diputuskan 2026-10-29):** pakai **HiveMQ public broker** `broker.hivemq.com` port **8883 (TLS)**, tanpa username/password. Alasan: paket gratis HiveMQ Cloud Serverless sudah tidak bisa dibuat pengguna baru (dipensiunkan 31 Des 2026); Starter hanya trial 15 hari dan meminta kartu, sehingga link Wokwi dan bukti laporan bisa mati setelah trial. Konsekuensi yang ditulis di laporan: broker publik tanpa autentikasi (siapa pun yang tahu topic bisa membaca/mengirim pesan), tanpa SLA. Topic memakai prefix unik untuk menghindari tabrakan, bukan sebagai pengaman. Host, port, kredensial, dan prefix dibaca dari konfigurasi (`.env`) agar bisa pindah ke HiveMQ Cloud ber-autentikasi tanpa ubah logika.
 - **Privasi:** tanpa face recognition, tanpa menyimpan video. Hanya event dan angka yang dikirim.
+- **Stage 3 – classifier scikit-learn (diputuskan agent 2026-12-03, Nopal memberi kendali penuh):** YOLO tetap
+  pendeteksi utama; keputusan per orang dibuat classifier sklearn dari 23 fitur deteksi YOLO (posisi/keyakinan
+  helm, rompi, kepala relatif badan). Kelas `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (+ `KOSONG` dari
+  pipeline). Data = rekaman webcam tim (`docs/panduan-rekam-dataset.md`), split per segmen rekaman, model terpilih dari
+  DT/RF/LogReg dengan CV-F1. Sensor LDR/PIR/DHT11/IR dicatat & ditampilkan, **bukan** fitur (tidak menentukan APD
+  dipakai). Kelas AMAN/WASPADA/BAHAYA dari sensor lingkungan ditolak: labelnya akan ditentukan ambang buatan sendiri
+  (rule-based terselubung). Hasil dikirim di `detection.prediction`; ESP32 memetakan `cls` ke aktuator. Rincian
+  `docs/design.md` bagian 5 & 7.
 - **Keterbatasan yang diakui di laporan:** tailgating tidak 100% tertutup; akurasi bergantung pada cahaya, sudut, oklusi, dan kerumunan; kapasitas satu GPU terbatas; server terpusat adalah titik tunggal kegagalan. Sistem diposisikan sebagai alat bantu pengawasan, bukan pengganti prosedur K3.
 
 ### 5.1 Model
@@ -417,3 +425,5 @@ Catat untuk setiap tes: Test Case, Input/Condition, Expected Result, Actual Resu
 - Dokumen pendukung: `docs/demo-runbook.md` (panduan uji webcam & video demo), `docs/report-draft.md` (draf 16 bab laporan), `docs/report-sources.md` (data resmi terverifikasi)
 - Video demo direkam 2026-10-30 (log event: `docs/assets/demo/events-rekaman.csv`). Hasil uji resmi T1-T6 lulus. Laporan final (format akhir oleh Delima): `docs/SIC8_Stage 2_Montblanc_IRIS Smart PPE Compliance Gate and Monitoring System Using Computer Vision.docx`. Video: https://drive.google.com/file/d/1giYchnkk2TzmtZAvprm3sBxQMqTbNg5-/view?usp=drive_link
 - [ ] 7. Finalisasi & pengumpulan
+- Stage 3: [x] pipeline classifier sklearn (logger CSV, training+evaluasi, inferensi live, MQTT) · [ ] rekam dataset
+  tim · [ ] latih & masukkan metrik ke laporan
