@@ -52,7 +52,10 @@ wokwi.com di browser, lalu menjalankan vision di jendela sendiri. Di wokwi.com t
 1. Salin `.env.example` menjadi `.env`, isi `WOKWI_CLI_TOKEN` (MQTT sudah terisi untuk broker publik). Jangan di-commit.
 2. Python: `uv venv --python 3.12 .venv`, pasang PyTorch CUDA (`uv pip install --python .venv torch torchvision --torch-backend=auto`),
    lalu `uv pip install --python .venv -r requirements.txt`.
-3. Firmware: `cd firmware && pio run`.
+3. Firmware (`cd firmware`):
+   - Rakitan fisik: salin `src/secrets.example.h` jadi `src/secrets.h`, isi SSID/password hotspot (jangan di-commit),
+     lalu `pio run -e esp32dev -t upload` dan `pio device monitor`.
+   - Simulasi Wokwi: `pio run -e wokwi`.
 4. Uji otomatis di Wokwi (dari root repo):
    - Mode TEST (tombol): `.venv\Scripts\python firmware/test/run_tests.py`
    - End-to-end MQTT (ESP32 mode LIVE ↔ broker ↔ Python): `.venv\Scripts\python firmware/test/mqtt_e2e.py gate` / `zone`

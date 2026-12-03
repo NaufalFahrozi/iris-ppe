@@ -79,6 +79,16 @@ urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmwa
 | 18 | kanan | Output | 220 Ω → LED hijau → GND | |
 | 17 | kanan | Output | 220 Ω → LED kuning → GND | |
 | 16 | kanan | Output | 220 Ω → LED merah → GND | |
+| 34 | kiri | Input-only | PIR HC-SR501 OUT (VCC 5 V) | Stage 3. HIGH = ada gerakan; pemanasan ±1 menit |
+| 35 | kiri | Input-only, ADC1 | LDR AO (VCC 3V3) | Stage 3. 0..4095; `LDR_DARK_IS_HIGH` menentukan arah `light_pct` |
+| 13 | kiri | Input | DHT11 DATA (VCC 3V3) | Stage 3. Suhu & kelembapan, dibaca tiap 2 s |
+| 36 (VP) | kiri | Input-only | Modul IR obstacle OUT (VCC 3V3) | Stage 3, opsional (`USE_IR`). LOW = ada halangan |
+| 4 | kanan | Output | Relay IN1 (VCC 5 V) | Stage 3, opsional (`USE_RELAY`). Aktif LOW, untuk lampu/sirene alarm |
+
+**Rakitan fisik stage 3** (panduan wiring: `stage3-hardware/` di folder proyek): pin stage 2 tidak berubah; slide
+switch diganti kabel jumper ke GND (posisi "kiri" = jumper terpasang). Buzzer di kit adalah **buzzer aktif**, jadi
+firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM karena piezo Wokwi pasif). ADC2
+(GPIO 0, 2, 4, 12–15, 25–27) tidak bisa dibaca saat WiFi aktif, karena itu LDR memakai GPIO 35 (ADC1).
 
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
 pull-up internal). GPIO 16/17 aman pada modul ESP32-WROOM (DevKitC v4); pada modul WROVER keduanya dipakai PSRAM.
@@ -94,6 +104,35 @@ bersama).
 
 Evaluasi dilakukan setiap loop dari **snapshot deteksi** terakhir: `person_count`, daftar pelanggar, APD yang kurang,
 dan umur snapshot. Pada `SOURCE=LIVE` snapshot berasal dari MQTT; pada `SOURCE=TEST` dari tombol.
+
+**Stage 3: aktuator digerakkan oleh kelas prediksi classifier.** Snapshot sekarang berisi `cls` (kelas ML),
+`conf`, dan `person_count`. Firmware tidak lagi menghitung "patuh/tidak" sendiri: ia mencari baris kelas di tabel
+`CLASS_TABLE` (`firmware/src/main.cpp`) lalu menjalankan aksinya.
+
+| Kelas (`cls`) | Gerbang | Zona | Relay sirene | OLED |
+|---|---|---|---|---|
+| `kosong` | `IDLE` | `NORMAL` | — | SIAP / AMAN |
+| `patuh` | `GRANTED` (jendela buka & rearm tetap berlaku) | `NORMAL` | — | MASUK / AMAN |
+| `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | saat `ALARM` | "Kurang: HELM" |
+| `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | saat `ALARM` | "Kurang: ROMPI" |
+| `tanpa_apd` | `DENIED` + sirene | `ALARM` langsung | ya | "HELM + ROMPI" |
+| `bahaya` (cadangan) | `DENIED` + sirene | `ALARM` langsung | ya | "AREA BAHAYA" |
+| kelas tak dikenal | seperti `tanpa_apd` (fail-safe) | | | |
+
+Nama kelas dinormalisasi (huruf kecil; `kurang_helm`/`kurang_rompi` disamakan dengan `tanpa_*`). Baris kedua OLED
+selalu menampilkan output model, mis. `ML tanpa_helm 91%`, dan Serial mencetak `[ML] cls=... conf=...`.
+
+Asal kelas dicatat sebagai `driver` di status:
+
+| `driver` | Kapan | Sumber kelas |
+|---|---|---|
+| `ml` | `SOURCE=LIVE` dan server mengirim `prediction` | classifier scikit-learn di server |
+| `rule` | `SOURCE=LIVE`, server lama tanpa `prediction` (mis. simulator stage 2) | orang terburuk dari `helmet`/`vest` per orang |
+| `test` | `SOURCE=TEST` | tombol `PERSON/HELMET/VEST` meniru keluaran classifier |
+
+Eskalasi zona untuk `tanpa_helm`/`tanpa_rompi` memakai durasi pelanggaran dari server (`violation_s`, hasil tracking
+per orang; fallback timer lokal). Itu kebijakan waktu (berapa lama pelanggaran dibiarkan sebelum alarm, sama seperti
+stage 2), bukan klasifikasi: jenis pelanggaran dan keputusan patuh/tidak tetap dari model.
 
 ### 4.1 Mode gerbang
 
@@ -154,6 +193,14 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 | `ZONE_WARN_S` | 3 *(tuning)* | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 *(tuning)* | Batas eskalasi ke alarm |
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
+| `SENSOR_PERIOD_MS` | 2000 | Baca & publish sensor lingkungan (DHT11 maks 1 Hz) |
+| `USE_PIR`, `USE_LDR`, `USE_DHT`, `USE_IR`, `USE_RELAY` | true, true, true, false, false | Komponen yang terpasang (build Wokwi: sensor mati) |
+| `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
+| `RELAY_ACTIVE_LOW`, `LDR_DARK_IS_HIGH` | true, true | Polaritas modul; cek saat uji hardware |
+
+**WiFi:** SSID & password hotspot di `firmware/src/secrets.h` (salin dari `secrets.example.h`; masuk `.gitignore`).
+Tanpa file itu firmware memakai `Wokwi-GUEST` dengan channel 6 (khusus simulasi). Build: `pio run -e esp32dev -t
+upload` untuk hardware, `pio run -e wokwi` untuk simulasi (menambah `-DIRIS_WOKWI`).
 
 ## 5. MQTT (final irisan 2)
 
@@ -165,8 +212,8 @@ mengirim `0` sebelum jam tersinkron).
 | Topic | Arah | QoS / retain | Payload |
 |---|---|---|---|
 | `<prefix>/<node>/detection` | server → ESP32, dashboard | 0 | `{"ts":1793210995.2,"person_count":2,"persons":[{"id":1,"helmet":true,"vest":true,"violation_s":0.0},{"id":2,"helmet":false,"vest":true,"violation_s":4.5}],"violators":[2]}` |
-| `<prefix>/<node>/status` | ESP32 → dashboard | 0 / **retain** | `{"ts":...,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":2,"violation_s":0.0}` |
-| `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0}` |
+| `<prefix>/<node>/status` | ESP32 → dashboard | 0 / **retain** | `{"ts":...,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":2,"violation_s":0.0,"cls":"tanpa_helm","conf":0.91,"driver":"ml"}` |
+| `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0,"cls":"tanpa_helm","conf":0.91}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
 | `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision"}` |
 | `<prefix>/<node>/sensors` | ESP32 → server, dashboard (stage 3) | 0 | `{"ts":...,"node":"gate1","ldr":1830,"light_pct":45,"pir":1,"ir":0,"temp_c":29.5,"hum":71}` |
@@ -185,7 +232,12 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 - `cls` ∈ `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`; `prediction.cls` = orang dengan pelanggaran terberat
   (TANPA_APD > TANPA_HELM > TANPA_ROMPI > PATUH, lalu terlama), atau `KOSONG` jika tidak ada orang di ROI.
 - `helmet`/`vest` per orang selalu konsisten dengan `cls`. `model` = `rule` jika server berjalan tanpa file model.
-- ESP32 menggerakkan aktuator dari `prediction.cls` lewat tabel pemetaan (bukan ambang buatan sendiri).
+- ESP32 menggerakkan aktuator dari `prediction.cls` lewat tabel pemetaan `CLASS_TABLE` (bagian 4), bukan ambang
+  buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
+- ESP32 juga menerima topic opsional `<prefix>/<node>/prediction` berisi `{"ts","label"|"cls","confidence"|"conf",
+  "model","person_count","violation_s"}`. Selama topic itu aktif, `detection` tanpa `prediction` diabaikan.
+- `sensors`: dikirim tiap `SENSOR_PERIOD_MS` dan langsung saat PIR berubah. Field sensor yang tidak terpasang atau
+  gagal dibaca (DHT11 → NaN) tidak dikirim. `ts` = 0 sebelum NTP sinkron, jadi penerima memakai waktu terima.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -249,10 +301,12 @@ Satu baris per kejadian, diawali tag:
 ```
 [BOOT] IRIS node=gate1 role=GATE source=TEST
 [INPUT] person=1 helmet=1 vest=0
-[STATE] IDLE -> DENIED missing=vest
-[ACT] servo=0 led=RED buzzer=ON
+[STATE] IDLE -> DENIED cls=tanpa_rompi missing=vest persons=1
+[ACT] servo=0 gate=closed
+[ACT] relay=ON                              (stage 3, jika USE_RELAY)
 [NET] wifi connected ip=10.10.0.2          (irisan 2)
-[MQTT] rx detection person_count=1 violators=1   (irisan 2)
+[ML] cls=tanpa_helm conf=0.91 model=random_forest driver=ml persons=1   (stage 3)
+[SENSOR] {"ts":0,"node":"gate1","ldr":2710,"light_pct":34,"pir":1,"temp_c":29.0,"hum":71}   (stage 3, tiap 10 s)
 ```
 
 ## 7. Classifier APD scikit-learn (stage 3)
