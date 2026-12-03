@@ -96,6 +96,34 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Breadboard dipakai, tapi bukan buat ESP32</h2>
+  <p>Breadboard jadi <b>papan sambungan</b>: rail daya, LED, resistor, tombol, buzzer, OLED, dan elko. ESP32 dan modul sensor (PIR, LDR, DHT11, IR) ditaruh di samping dan disambung pakai kabel jumper. Cara baca breadboard: <b>tiap kolom 5 lubang (a–e) saling nyambung</b>, begitu juga f–j; celah tengah memisahkan keduanya. Rail panjang di pinggir nyambung sepanjang baris.</p>
+  <div class="diagram scroll"><svg id="bb" viewBox="0 0 1000 370" role="img" aria-label="Tata letak breadboard 830"></svg></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h3>Di breadboard</h3><ul>
+      <li><b>Rail atas</b>: + = 3V3 (kabel dari pin 3V3), − = GND. <b>Rail bawah</b>: + = 5V (dari VIN), − = GND. Satu kabel menyambung GND atas ke GND bawah.</li>
+      <li><b>Tombol (kolom 3–20)</b>: melintang celah. Contoh RESET: kaki di e3, e5, f3, f5. Kabel D14 → a3, kabel j5 → rail GND bawah. Tombol berikutnya geser 5 kolom (8, 13, 18).</li>
+      <li><b>LED (kolom 26–41)</b>: contoh hijau: kabel D18 → a27, resistor dari b27 ke b30, kaki panjang LED di d30, kaki pendek d31, kabel a31 → rail GND atas. LED kuning dan merah geser 5 kolom.</li>
+      <li><b>Buzzer (kolom 46–49)</b>: kaki + dan − di dua kolom berbeda di baris f–j, + disambung ke D23, − ke rail GND bawah.</li>
+      <li><b>OLED (kolom 55–58)</b>: 4 kaki ditancap di baris c. Dari kolom yang sama: VCC → rail 3V3, GND → rail GND, SCL → D21, SDA → D22.</li>
+      <li><b>Elko 470 µF</b>: langsung di rail bawah, kaki panjang ke 5V, kaki pendek (strip putih) ke GND, dekat kabel servo.</li>
+    </ul></div>
+    <div class="card"><h3>Lewat kabel jumper saja</h3><ul>
+      <li><b>ESP32 → breadboard</b>: M-F (F di pin ESP32, M ke lubang breadboard).</li>
+      <li><b>Sensor modul (PIR, LDR, DHT11, IR)</b>: daya pakai F-M ke rail; sinyal pakai F-F langsung ke pin ESP32.</li>
+      <li><b>Servo</b>: soket servo pakai kabel M. Merah dan coklat (M-M) ke rail 5V dan GND bawah; oranye pakai M-F ke D19.</li>
+      <li>Kira-kira butuh ±25 kabel M-F, ±10 F-F, ±15 M-M. Kurang? Kabel F-F + M-M bisa disambung jadi M-F.</li>
+    </ul></div>
+    <div class="card"><h3>Perlu solder? Hampir pasti tidak</h3><ul>
+      <li>Semua sambungan pakai breadboard dan jumper, jadi <b>tidak ada yang wajib disolder</b>.</li>
+      <li>Solder hanya kalau ada modul yang datang dengan <b>header pin masih lepas</b> (paling sering OLED). Cara: tancap header ke breadboard dulu biar lurus, taruh modul di atasnya, solder tiap pin 2–3 detik, sedikit timah. Flux opsional.</li>
+      <li><b>Jangan solder</b> ESP32, kaki LED, atau kabel servo/buzzer. Kalau kaki buzzer terlalu pendek, sambung pakai jumper F.</li>
+      <li>Saat menyolder, USB harus dicabut. Setelah selesai, cek tidak ada timah yang menjembatani dua pin.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
   <h2>Urutan rakit, satu bagian lalu tes</h2>
   <p class="mute">Centang tiap langkah kalau tesnya lulus (tersimpan di HP kamu saja). Tes pakai sketch di bawah, Serial Monitor 115200.</p>
   <ol class="steps" id="steps"></ol>
@@ -302,5 +330,18 @@ const stepsEl=document.getElementById('steps');
 stepsEl.innerHTML=S.map((x,i)=>`<li class="step${done[i]?' done':''}"><input type="checkbox" id="st${i}" aria-label="Langkah ${i+1} selesai"${done[i]?' checked':''}><div><h3>${i+1}. ${x[0]}</h3><ul>${x[1].map(l=>`<li>${l}</li>`).join('')}</ul><div class="test"><b>Tes:</b> ${x[2]}</div></div></li>`).join('');
 stepsEl.addEventListener('change',e=>{const i=+e.target.id.slice(2);done[i]=e.target.checked;e.target.closest('.step').classList.toggle('done',e.target.checked);try{localStorage.setItem('iris-steps',JSON.stringify(done))}catch(err){}});
 document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);document.getElementById('copied').hidden=false}catch(e){document.getElementById('copied').textContent='Gagal menyalin, blok kodenya manual.';document.getElementById('copied').hidden=false}});
+}
+{
+const bb=document.getElementById('bb');const cols=63,x0=60,dx=14.2;let t='';
+const zones=[[3,20,'Tombol','var(--sig)'],[26,41,'LED + resistor','var(--ok)'],[46,49,'Buzzer','var(--v5)'],[55,58,'OLED','var(--v33)']];
+zones.forEach(z=>{const xa=x0+(z[0]-1)*dx-6,w=(z[1]-z[0]+1)*dx+12;t+=`<rect x="${xa}" y="70" width="${w}" height="196" rx="6" fill="${z[3]}" opacity=".14"/><text x="${xa+w/2}" y="336" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${z[2]}</text><text x="${xa+w/2}" y="354" text-anchor="middle" font-size="12" fill="var(--mute)">kolom ${z[0]}–${z[1]}</text>`});
+const rail=(y,c,l)=>`<line x1="${x0-6}" y1="${y}" x2="${x0+cols*dx}" y2="${y}" stroke="${c}" stroke-width="3"/><text x="${x0-12}" y="${y+5}" font-size="12" text-anchor="end" fill="var(--ink)">${l}</text>`;
+t+=rail(24,'var(--v33)','3V3')+rail(44,'var(--gnd)','GND')+rail(282,'var(--v5)','5V')+rail(302,'var(--gnd)','GND');
+for(let c=0;c<cols;c++){for(let r=0;r<10;r++){const y=r<5?82+r*16:178+(r-5)*16;t+=`<circle cx="${x0+c*dx}" cy="${y}" r="2.2" fill="var(--mute)" opacity=".55"/>`}
+ for(const y of [24,44,282,302]) if(c%6!==5)t+=`<circle cx="${x0+c*dx}" cy="${y}" r="2" fill="var(--panel)"/>`}
+t+=`<rect x="${x0-6}" y="158" width="${cols*dx}" height="10" fill="var(--line)"/><text x="${x0-12}" y="166" font-size="11" text-anchor="end" fill="var(--mute)">celah</text>`;
+['a','e'].forEach((l,i)=>t+=`<text x="${x0-12}" y="${86+i*64}" font-size="11" text-anchor="end" fill="var(--mute)">${l}</text>`);
+['f','j'].forEach((l,i)=>t+=`<text x="${x0-12}" y="${182+i*64}" font-size="11" text-anchor="end" fill="var(--mute)">${l}</text>`);
+bb.innerHTML=t;
 }
 </script>
