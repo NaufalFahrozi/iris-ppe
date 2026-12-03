@@ -191,21 +191,39 @@ memutus koneksi; jalankan satu simulasi saja.
 
 ## 6. Dashboard (`dashboard/`)
 
-Plotly Dash, berjalan lokal di http://127.0.0.1:8050, refresh tiap 1 detik. `store.py` subscribe
-`<prefix>/+/status`, `<prefix>/+/event`, `<prefix>/+/detection`, dan heartbeat; event dicatat ke
-`dashboard/data/events.csv`.
+**Stage 3: Streamlit** (`streamlit run dashboard/app.py`, http://localhost:8501), menggantikan Plotly Dash stage 2.
+Grafik tetap Plotly (`st.plotly_chart`). Bagian live digambar ulang tiap 1 detik (`st.fragment`).
+
+| File | Isi |
+|---|---|
+| `store.py` | `Store` = penampung data di memori (30 menit) + log event ke `dashboard/data/events.csv`; `MqttSource` = subscribe broker (tidak memblokir, menyambung ulang sendiri) |
+| `sim.py` | `Simulator` = data contoh di dalam proses (gate1 + zoneA, sensor, prediksi classifier), tanpa internet |
+| `charts.py` | Grafik Plotly: compliance, pelanggaran, pita prediksi classifier, peluang tiap kelas, tren sensor |
+| `app.py` | Tampilan Streamlit |
+
+Sumber data dipilih di sidebar: **Live · MQTT** (default) atau **Simulasi** (`-- --sim`). Mode simulasi tidak
+menulis `events.csv`. Kalau broker tidak tersambung > 10 s, dashboard menampilkan peringatan dan saran pindah ke
+Simulasi; tampilan tetap jalan.
 
 | Bagian | Isi | Sumber data |
 |---|---|---|
-| Indikator koneksi | Broker terhubung; server vision online (heartbeat ≤ 5 s) | koneksi paho, heartbeat |
-| Stat tile | Compliance rate sesi, jumlah pelanggaran (denied+alarm), izin masuk (granted), FPS server vision | detection, event, heartbeat |
-| Kartu node `gate1`, `zoneA` | State (warna status + ikon + label), palang/durasi, jumlah orang, APD kurang, umur data; tombol **Reset alarm** → `override` | status |
-| Grafik compliance rate | % orang patuh per 30 s, 10 menit terakhir (satu garis) | detection |
-| Grafik pelanggaran per waktu | Event denied/alarm per 30 s, ditumpuk menurut APD kurang (helm, rompi) | event |
-| Tabel event terbaru | 12 event terakhir (juga berfungsi sebagai versi tabel grafik) | event |
+| Indikator koneksi | Broker terhubung / mode simulasi; server vision online (heartbeat ≤ 5 s) | koneksi paho, heartbeat |
+| Metrik | Compliance rate sesi, pelanggaran (denied+alarm), izin masuk (granted), FPS server vision | detection, event, heartbeat |
+| Kartu node `gate1`, `zoneA` | State (warna + ikon + label), **prediksi model** (kelas + keyakinan), **sensor fisik** (suhu, kelembapan, cahaya, LDR, PIR, IR), palang/durasi, orang, APD kurang, umur data; tombol **Reset alarm** → `override` | status, detection.prediction, sensors |
+| Tab Kepatuhan | % orang patuh per 30 s | detection |
+| Tab Pelanggaran | Event denied/alarm per 30 s, ditumpuk menurut APD kurang | event |
+| Tab Prediksi model | Pita waktu kelas classifier per node + bar peluang tiap kelas (jika `probs` dikirim) | detection.prediction |
+| Tab Sensor fisik | Tren suhu, kelembapan, cahaya per node | sensors |
+| Event terbaru | 15 event terakhir; tombol unduh CSV (mode live) | event |
+| Evaluasi classifier | Muncul otomatis jika `docs/assets/classifier/metrics.md` ada (plus confusion matrix & feature importance) | file |
 
-Warna: palet status (good/warning/serious/critical) hanya untuk state, selalu bersama ikon dan label; seri grafik
-memakai warna kategorikal biru/oranye (lolos validator palet: CVD ΔE 24,7, kontras ≥ 3:1).
+Kelas classifier yang dikenali: `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`, `KOSONG` (huruf kecil/`label`/
+`confidence` dan topic `<node>/prediction` juga diterima sebagai cadangan). Nama field sensor alternatif
+(`humidity`, `light_raw`, `motion`, `obstacle`) dipetakan ke `hum`, `ldr`, `pir`, `ir`.
+Hook asisten LLM (opsional): `build_context()` di `app.py` merangkum data asli sebagai konteks; API key di `.env`.
+
+Warna: palet status (good/warning/serious/critical) hanya untuk state dan kelas, selalu bersama ikon/label teks; seri
+grafik memakai warna kategorikal biru/oranye (lolos validator palet: CVD ΔE 24,7, kontras ≥ 3:1).
 
 ## 7. Format log Serial
 

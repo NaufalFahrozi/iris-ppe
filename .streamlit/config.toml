@@ -1,0 +1,17 @@
+# Konfigurasi Streamlit untuk dashboard IRIS (dibaca saat streamlit dijalankan dari root repo).
+[server]
+headless = true          # jangan tanya email saat pertama kali jalan; launcher yang membuka browser
+port = 8501
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#2a78d6"
+backgroundColor = "#f9f9f7"
+secondaryBackgroundColor = "#efeee9"
+textColor = "#0b0b0b"
+
+[client]
+toolbarMode = "minimal"  # sembunyikan tombol Deploy & menu developer

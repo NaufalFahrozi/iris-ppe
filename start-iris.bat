@@ -7,7 +7,7 @@ title IRIS Launcher
 
 set "PY=.venv\Scripts\python.exe"
 set "WOKWI=https://wokwi.com/projects/479194485722835969"
-set "DASH=http://127.0.0.1:8050"
+set "DASH=http://localhost:8501"
 
 rem ---------- Pemeriksaan awal ----------
 if not exist "%PY%" (
@@ -36,6 +36,7 @@ echo   3. Gerbang  - latihan tanpa rompi
 echo   4. Zona     - latihan tanpa rompi
 echo   5. Simulator tanpa kamera (data contoh)
 echo   6. Dashboard saja
+echo   7. Dashboard simulasi (tanpa internet/ESP32/kamera)
 echo   0. Keluar
 echo.
 set "CHOICE="
@@ -50,6 +51,7 @@ if "%CHOICE%"=="3" (set "EXTRA=--ignore-vest" & goto :vision)
 if "%CHOICE%"=="4" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "EXTRA=--ignore-vest" & goto :vision)
 if "%CHOICE%"=="5" goto :simulator
 if "%CHOICE%"=="6" (call :dashboard & goto :end)
+if "%CHOICE%"=="7" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
 if "%CHOICE%"=="0" goto :end
 goto :menu
 
@@ -81,10 +83,10 @@ rem cek langsung ke alamat dashboard (netstat tidak selalu menampilkan port ini)
 "%PY%" -c "import urllib.request as u; u.urlopen('%DASH%', timeout=2)" >nul 2>&1
 if errorlevel 1 (
   echo Menyalakan dashboard...
-  start "IRIS Dashboard" cmd /k ""%PY%" dashboard\app.py"
-  ping -n 5 127.0.0.1 >nul
+  start "IRIS Dashboard" cmd /k ""%PY%" -m streamlit run dashboard\app.py %DASHARGS%"
+  ping -n 7 127.0.0.1 >nul
 ) else (
-  echo Dashboard sudah berjalan.
+  echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti di sidebar dashboard.
 )
 start "" "%DASH%"
 exit /b

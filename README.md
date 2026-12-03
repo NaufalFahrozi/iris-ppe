@@ -3,7 +3,7 @@
 Proyek tugas akhir *Selection Phase 2 – IoT: Device and Hardware Discovery*, **Samsung Innovation Campus Batch 8** (jalur IoT).
 Tim **Montblanc**, Universitas Mulawarman.
 
-IRIS memeriksa kepatuhan Alat Pelindung Diri (APD) / *Personal Protective Equipment* (PPE) — helm dan rompi — memakai computer vision (YOLO), lalu mengirim hasilnya lewat MQTT (HiveMQ public broker, TLS) ke ESP32 yang menggerakkan palang gerbang, LED, buzzer, dan OLED. Data kepatuhan ditampilkan di dashboard Python (paho-mqtt + Plotly).
+IRIS memeriksa kepatuhan Alat Pelindung Diri (APD) / *Personal Protective Equipment* (PPE) — helm dan rompi — memakai computer vision (YOLO), lalu mengirim hasilnya lewat MQTT (HiveMQ public broker, TLS) ke ESP32 yang menggerakkan palang gerbang, LED, buzzer, dan OLED. Data kepatuhan ditampilkan di dashboard Streamlit (paho-mqtt + Plotly), yang juga punya mode simulasi tanpa internet.
 
 Dua mode:
 
@@ -18,7 +18,7 @@ Dua mode:
 Kamera ─► Server vision (YOLO + tracking + aturan) ─► broker.hivemq.com (MQTT, TLS 8883)
                                                       ├─► ESP32 gerbang (servo, LED, buzzer, OLED, tombol)
                                                       ├─► ESP32 zona (LED, buzzer, OLED)
-                                                      └─► Dashboard Python (paho-mqtt + Plotly)
+                                                      └─► Dashboard Streamlit (paho-mqtt + Plotly)
 ```
 
 ## Struktur repo
@@ -28,7 +28,7 @@ Kamera ─► Server vision (YOLO + tracking + aturan) ─► broker.hivemq.com 
 | `firmware/` | Firmware ESP32 (PlatformIO) + rangkaian Wokwi (`diagram.json`, `wokwi.toml`) |
 | `vision/` | Inferensi YOLO, tracking, aturan kepatuhan, publisher MQTT |
 | `training/` | Konfigurasi dan skrip training/evaluasi model (tanpa dataset) |
-| `dashboard/` | Dashboard paho-mqtt + Plotly |
+| `dashboard/` | Dashboard Streamlit (paho-mqtt + Plotly), mode live MQTT dan mode simulasi |
 | `docs/` | Desain, log pengujian, kontribusi, aset laporan |
 
 ## Cara paling mudah: launcher
@@ -40,7 +40,8 @@ Double-click **`start-iris.bat`** di folder repo, lalu pilih nomor:
 | 1 / 2 | Gerbang / Zona dengan webcam (helm + rompi) |
 | 3 / 4 | Gerbang / Zona latihan tanpa rompi (jangan untuk demo) |
 | 5 | Simulator tanpa kamera (data contoh) |
-| 6 | Dashboard saja |
+| 6 | Dashboard saja (data live dari MQTT) |
+| 7 | Dashboard mode simulasi (tanpa internet, ESP32, maupun kamera) |
 
 Launcher memeriksa venv, model, dan GPU, menyalakan dashboard (jika belum jalan), membuka dashboard dan proyek
 wokwi.com di browser, lalu menjalankan vision di jendela sendiri. Di wokwi.com tetap klik ▶ dan atur slide switch
@@ -56,9 +57,11 @@ wokwi.com di browser, lalu menjalankan vision di jendela sendiri. Di wokwi.com t
    - Mode TEST (tombol): `.venv\Scripts\python firmware/test/run_tests.py`
    - End-to-end MQTT (ESP32 mode LIVE ↔ broker ↔ Python): `.venv\Scripts\python firmware/test/mqtt_e2e.py gate` / `zone`
 5. Simulator server vision (tanpa kamera): `.venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo`
-6. Dashboard: `.venv\Scripts\python dashboard/app.py`, lalu buka http://127.0.0.1:8050
-   (status node, compliance rate, pelanggaran per waktu, event terbaru, tombol reset alarm; event juga dicatat ke
-   `dashboard/data/events.csv`).
+6. Dashboard (Streamlit): `.venv\Scripts\streamlit run dashboard/app.py`, lalu buka http://localhost:8501
+   (status node, hasil prediksi classifier, sensor fisik, compliance rate, pelanggaran per waktu, event terbaru,
+   tombol reset alarm; event live juga dicatat ke `dashboard/data/events.csv`).
+   Tanpa internet/ESP32/kamera: `.venv\Scripts\streamlit run dashboard/app.py -- --sim`, atau pilih **Simulasi**
+   di sidebar dashboard.
 7. Proyek wokwi.com: `.venv\Scripts\python firmware/export_wokwi_web.py` lalu tempel isi `firmware/wokwi-web/` ke editor wokwi.com.
 
 8. Server vision (kamera → YOLO → MQTT): `.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show`
@@ -86,7 +89,7 @@ curl.exe -L -o models/iris-best.pt https://github.com/NaufalFahrozi/iris-ppe/rel
 Lalu jalankan (dua terminal):
 
 ```powershell
-.venv\Scripts\python dashboard/app.py                                    # buka http://127.0.0.1:8050
+.venv\Scripts\streamlit run dashboard/app.py                            # buka http://localhost:8501
 .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show  # webcam → MQTT; ganti 0 jika kamera lain
 ```
 
