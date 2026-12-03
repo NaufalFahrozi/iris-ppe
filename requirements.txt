@@ -8,3 +8,7 @@ python-dotenv==1.2.4
 kaggle==2.2.5
 streamlit==1.68.0
 lap==0.5.13
+scikit-learn==1.9.1
+joblib==1.6.0
+pandas==3.0.5
+matplotlib==3.11.2
