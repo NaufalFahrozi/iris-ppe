@@ -3,137 +3,139 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: bench guide for one person assembling alone, read on a phone
-   IDEA a printed pinout sheet taped next to the breadboard
-   PICTURE the ESP32 30-pin board drawn to scale, every used pin wired out to its part, colour = wire colour
-   COLOUR white sheet, ink, rail colours (5V red, 3V3 orange, GND near-black), signal blue
-   TYPE IBM Plex Sans + Plex Mono for pin names
-   LAYOUT title + power rules on top, diagram full width, then pin table, steps, test sketch */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111417);--ink:light-dark(#15191e,#e8ebee);--mute:light-dark(#5b636c,#9aa3ad);--line:light-dark(#dfe3e7,#2a3036);--panel:light-dark(#f4f6f8,#1a1f24);--board:light-dark(#1d2b4f,#22325c);--v5:#d7262e;--v33:#e8820c;--gnd:light-dark(#1c1c1c,#bfc5cc);--sig:light-dark(#2457c5,#6f9bff);--ok:light-dark(#1f7a3d,#55c27c);--warn:light-dark(#9a5b00,#f0b04a)}
+/* VOICE everyday: contekan rakit buat temen sendiri, dibaca di HP sambil pegang kabel
+   IDEA kertas contekan yang ditempel di sebelah breadboard
+   PICTURE breadboard digambar lengkap dengan posisi tiap komponen, di paling atas
+   COLOUR putih, tinta gelap, warna kabel (5V merah, 3V3 oranye, GND hitam, sinyal biru)
+   TYPE IBM Plex Sans + Plex Mono buat nama pin
+   LAYOUT judul pendek, gambar breadboard full width, 3 aturan listrik, langkah rakit, lalu contekan pin */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111417);--ink:light-dark(#15191e,#e8ebee);--mute:light-dark(#5b636c,#9aa3ad);--line:light-dark(#dfe3e7,#2a3036);--panel:light-dark(#f4f6f8,#1a1f24);--board:light-dark(#1d2b4f,#22325c);--bbody:light-dark(#fbfbf8,#20252b);--v5:#d7262e;--v33:#e8820c;--gnd:light-dark(#1c1c1c,#c9ced4);--sig:light-dark(#2457c5,#6f9bff);--ok:light-dark(#1f7a3d,#55c27c);--warn:light-dark(#9a5b00,#f0b04a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1180px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
-h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:24px;line-height:1.2;margin:0 0 10px}
 h3{font-size:17px;margin:0 0 4px}
-p{margin:0 0 10px;max-width:70ch}
-.lead{font-size:18px;color:var(--ink)}
+p{margin:0 0 10px;max-width:72ch}
+.lead{font-size:18px}
 .mute{color:var(--mute)}
 code,.pin{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em}
 .pin{white-space:nowrap;font-weight:500}
-.top{display:grid;gap:24px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
-.rules{display:grid;gap:10px}
-.rule{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.rail{font:600 14px "IBM Plex Mono",monospace;color:#fff;border-radius:6px;padding:6px 0;text-align:center}
-.r5{background:var(--v5)}.r33{background:var(--v33)}.rg{background:#1c1c1c;outline:1px solid #555}
-.rule p{margin:0;font-size:15px}
-.buy{margin-top:14px;padding:12px 14px;border-left:4px solid var(--v5);background:var(--panel);border-radius:0 10px 10px 0;font-size:15px}
-.buy ul{margin:6px 0 0;padding-left:20px}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .diagram{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .diagram svg{display:block;width:100%;min-width:760px;height:auto}
-.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.three{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rule{padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.rail{display:inline-block;font:600 14px "IBM Plex Mono",monospace;color:#fff;border-radius:6px;padding:3px 10px;margin-bottom:6px}
+.r5{background:var(--v5)}.r33{background:var(--v33)}.rg{background:#1c1c1c}
+.rule p{margin:0;font-size:15px}
+.buy{padding:12px 14px;border-left:4px solid var(--v5);background:var(--panel);border-radius:0 10px 10px 0;font-size:15px;margin-top:14px}
+.buy ul{margin:6px 0 0;padding-left:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-size:14px;color:var(--mute)}
 .legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.step input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--ok)}
+.step.done{opacity:.55}
+.step ul{margin:6px 0;padding-left:20px}
+.step li{margin-bottom:3px}
+.test{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--panel);font-size:15px}
+.test b{color:var(--ok)}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--mute);font-weight:600}
 td.c{white-space:nowrap}
-.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.tag.opt{border-color:var(--warn);color:var(--warn)}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px}
-.step input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--ok)}
-.step.done{opacity:.6}
-.step ul{margin:6px 0;padding-left:20px}
-.test{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--panel);font-size:15px}
-.test b{color:var(--ok)}
-pre{overflow-x:auto;background:#0f1418;color:#dce3ea;padding:16px;border-radius:10px;font:13px/1.5 "IBM Plex Mono",monospace;max-height:520px}
+.tag{display:inline-block;font-size:13px;padding:0 8px;border-radius:99px;border:1px solid var(--warn);color:var(--warn);white-space:nowrap}
+pre{overflow-x:auto;background:#0f1418;color:#dce3ea;padding:16px;border-radius:10px;font:13px/1.5 "IBM Plex Mono",monospace;max-height:480px}
 button{font:600 15px "IBM Plex Sans",sans-serif;padding:10px 16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--sig)}
-.grid2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .card{padding:14px 16px;border:1px solid var(--line);border-radius:12px}
-.card p,.card li{font-size:15px}
+.card li{font-size:15px;margin-bottom:4px}
 .card ul{margin:6px 0 0;padding-left:20px}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{font-weight:600;cursor:pointer;font-size:17px}
 svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
-@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.three{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}.stack td.c{white-space:normal}}
 </style>
 
-<section class="band"><div class="wrap top">
-  <div>
-    <h1>Rakitan IRIS Stage 3</h1>
-    <p class="lead">Panduan rakit breadboard buat Chris. Pin output dan tombol <b>sama persis</b> dengan firmware stage 2 (<code>firmware/src/config.h</code>), jadi kode lama langsung jalan. Yang baru cuma sensor PIR, LDR, DHT11, dan IR, semuanya di sisi kiri board.</p>
-    <p class="mute">Board: ESP32 DevKit 30 pin (versi DOIT). Urutan pin di gambar mengikuti tulisan di board; kalau board kamu beda, ikuti <b>tulisan di board</b>, bukan posisi.</p>
-    <div class="buy"><b>Wajib dibeli sebelum rakit</b>
-      <ul><li>Servo SG90 (1)</li><li>Buzzer aktif 5 V, 2 kaki (1)</li><li>Disarankan: kapasitor elko 470 µF 16 V (1), buat servo biar ESP32 nggak restart</li></ul>
-    </div>
+<section class="band"><div class="wrap">
+  <h1>Rakitan IRIS Stage 3</h1>
+  <p class="lead">Chris, ini contekan buat ngerakit. Intinya gini: <b>breadboard itu papan colokan</b>, tempat nancepin LED, tombol, buzzer, sama OLED. <b>ESP32-nya ditaruh di samping</b>, bukan ditancep, terus disambung pakai kabel jumper. Gambar di bawah ini posisi semuanya.</p>
+  <div class="diagram scroll"><svg id="bb" viewBox="0 0 1000 420" role="img" aria-label="Gambar breadboard dengan posisi tiap komponen"></svg></div>
+  <div class="legend"><span><b style="background:var(--sig)"></b>colok kabel dari ESP32 di sini</span><span><i style="background:var(--gnd)"></i>kabel ke GND</span><span><i style="background:var(--v33)"></i>kabel ke 3V3</span><span><i style="background:var(--v5)"></i>rail 5V</span></div>
+  <p class="hint">Di HP, geser gambarnya ke samping. Cara baca breadboard: angka 1–63 itu kolom (memanjang), huruf a–j itu baris. 5 lubang dalam satu kolom (a–e) nyambung satu sama lain, begitu juga f–j. Celah tengah misahin keduanya. Rail panjang di pinggir nyambung dari ujung ke ujung.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>3 aturan listrik, ini yang paling penting</h2>
+  <div class="three">
+    <div class="rule"><span class="rail r33">3V3</span><p>Buat <b>OLED, LDR, DHT11, IR</b>. Ambil dari pin <span class="pin">3V3</span>. Sensor yang ngirim sinyal ke ESP32 harus pakai 3V3, soalnya pin ESP32 bisa rusak kalau kena 5V.</p></div>
+    <div class="rule"><span class="rail r5">5V</span><p>Buat <b>servo dan PIR</b> (relay juga kalau dipakai). Ambil dari pin <span class="pin">VIN</span>, isinya 5V dari USB. Servo jangan dicolok ke 3V3, nggak kuat. PIR aman di 5V karena sinyal keluarnya cuma 3,3V.</p></div>
+    <div class="rule"><span class="rail rg">GND</span><p>Semua komponen nyambung ke sini. Rail GND atas dan bawah <b>disambung satu kabel</b>, biar GND-nya cuma satu.</p></div>
   </div>
-  <div class="rules">
-    <h2>3 jalur daya, jangan ketuker</h2>
-    <div class="rule"><div class="rail r33">3V3</div><p><b>OLED, LDR, DHT11, IR obstacle.</b> Dari pin <span class="pin">3V3</span>. Sensor yang keluarannya masuk ke ESP32 wajib di 3,3 V, karena pin ESP32 rusak kalau kena 5 V.</p></div>
-    <div class="rule"><div class="rail r5">5V</div><p><b>Servo, PIR, (relay).</b> Dari pin <span class="pin">VIN</span> (= 5 V dari USB). Servo jangan dari 3V3. PIR aman di 5 V karena sinyal OUT-nya cuma 3,3 V.</p></div>
-    <div class="rule"><div class="rail rg">GND</div><p><b>Semua komponen.</b> Kedua rail GND di breadboard disambung satu kabel. Ground harus satu, termasuk kalau nanti servo pakai catu 5 V terpisah.</p></div>
-    <p class="mute" style="font-size:14px">Cabut USB setiap kali mindah kabel. Colok lagi setelah dicek.</p>
-  </div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Peta pin</h2>
-  <p class="mute">Kiri = input (tombol, jumper mode, sensor). Kanan = output (buzzer, OLED, servo, LED). Pin abu-abu tidak dipakai, biarkan kosong. Di HP geser gambar ke samping.</p>
-  <div class="diagram scroll"><svg id="map" viewBox="0 0 1000 670" role="img" aria-label="Peta pin ESP32 30 pin dan komponen yang terhubung"></svg></div>
-  <div class="legend"><span><i style="background:var(--v5)"></i>5 V (VIN)</span><span><i style="background:var(--v33)"></i>3V3</span><span><i style="background:var(--gnd)"></i>GND</span><span><i style="background:var(--sig)"></i>sinyal</span><span><i style="background:var(--warn)"></i>opsional</span></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Tabel sambungan per komponen</h2>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Komponen</th><th>Kaki komponen</th><th>Ke ESP32 / rail</th><th>Catatan</th></tr></thead>
-    <tbody id="tbl"></tbody>
-  </table></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Breadboard dipakai, tapi bukan buat ESP32</h2>
-  <p>Breadboard jadi <b>papan sambungan</b>: rail daya, LED, resistor, tombol, buzzer, OLED, dan elko. ESP32 dan modul sensor (PIR, LDR, DHT11, IR) ditaruh di samping dan disambung pakai kabel jumper. Cara baca breadboard: <b>tiap kolom 5 lubang (a–e) saling nyambung</b>, begitu juga f–j; celah tengah memisahkan keduanya. Rail panjang di pinggir nyambung sepanjang baris.</p>
-  <div class="diagram scroll"><svg id="bb" viewBox="0 0 1000 370" role="img" aria-label="Tata letak breadboard 830"></svg></div>
-  <div class="grid2" style="margin-top:14px">
-    <div class="card"><h3>Di breadboard</h3><ul>
-      <li><b>Rail atas</b>: + = 3V3 (kabel dari pin 3V3), − = GND. <b>Rail bawah</b>: + = 5V (dari VIN), − = GND. Satu kabel menyambung GND atas ke GND bawah.</li>
-      <li><b>Tombol (kolom 3–20)</b>: melintang celah. Contoh RESET: kaki di e3, e5, f3, f5. Kabel D14 → a3, kabel j5 → rail GND bawah. Tombol berikutnya geser 5 kolom (8, 13, 18).</li>
-      <li><b>LED (kolom 26–41)</b>: contoh hijau: kabel D18 → a27, resistor dari b27 ke b30, kaki panjang LED di d30, kaki pendek d31, kabel a31 → rail GND atas. LED kuning dan merah geser 5 kolom.</li>
-      <li><b>Buzzer (kolom 46–49)</b>: kaki + dan − di dua kolom berbeda di baris f–j, + disambung ke D23, − ke rail GND bawah.</li>
-      <li><b>OLED (kolom 55–58)</b>: 4 kaki ditancap di baris c. Dari kolom yang sama: VCC → rail 3V3, GND → rail GND, SCL → D21, SDA → D22.</li>
-      <li><b>Elko 470 µF</b>: langsung di rail bawah, kaki panjang ke 5V, kaki pendek (strip putih) ke GND, dekat kabel servo.</li>
-    </ul></div>
-    <div class="card"><h3>Lewat kabel jumper saja</h3><ul>
-      <li><b>ESP32 → breadboard</b>: M-F (F di pin ESP32, M ke lubang breadboard).</li>
-      <li><b>Sensor modul (PIR, LDR, DHT11, IR)</b>: daya pakai F-M ke rail; sinyal pakai F-F langsung ke pin ESP32.</li>
-      <li><b>Servo</b>: soket servo pakai kabel M. Merah dan coklat (M-M) ke rail 5V dan GND bawah; oranye pakai M-F ke D19.</li>
-      <li>Kira-kira butuh ±25 kabel M-F, ±10 F-F, ±15 M-M. Kurang? Kabel F-F + M-M bisa disambung jadi M-F.</li>
-    </ul></div>
-    <div class="card"><h3>Perlu solder? Hampir pasti tidak</h3><ul>
-      <li>Semua sambungan pakai breadboard dan jumper, jadi <b>tidak ada yang wajib disolder</b>.</li>
-      <li>Solder hanya kalau ada modul yang datang dengan <b>header pin masih lepas</b> (paling sering OLED). Cara: tancap header ke breadboard dulu biar lurus, taruh modul di atasnya, solder tiap pin 2–3 detik, sedikit timah. Flux opsional.</li>
-      <li><b>Jangan solder</b> ESP32, kaki LED, atau kabel servo/buzzer. Kalau kaki buzzer terlalu pendek, sambung pakai jumper F.</li>
-      <li>Saat menyolder, USB harus dicabut. Setelah selesai, cek tidak ada timah yang menjembatani dua pin.</li>
-    </ul></div>
+  <p class="hint">Kebiasaan bagus: cabut USB setiap mau mindahin kabel, colok lagi setelah dicek.</p>
+  <div class="buy"><b>Beli dulu sebelum mulai:</b>
+    <ul><li>Servo SG90 (1)</li><li>Buzzer aktif 5V yang kakinya 2 (1)</li><li>Kalau ada, elko 470 µF 16V (1). Murah kok, gunanya biar ESP32 nggak restart sendiri waktu servo gerak.</li></ul>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Urutan rakit, satu bagian lalu tes</h2>
-  <p class="mute">Centang tiap langkah kalau tesnya lulus (tersimpan di HP kamu saja). Tes pakai sketch di bawah, Serial Monitor 115200.</p>
+  <h2>Langkah rakit</h2>
+  <p class="mute">Rakit satu bagian, tes, baru lanjut. Kalau tesnya lulus, centang aja (tersimpan di HP kamu). Jadi kalau ada yang error, ketahuan bagian mana yang salah.</p>
   <ol class="steps" id="steps"></ol>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Sketch tes hardware</h2>
-  <p>Upload pakai Arduino IDE (board <b>ESP32 Dev Module</b>, core ESP32 versi 3.x). Install library: <b>ESP32Servo</b>, <b>Adafruit SSD1306</b>, <b>Adafruit GFX</b>, <b>DHT sensor library</b> (Adafruit) + <b>Adafruit Unified Sensor</b>. Salinan file ada di laptop: <code>C:\Kuliah\iris-ppe\stage3-hardware\iris_hw_test\</code>.</p>
-  <p><button id="copy" type="button">Salin kode</button> <span id="copied" class="mute" hidden>Tersalin.</span></p>
-  <pre id="code">// IRIS - tes hardware rakitan fisik Stage 3 (tanpa WiFi/MQTT).
+  <h2>Contekan pin ESP32</h2>
+  <p class="mute">Kiri buat input (tombol, sensor), kanan buat output (LED, buzzer, OLED, servo). Pin abu-abu nggak dipakai, biarin kosong. Kalau urutan pin di board kamu beda sama gambar, ikutin <b>tulisan di board</b>.</p>
+  <div class="diagram scroll"><svg id="map" viewBox="0 0 1000 670" role="img" aria-label="Peta pin ESP32 30 pin"></svg></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Per komponen: kaki mana ke mana</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Komponen</th><th>Kakinya</th><th>Colok ke</th><th>Catatan</th></tr></thead>
+    <tbody id="tbl"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="card"><h3>Perlu solder? Kemungkinan besar nggak</h3><ul>
+    <li>Semua sambungan pakai breadboard sama kabel jumper. Nggak ada yang wajib disolder.</li>
+    <li>Solder cuma kalau ada modul yang <b>pin header-nya masih lepas</b> (biasanya OLED). Caranya: tancep header ke breadboard dulu biar lurus, taruh modulnya di atas, solder tiap pin 2–3 detik pakai timah secukupnya.</li>
+    <li>Jangan solder ESP32, kaki LED, atau kabel servo/buzzer.</li>
+    <li>Waktu nyolder USB harus dicabut. Habis itu cek nggak ada timah yang nyambungin dua pin.</li>
+  </ul></div>
+  <div class="card"><h3>Kabel yang kepake</h3><ul>
+    <li><b>M-F</b> (±25): dari pin ESP32 (ujung F) ke breadboard (ujung M).</li>
+    <li><b>F-F</b> (±10): dari pin sensor langsung ke pin ESP32.</li>
+    <li><b>M-M</b> (±15): di dalam breadboard, sama ke soket servo.</li>
+    <li>Kalau kurang, F-F disambung M-M jadi M-F.</li>
+    <li>Biar gampang dicek: merah = 5V, oranye/kuning = 3V3, hitam = GND, warna lain = sinyal.</li>
+  </ul></div>
+  <div class="card"><h3>Kalau ada yang aneh</h3><ul>
+    <li><b>ESP32 restart waktu servo gerak</b> (di Serial muncul <i>Brownout detector</i>): pasang elko, ganti port USB, atau pakai kabel USB yang lebih pendek.</li>
+    <li><b>Upload mentok di "Connecting..."</b>: tahan tombol <b>BOOT</b> di ESP32 sampai upload jalan.</li>
+    <li><b>Port ESP32 nggak muncul</b>: install driver CP2102 atau CH340 (lihat tulisan chip di dekat port USB), terus coba kabel USB lain (ada kabel yang cuma buat ngecas).</li>
+    <li><b>OLED gelap</b>: cek urutan VCC/GND (ada modul yang kebalik), terus SDA ke D22, SCL ke D21.</li>
+    <li><b>PIR nyala terus / mati terus</b>: tunggu sekitar 1 menit buat pemanasan. Potensio "Time" putar mentok kiri. Jauhin dari kipas.</li>
+    <li><b>Angka sensor loncat-loncat padahal belum dicolok</b>: normal, pin yang kosong memang ngambang.</li>
+    <li><b>Laptop bunyi "USB dicabut" pas dicolok</b>: ada yang korslet (5V/3V3 ketemu GND). Cabut USB, cek rail lagi.</li>
+  </ul></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details><summary>Sketch tes hardware (buka kalau mau lihat kodenya)</summary>
+    <p style="margin-top:10px">Ini kode tes, bukan firmware IRIS. Gunanya ngecek semua komponen satu-satu lewat Serial Monitor (115200) dan OLED. File aslinya ada di <code>stage3-hardware/iris_hw_test/</code>. Kodenya belum pernah di-compile, jadi kalau ada error kasih tau Nopal/Delima.</p>
+    <p><button id="copy" type="button">Salin kode</button> <span id="copied" class="mute" hidden>Udah kesalin.</span></p>
+    <pre id="code">// IRIS - tes hardware rakitan fisik Stage 3 (tanpa WiFi/MQTT).
 // Upload, buka Serial Monitor 115200, lalu cek komponen satu per satu.
 // Pin sama dengan firmware/src/config.h + sensor baru (PIR, LDR, DHT11, IR).
 // Library: ESP32Servo, Adafruit SSD1306, Adafruit GFX, DHT sensor library (+ Adafruit Unified Sensor).
@@ -245,103 +247,133 @@ void loop() {
   }
 }
 </pre>
+  </details>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap grid2">
-  <div class="card"><h3>Kalau ada masalah</h3><ul>
-    <li><b>ESP32 restart pas servo gerak</b> (Serial: <i>Brownout detector was triggered</i>): pasang elko 470 µF di rail 5V–GND dekat servo (kaki panjang ke 5V), pakai port USB lain / kabel USB yang pendek.</li>
-    <li><b>Upload gagal / "Connecting..." terus</b>: tahan tombol <b>BOOT</b> di board saat muncul "Connecting...". Cabut dulu kabel di D12/D2/D15 kalau ada (harusnya kosong).</li>
-    <li><b>OLED gelap</b>: cek urutan VCC/GND di modul (ada modul yang kebalik), lalu SDA→D22, SCL→D21.</li>
-    <li><b>PIR selalu 1 / selalu 0</b>: tunggu ±1 menit pemanasan; putar potensio <i>Time</i> mentok ke kiri (±3–5 detik). Jauhkan dari kipas/AC dan jangan arahkan ke laptop yang panas.</li>
-    <li><b>Nilai LDR/PIR/IR acak</b>: sensornya belum tersambung; pin 34/35/36 mengambang kalau kosong. Itu normal.</li>
-    <li><b>Laptop bunyi "USB dicabut" saat colok</b>: ada korsleting 5V/3V3 ke GND. Cabut, cek ulang rail.</li>
+  <div class="card"><h3>Opsional, nanti aja</h3><ul>
+    <li><b>Relay</b> (IN1 ke <span class="pin">D4</span>, VCC ke 5V, GND ke GND): cuma kalau kita mau nyalain lampu atau sirene. Relay kit ini nyala kalau sinyalnya LOW, dan kadang nggak mau mati kalau dikasih 3,3V. Kalau ada jumper JD-VCC, lepas jumpernya, VCC ke 3V3, JD-VCC ke 5V. <b>Jangan pernah disambung ke listrik PLN.</b></li>
+    <li><b>ESP32-CAM</b>: nggak dirakit di sini. Kamera utama tetep webcam ke laptop.</li>
+    <li><b>Potensiometer</b>: belum dipakai. Kalau nanti perlu, kaki tengah ke VN (GPIO 39), kaki pinggir ke 3V3 sama GND.</li>
   </ul></div>
-  <div class="card"><h3>Opsional, rakit belakangan</h3><ul>
-    <li><b>Relay 2 channel</b> (<span class="pin">IN1 → D4</span>): cuma kalau tim mau nyalain lampu/sirene. VCC ke 5V (VIN), GND ke GND. Relay modul ini aktif LOW dan inputnya kadang nggak mau mati dengan 3,3 V; kalau ada jumper <i>JD-VCC</i>, lepas jumpernya, VCC ke 3V3, JD-VCC ke 5V. <b>Jangan sambung ke listrik PLN 220 V.</b></li>
-    <li><b>ESP32-CAM</b>: tidak dirakit di breadboard ini. Kamera utama tetap webcam ke laptop (YOLO).</li>
-    <li><b>Potensiometer</b>: tidak dipakai. Kalau nanti butuh, pakai GPIO 39 (VN), kaki tengah ke VN, kaki pinggir ke 3V3 dan GND.</li>
-  </ul></div>
-  <div class="card"><h3>Catatan buat tim kode (Nopal, Delima)</h3><ul>
-    <li>Firmware sekarang membunyikan buzzer pakai <code>ledcWriteTone</code> (buzzer pasif di Wokwi). Buzzer aktif cukup <code>digitalWrite</code> HIGH/LOW; ganti <code>buzzerTone()</code> di <code>main.cpp</code>.</li>
-    <li>Pin baru belum ada di <code>config.h</code>: PIR 34, LDR 35 (ADC1, aman dipakai bareng WiFi), IR 36, DHT11 13, relay 4.</li>
-    <li>WiFi di firmware masih <code>Wokwi-GUEST</code> dan <code>WiFi.begin(..., 6)</code> mengunci channel 6. Untuk hotspot asli ganti SSID/password <b>dan hapus angka 6</b>, kalau nggak ESP32 cuma nyari di channel 6 dan bisa gagal konek.</li>
-    <li>Slide switch tidak ada di kit, jadi ROLE/SOURCE diganti kabel jumper ke GND. Logika firmware tetap sama.</li>
+  <div class="card"><h3>Buat Nopal & Delima (urusan kode)</h3><ul>
+    <li>Buzzer aktif cukup <code>digitalWrite</code>. Ganti <code>buzzerTone()</code> di <code>main.cpp</code>, yang sekarang masih pakai <code>ledcWriteTone</code>.</li>
+    <li>Pin sensor baru belum ada di <code>config.h</code>: PIR 34, LDR 35, IR 36, DHT11 13, relay 4.</li>
+    <li>WiFi masih <code>Wokwi-GUEST</code>, terus <code>WiFi.begin(..., 6)</code> ngunci ke channel 6. Buat hotspot asli, ganti SSID/password dan <b>hapus angka 6</b>-nya, kalau nggak bisa gagal konek. Password jangan di-commit.</li>
+    <li>Slide switch nggak ada di kit, jadi ROLE/SOURCE diganti kabel jumper ke GND. Logikanya tetep sama.</li>
   </ul></div>
 </div></section>
 
 <script>
 {
+// ---------- gambar breadboard ----------
+const bb=document.getElementById('bb');
+const x0=56,dx=14.4,hx=c=>x0+(c-1)*dx;
+const ROW={a:96,b:112,c:128,d:144,e:160,f:192,g:208,h:224,i:240,j:256};
+const R5=300,RG2=320,R33=34,RG1=54;
+let t=`<rect x="${hx(1)-18}" y="18" width="${62*dx+36}" height="318" rx="10" fill="var(--bbody)" stroke="var(--line)"/>`;
+const rail=(y,c,l)=>`<line x1="${hx(1)-8}" y1="${y}" x2="${hx(63)+8}" y2="${y}" stroke="${c}" stroke-width="2" opacity=".55"/><text x="${hx(1)-24}" y="${y+5}" font-size="12" font-weight="600" text-anchor="end" fill="var(--ink)">${l}</text>`;
+t+=rail(R33,'var(--v33)','3V3')+rail(RG1,'var(--gnd)','GND')+rail(R5,'var(--v5)','5V')+rail(RG2,'var(--gnd)','GND');
+for(let c=1;c<=63;c++){
+  for(const y of Object.values(ROW))t+=`<circle cx="${hx(c)}" cy="${y}" r="2.3" fill="var(--mute)" opacity=".45"/>`;
+  if(c%6)for(const y of [R33,RG1,R5,RG2])t+=`<circle cx="${hx(c)}" cy="${y}" r="2.1" fill="var(--mute)" opacity=".45"/>`;
+  if(c===1||c%5===0)t+=`<text x="${hx(c)}" y="80" font-size="10" text-anchor="middle" fill="var(--mute)">${c}</text>`;
+}
+t+=`<rect x="${hx(1)-8}" y="171" width="${62*dx+16}" height="10" rx="3" fill="var(--line)"/>`;
+['a','e','f','j'].forEach(l=>t+=`<text x="${hx(1)-14}" y="${ROW[l]+4}" font-size="11" text-anchor="end" fill="var(--mute)">${l}</text>`);
+const dot=(c,r,col)=>`<circle cx="${hx(c)}" cy="${ROW[r]}" r="5" fill="${col||'var(--sig)'}" stroke="var(--bbody)" stroke-width="1.5"/>`;
+const wire=(x,y1,y2,col)=>`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+// tombol
+[[3,'RESET'],[8,'PERSON'],[13,'HELMET'],[18,'VEST']].forEach(([c,n])=>{
+  t+=`<rect x="${hx(c)-6}" y="${ROW.e-8}" width="${2*dx+12}" height="${ROW.f-ROW.e+16}" rx="3" fill="#2b2f36"/><circle cx="${hx(c+1)}" cy="${(ROW.e+ROW.f)/2}" r="7" fill="#6b7480"/>`;
+  t+=dot(c,'a')+wire(hx(c+2),ROW.j,RG2,'var(--gnd)')+`<circle cx="${hx(c+2)}" cy="${ROW.j}" r="3" fill="var(--gnd)"/>`;
+  t+=`<text x="${hx(c+1)}" y="${ROW.c+2}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--ink)">${n}</text>`;
+});
+// LED + resistor
+[[27,'#2fa84f','hijau'],[32,'#f2c200','kuning'],[37,'#e23b3b','merah']].forEach(([c,col,n])=>{
+  t+=dot(c,'a');
+  t+=`<line x1="${hx(c)}" y1="${ROW.b}" x2="${hx(c+3)}" y2="${ROW.b}" stroke="#9b8e78" stroke-width="2"/><rect x="${hx(c)+9}" y="${ROW.b-5}" width="${3*dx-18}" height="10" rx="4" fill="#d9c7a3"/>`;
+  [0.3,0.5,0.7].forEach((f,i)=>t+=`<rect x="${hx(c)+9+(3*dx-18)*f-1.5}" y="${ROW.b-5}" width="3" height="10" fill="${['#c0392b','#c0392b','#7a4a1e'][i]}"/>`);
+  t+=`<line x1="${hx(c+3)}" y1="${ROW.d}" x2="${hx(c+3)+3}" y2="${ROW.d-12}" stroke="#999" stroke-width="2"/><line x1="${hx(c+4)}" y1="${ROW.d}" x2="${hx(c+4)-3}" y2="${ROW.d-12}" stroke="#999" stroke-width="2"/>`;
+  t+=`<circle cx="${(hx(c+3)+hx(c+4))/2}" cy="${ROW.d-16}" r="8" fill="${col}" stroke="#0003"/>`;
+  t+=wire(hx(c+4),ROW.a,RG1,'var(--gnd)');
+  t+=`<text x="${hx(c+2)}" y="${ROW.e+4}" font-size="11" text-anchor="middle" fill="var(--mute)">${n}</text>`;
+});
+// buzzer
+t+=`<circle cx="${(hx(46)+hx(49))/2}" cy="${ROW.h}" r="22" fill="#24282e"/><circle cx="${(hx(46)+hx(49))/2}" cy="${ROW.h}" r="4" fill="#555"/><text x="${hx(46)+2}" y="${ROW.f-6}" font-size="12" font-weight="700" fill="var(--ink)">+</text>`;
+t+=dot(46,'j')+wire(hx(49),ROW.j,RG2,'var(--gnd)');
+// OLED
+t+=`<rect x="${hx(54)-4}" y="${ROW.a-8}" width="${5*dx+8}" height="${ROW.c-ROW.a+16}" rx="4" fill="#0d2a4a"/><rect x="${hx(54)+4}" y="${ROW.a-2}" width="${5*dx-8}" height="${ROW.c-ROW.a-6}" fill="#06121f"/><text x="${hx(56)+7}" y="${ROW.b+4}" font-size="10" text-anchor="middle" fill="#7fd2ff" style="stroke:none">OLED</text>`;
+t+=dot(55,'e','var(--v33)')+dot(56,'e','var(--gnd)')+dot(57,'e')+dot(58,'e');
+// elko
+t+=`<rect x="${hx(60)-7}" y="${R5-4}" width="14" height="${RG2-R5+8}" rx="3" fill="#2f4fa0"/><rect x="${hx(60)+3}" y="${R5-4}" width="3" height="${RG2-R5+8}" fill="#e8eef8"/>`;
+// label zona
+[[3,20,'Tombol','RESET D14 · PERSON D25','HELMET D26 · VEST D27'],[27,41,'LED + resistor 220 Ω','hijau D18 · kuning D17','merah D16'],[45,50,'Buzzer','+ ke D23',''],[53.5,56.5,'OLED','3V3 · GND','SCL D21 · SDA D22'],[61,63,'Elko','5V–GND','']].forEach(([a,b,n,l1,l2])=>{
+  const cx=(hx(a)+hx(b))/2;t+=`<text x="${cx}" y="360" font-size="14" font-weight="700" text-anchor="middle" fill="var(--ink)">${n}</text><text x="${cx}" y="378" font-size="11" text-anchor="middle" fill="var(--mute)">${l1}</text><text x="${cx}" y="394" font-size="11" text-anchor="middle" fill="var(--mute)">${l2}</text>`;
+});
+bb.innerHTML=t;
+
+// ---------- peta pin ----------
 const C={v5:'var(--v5)',v33:'var(--v33)',g:'var(--gnd)',s:'var(--sig)',o:'var(--warn)',x:'var(--line)'};
-// pin label, gpio name, wire colour key, part label (empty = unused)
-const L=[['EN','','x',''],['VP','36','o','IR obstacle OUT (opsional)'],['VN','39','x',''],['D34','34','s','PIR HC-SR501 OUT'],['D35','35','s','LDR modul AO'],['D32','32','s','Jumper ROLE (ke GND = GATE)'],['D33','33','s','Jumper SOURCE (ke GND = LIVE)'],['D25','25','s','Tombol PERSON → GND'],['D26','26','s','Tombol HELMET → GND'],['D27','27','s','Tombol VEST → GND'],['D14','14','s','Tombol RESET → GND'],['D12','','x','jangan dipakai (strapping)'],['D13','13','s','DHT11 DATA'],['GND','','g','Rail GND'],['VIN','','v5','Rail 5V: servo, PIR, relay']];
-const R=[['D23','23','s','Buzzer aktif (+)'],['D22','22','s','OLED SDA'],['TX0','','x','Serial USB, kosongkan'],['RX0','','x','Serial USB, kosongkan'],['D21','21','s','OLED SCL'],['D19','19','s','Servo sinyal (oranye)'],['D18','18','s','220 Ω → LED hijau'],['D5','','x','jangan dipakai (strapping)'],['TX2','17','s','220 Ω → LED kuning'],['RX2','16','s','220 Ω → LED merah'],['D4','4','o','Relay IN1 (opsional)'],['D2','','x','jangan dipakai (strapping)'],['D15','','x','jangan dipakai (strapping)'],['GND','','g','Rail GND'],['3V3','','v33','Rail 3V3: OLED, LDR, DHT11, IR']];
+const L=[['EN','','x',''],['VP','36','o','IR obstacle OUT (opsional)'],['VN','39','x',''],['D34','34','s','PIR OUT'],['D35','35','s','LDR AO'],['D32','32','s','Kabel ROLE (ke GND = GATE)'],['D33','33','s','Kabel SOURCE (ke GND = LIVE)'],['D25','25','s','Tombol PERSON'],['D26','26','s','Tombol HELMET'],['D27','27','s','Tombol VEST'],['D14','14','s','Tombol RESET'],['D12','','x','jangan dipakai'],['D13','13','s','DHT11 OUT'],['GND','','g','Rail GND'],['VIN','','v5','Rail 5V (servo, PIR)']];
+const Rr=[['D23','23','s','Buzzer +'],['D22','22','s','OLED SDA'],['TX0','','x','kosongin (USB)'],['RX0','','x','kosongin (USB)'],['D21','21','s','OLED SCL'],['D19','19','s','Servo kabel oranye'],['D18','18','s','LED hijau (lewat resistor)'],['D5','','x','jangan dipakai'],['TX2','17','s','LED kuning (lewat resistor)'],['RX2','16','s','LED merah (lewat resistor)'],['D4','4','o','Relay IN1 (opsional)'],['D2','','x','jangan dipakai'],['D15','','x','jangan dipakai'],['GND','','g','Rail GND'],['3V3','','v33','Rail 3V3 (OLED, LDR, DHT11, IR)']];
 const svg=document.getElementById('map');
 const y0=78,dy=36,bx=400,bw=200,top=36,bh=y0+dy*14+40-top;
 let s=`<rect x="${bx}" y="${top}" width="${bw}" height="${bh}" rx="10" fill="var(--board)"/>`;
 s+=`<rect x="${bx+60}" y="${top+8}" width="80" height="22" rx="3" fill="none" stroke="#8fa3cf" stroke-dasharray="4 3"/><text x="500" y="${top+24}" text-anchor="middle" font-size="12" fill="#c9d5f0" style="stroke:none">antena</text>`;
 s+=`<rect x="${bx+70}" y="${top+150}" width="60" height="70" rx="4" fill="#9aa6b8"/><text x="500" y="${top+190}" text-anchor="middle" font-size="12" fill="#1d2b4f" style="stroke:none">ESP32</text>`;
-s+=`<rect x="${bx+78}" y="${top+bh-26}" width="44" height="30" rx="4" fill="#c4c9d0"/><text x="500" y="${top+bh+20}" text-anchor="middle" font-size="13" fill="var(--mute)">USB ke laptop</text>`;
+s+=`<rect x="${bx+78}" y="${top+bh-26}" width="44" height="30" rx="4" fill="#c4c9d0"/><text x="500" y="${top+bh+22}" text-anchor="middle" font-size="13" fill="var(--mute)">USB ke laptop</text>`;
 s+=`<text x="${bx+30}" y="${top+bh-10}" font-size="11" fill="#c9d5f0" style="stroke:none">EN</text><text x="${bx+bw-52}" y="${top+bh-10}" font-size="11" fill="#c9d5f0" style="stroke:none">BOOT</text>`;
 const side=(arr,left)=>arr.map((p,i)=>{
-  const y=y0+i*dy,px=left?bx+14:bx+bw-14,used=p[3]&&p[2]!=='x';
-  const col=C[p[2]];
-  let t=`<circle cx="${px}" cy="${y}" r="6" fill="${used?col:'#5c6a88'}" stroke="#e9eef8" stroke-width="1.5"/>`;
-  t+=`<text x="${left?px+14:px-14}" y="${y+5}" font-size="14" font-family="IBM Plex Mono,monospace" fill="#ffffff" text-anchor="${left?'start':'end'}" style="stroke:none">${p[0]}</text>`;
+  const y=y0+i*dy,px=left?bx+14:bx+bw-14,used=p[3]&&p[2]!=='x',col=C[p[2]];
+  let q=`<circle cx="${px}" cy="${y}" r="6" fill="${used?col:'#5c6a88'}" stroke="#e9eef8" stroke-width="1.5"/>`;
+  q+=`<text x="${left?px+14:px-14}" y="${y+5}" font-size="14" font-family="IBM Plex Mono,monospace" fill="#ffffff" text-anchor="${left?'start':'end'}" style="stroke:none">${p[0]}</text>`;
   if(p[3]){
     const x2=left?bx-150:bx+bw+150;
-    if(used)t+=`<line x1="${left?bx:bx+bw}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${p[2]==='g'||p[2]==='v5'||p[2]==='v33'?5:3}" stroke-linecap="round"/><line x1="${px}" y1="${y}" x2="${left?bx:bx+bw}" y2="${y}" stroke="${col}" stroke-width="3"/>`;
-    t+=`<text x="${left?x2-10:x2+10}" y="${y+5}" font-size="14" text-anchor="${left?'end':'start'}" fill="${used?'var(--ink)':'var(--mute)'}"${used?' font-weight="600"':''}>${p[3]}</text>`;
-    if(p[1]&&used)t+=`<text x="${left?bx-14:bx+bw+14}" y="${y-7}" font-size="11" text-anchor="${left?'end':'start'}" fill="var(--mute)">GPIO ${p[1]}</text>`;
+    if(used)q+=`<line x1="${px}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${'gv5v33'.includes(p[2])&&p[2]!=='s'&&p[2]!=='o'?5:3}" stroke-linecap="round"/>`;
+    q+=`<text x="${left?x2-10:x2+10}" y="${y+5}" font-size="14" text-anchor="${left?'end':'start'}" fill="${used?'var(--ink)':'var(--mute)'}"${used?' font-weight="600"':''}>${p[3]}</text>`;
+    if(p[1]&&used)q+=`<text x="${left?bx-14:bx+bw+14}" y="${y-7}" font-size="11" text-anchor="${left?'end':'start'}" fill="var(--mute)">GPIO ${p[1]}</text>`;
   }
-  return t}).join('');
-s+=side(L,true)+side(R,false);
+  return q}).join('');
+s+=side(L,true)+side(Rr,false);
 s+=`<text x="40" y="30" font-size="15" font-weight="700" fill="var(--ink)">INPUT</text><text x="960" y="30" font-size="15" font-weight="700" text-anchor="end" fill="var(--ink)">OUTPUT</text>`;
 svg.innerHTML=s;
 
+// ---------- tabel ----------
+const P=x=>`<span class="pin">${x}</span>`;
 const T=[
-['OLED 0.96" I2C','VCC / GND / SCL / SDA','3V3 / GND / <span class="pin">D21</span> / <span class="pin">D22</span>','Alamat 0x3C. Baca tulisan di modul, urutan VCC-GND bisa kebalik.'],
-['Servo SG90','Merah / Coklat / Oranye','5V (VIN) / GND / <span class="pin">D19</span>','Pakai kabel jumper M-M ke soket servo. Elko 470 µF di dekatnya.'],
-['Buzzer aktif 5V','Kaki panjang (+) / pendek (−)','<span class="pin">D23</span> / GND','Ada tanda + di badan buzzer. Langsung dari pin aman untuk buzzer kecil (±20 mA). Di 3,3 V suaranya lebih pelan, normal.'],
-['LED hijau','Kaki panjang / pendek','220 Ω → <span class="pin">D18</span> / GND','Resistor 220 Ω (merah-merah-coklat) seri di kaki panjang.'],
-['LED kuning','Kaki panjang / pendek','220 Ω → <span class="pin">D17</span> (TX2) / GND','Sama.'],
-['LED merah','Kaki panjang / pendek','220 Ω → <span class="pin">D16</span> (RX2) / GND','Sama.'],
-['Tombol RESET','kaki A / kaki seberang diagonal','<span class="pin">D14</span> / GND','Wajib. Tanpa resistor (pull-up internal).'],
-['Tombol PERSON, HELMET, VEST','kaki A / diagonal','<span class="pin">D25</span>, <span class="pin">D26</span>, <span class="pin">D27</span> / GND','Untuk mode uji tanpa kamera. Kalau tombol kurang, cukup RESET dulu.'],
-['Jumper ROLE','satu kabel','<span class="pin">D32</span> → GND','Tancap ke GND = GATE (gerbang). Dilepas = ZONE.'],
-['Jumper SOURCE','satu kabel','<span class="pin">D33</span> → GND','Tancap ke GND = LIVE (data kamera/MQTT). Dilepas = TEST (tombol).'],
-['PIR HC-SR501','VCC / OUT / GND','5V (VIN) / <span class="pin">D34</span> / GND','Buka kubah putih untuk lihat label kaki. Jumper mode di posisi H (repeat).'],
-['LDR modul','VCC / GND / AO','3V3 / GND / <span class="pin">D35</span>','Harus 3V3. Kalau modul cuma punya DO, sambung DO ke D35 (baca digital).'],
-['DHT11 modul','+ / OUT / −','3V3 / <span class="pin">D13</span> / GND','Modul 3 kaki sudah ada resistor. Kalau sensor biru 4 kaki tanpa papan, tambah 10 kΩ dari DATA ke 3V3.'],
-['IR obstacle <span class="tag opt">opsional</span>','VCC / GND / OUT','3V3 / GND / <span class="pin">VP</span> (GPIO 36)','Harus 3V3. Atur jarak deteksi pakai potensio biru. GPIO 36 cuma dibaca biasa (bukan interrupt), jadi aman.'],
-['Relay 2-ch <span class="tag opt">opsional</span>','VCC / GND / IN1','5V (VIN) / GND / <span class="pin">D4</span>','Lihat kotak "Opsional" di bawah sebelum pasang.']];
-document.getElementById('tbl').innerHTML=T.map(r=>`<tr><td data-l="Komponen"><b>${r[0]}</b></td><td data-l="Kaki">${r[1]}</td><td data-l="Ke" class="c">${r[2]}</td><td data-l="Catatan">${r[3]}</td></tr>`).join('');
+['OLED','VCC / GND / SCL / SDA',`3V3 / GND / ${P('D21')} / ${P('D22')}`,'Baca tulisan di modulnya, ada yang urutan VCC-GND kebalik.'],
+['Servo SG90','merah / coklat / oranye',`5V / GND / ${P('D19')}`,'Soket servo dicolok kabel M-M ke rail, yang oranye pakai M-F ke ESP32.'],
+['Buzzer aktif','kaki panjang (+) / pendek',`${P('D23')} / GND`,'Ada tanda + di badannya. Di 3,3V bunyinya agak pelan, itu normal.'],
+['LED hijau','kaki panjang / pendek',`resistor → ${P('D18')} / GND`,'Resistor 220 Ω (gelang merah-merah-coklat) di sisi kaki panjang.'],
+['LED kuning','kaki panjang / pendek',`resistor → ${P('D17')} / GND`,'Di board tulisannya TX2.'],
+['LED merah','kaki panjang / pendek',`resistor → ${P('D16')} / GND`,'Di board tulisannya RX2.'],
+['Tombol RESET','2 kaki yang diagonal',`${P('D14')} / GND`,'Wajib ada. Nggak perlu resistor.'],
+['Tombol PERSON, HELMET, VEST','2 kaki diagonal',`${P('D25')}, ${P('D26')}, ${P('D27')} / GND`,'Buat mode tes tanpa kamera. Kalau tombolnya kurang, RESET dulu aja.'],
+['Kabel ROLE','1 kabel',`${P('D32')} ↔ GND`,'Dicolok ke GND = mode gerbang. Dilepas = mode zona.'],
+['Kabel SOURCE','1 kabel',`${P('D33')} ↔ GND`,'Dicolok ke GND = data dari kamera (MQTT). Dilepas = data dari tombol.'],
+['PIR HC-SR501','VCC / OUT / GND',`5V / ${P('D34')} / GND`,'Label kakinya ada di bawah kubah putih, buka pelan-pelan. Jumper kecilnya di posisi H.'],
+['LDR','VCC / GND / AO',`3V3 / GND / ${P('D35')}`,'Wajib 3V3. Kalau cuma ada DO (nggak ada AO), DO yang ke D35.'],
+['DHT11','+ / OUT / −',`3V3 / ${P('D13')} / GND`,'Yang modul 3 kaki udah aman. Kalau sensornya 4 kaki tanpa papan, tambah resistor 10 kΩ dari OUT ke 3V3.'],
+['IR obstacle <span class="tag">opsional</span>','VCC / GND / OUT',`3V3 / GND / ${P('VP')} (GPIO 36)`,'Wajib 3V3. Jarak deteksi diatur pakai potensio biru.'],
+['Relay <span class="tag">opsional</span>','VCC / GND / IN1',`5V / GND / ${P('D4')}`,'Baca kotak "Opsional" dulu sebelum pasang.']];
+document.getElementById('tbl').innerHTML=T.map(r=>`<tr><td data-l="Komponen"><b>${r[0]}</b></td><td data-l="Kakinya">${r[1]}</td><td data-l="Colok ke" class="c">${r[2]}</td><td data-l="Catatan">${r[3]}</td></tr>`).join('');
 
+// ---------- langkah ----------
 const S=[
-['Siapkan board dan rail daya',['ESP32 <b>tidak ditancap</b> ke breadboard: board 30 pin lebar, jadi tiap pin cuma kebagian 0–1 lubang bebas. Terlalu sempit buat kabel. Taruh di samping breadboard, sambung pakai kabel <b>M-F</b> (ujung F ke pin ESP32).','Rail atas breadboard: + = <b>3V3</b>, − = GND. Rail bawah: + = <b>5V</b> (dari VIN), − = GND. Sambung GND atas dan bawah pakai satu kabel.','Beberapa breadboard 830 rail-nya putus di tengah (lihat garis merah/biru yang terputus). Kalau begitu, jembatani pakai kabel pendek.','Tandai rail pakai selotip: "3V3" dan "5V", biar nggak ketuker.'],'Colok USB. LED power merah di ESP32 menyala dan laptop tidak bunyi USB putus. Cabut lagi.'],
-['3 LED + resistor',['Bagian kanan breadboard. Tiap LED: kaki panjang ke satu baris bersama resistor 220 Ω, resistor ke kabel dari D18 / D17 / D16. Kaki pendek ke rail GND.'],'Upload sketch tes. Saat start, LED hijau → kuning → merah nyala bergantian.'],
-['Tombol dan jumper mode',['Tombol tactile 4 kaki ditaruh <b>melintang celah tengah</b> breadboard. Pakai dua kaki yang <b>diagonal</b> (pasti terhubung lewat tombol): satu ke GPIO, satu ke rail GND.','RESET → D14 (wajib). PERSON → D25, HELMET → D26, VEST → D27.','ROLE: kabel dari D32, ujung satunya bebas ditancap ke GND atau dilepas. SOURCE: sama, dari D33.'],'Tekan PERSON → LED hijau nyala; HELMET → kuning; VEST → merah. Serial: <code>btn P1</code>, <code>role=GATE</code> kalau jumper ROLE ke GND.'],
-['OLED',['Modul OLED boleh ditancap ke breadboard. VCC → rail 3V3, GND → GND, SCL → D21, SDA → D22.'],'Tekan tombol EN (reset) di ESP32. Serial: <code>OLED OK di alamat 0x3C</code>, layar menampilkan "IRIS HW TEST".'],
-['Buzzer aktif',['Kaki + (panjang) → D23, kaki − → GND.'],'Saat start bunyi bip 1x. Tahan RESET → buzzer bunyi terus selama ditekan.'],
-['Servo (paling akhir dari output)',['Merah → rail 5V, coklat → GND, oranye → D19. Pasang elko 470 µF di rail 5V–GND dekat servo kalau ada.','Pasang lengan servo setelah tes, di posisi tutup (0°).'],'Tahan RESET → servo berputar ke 90° (palang buka), lepas → balik ke 0°. ESP32 tidak restart.'],
-['PIR, LDR, DHT11 (dan IR kalau dipakai)',['PIR: VCC → 5V, OUT → D34, GND → GND. Potensio <i>Time</i> putar mentok ke kiri (berlawanan jarum jam, ±3–5 detik).','LDR: VCC → <b>3V3</b>, AO → D35, GND → GND.','DHT11: + → 3V3, OUT → D13, − → GND.','IR (opsional): VCC → 3V3, OUT → VP (36), GND → GND.'],'Serial tiap 0,5 detik: <code>pir=1</code> kalau ada gerakan (setelah ±1 menit), <code>ldr</code> berubah kalau sensor ditutup tangan, <code>suhu=..C lembap=..%</code> (bukan GAGAL), <code>ir=1</code> kalau tangan di depan sensor IR.'],
-['Rapikan dan foto',['Kabel pakai warna konsisten: merah = 5V, oranye/kuning = 3V3, hitam = GND, warna lain = sinyal. Rapatkan ke breadboard, ikat pakai selotip/kabel ties.','Foto dari atas dengan cahaya terang untuk laporan (wajib ada foto wiring).'],'Upload firmware IRIS asli (mode TEST, jumper SOURCE dilepas): tombol mengubah state, OLED/LED/servo/buzzer ikut, Serial menampilkan log <code>[STATE]</code>.']];
-let done={};try{done=JSON.parse(localStorage.getItem('iris-steps')||'{}')}catch(e){}
-const stepsEl=document.getElementById('steps');
-stepsEl.innerHTML=S.map((x,i)=>`<li class="step${done[i]?' done':''}"><input type="checkbox" id="st${i}" aria-label="Langkah ${i+1} selesai"${done[i]?' checked':''}><div><h3>${i+1}. ${x[0]}</h3><ul>${x[1].map(l=>`<li>${l}</li>`).join('')}</ul><div class="test"><b>Tes:</b> ${x[2]}</div></div></li>`).join('');
-stepsEl.addEventListener('change',e=>{const i=+e.target.id.slice(2);done[i]=e.target.checked;e.target.closest('.step').classList.toggle('done',e.target.checked);try{localStorage.setItem('iris-steps',JSON.stringify(done))}catch(err){}});
-document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);document.getElementById('copied').hidden=false}catch(e){document.getElementById('copied').textContent='Gagal menyalin, blok kodenya manual.';document.getElementById('copied').hidden=false}});
-}
-{
-const bb=document.getElementById('bb');const cols=63,x0=60,dx=14.2;let t='';
-const zones=[[3,20,'Tombol','var(--sig)'],[26,41,'LED + resistor','var(--ok)'],[46,49,'Buzzer','var(--v5)'],[55,58,'OLED','var(--v33)']];
-zones.forEach(z=>{const xa=x0+(z[0]-1)*dx-6,w=(z[1]-z[0]+1)*dx+12;t+=`<rect x="${xa}" y="70" width="${w}" height="196" rx="6" fill="${z[3]}" opacity=".14"/><text x="${xa+w/2}" y="336" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${z[2]}</text><text x="${xa+w/2}" y="354" text-anchor="middle" font-size="12" fill="var(--mute)">kolom ${z[0]}–${z[1]}</text>`});
-const rail=(y,c,l)=>`<line x1="${x0-6}" y1="${y}" x2="${x0+cols*dx}" y2="${y}" stroke="${c}" stroke-width="3"/><text x="${x0-12}" y="${y+5}" font-size="12" text-anchor="end" fill="var(--ink)">${l}</text>`;
-t+=rail(24,'var(--v33)','3V3')+rail(44,'var(--gnd)','GND')+rail(282,'var(--v5)','5V')+rail(302,'var(--gnd)','GND');
-for(let c=0;c<cols;c++){for(let r=0;r<10;r++){const y=r<5?82+r*16:178+(r-5)*16;t+=`<circle cx="${x0+c*dx}" cy="${y}" r="2.2" fill="var(--mute)" opacity=".55"/>`}
- for(const y of [24,44,282,302]) if(c%6!==5)t+=`<circle cx="${x0+c*dx}" cy="${y}" r="2" fill="var(--panel)"/>`}
-t+=`<rect x="${x0-6}" y="158" width="${cols*dx}" height="10" fill="var(--line)"/><text x="${x0-12}" y="166" font-size="11" text-anchor="end" fill="var(--mute)">celah</text>`;
-['a','e'].forEach((l,i)=>t+=`<text x="${x0-12}" y="${86+i*64}" font-size="11" text-anchor="end" fill="var(--mute)">${l}</text>`);
-['f','j'].forEach((l,i)=>t+=`<text x="${x0-12}" y="${182+i*64}" font-size="11" text-anchor="end" fill="var(--mute)">${l}</text>`);
-bb.innerHTML=t;
+['Siapin laptop dulu',['Install <b>Arduino IDE</b>. Di Boards Manager install <b>esp32 by Espressif</b> (versi 3.x).','Di Library Manager install: <b>ESP32Servo</b>, <b>Adafruit SSD1306</b>, <b>Adafruit GFX</b>, <b>DHT sensor library</b> (Adafruit). Kalau ditanya mau install yang lain juga, klik <i>Install All</i>.','Colok ESP32 <b>tanpa kabel apa-apa</b>. Pilih board <b>ESP32 Dev Module</b> dan port-nya, terus upload sketch tes (ada di bawah).'],'Buka Serial Monitor (115200). Kalau muncul <code>[TEST] IRIS hardware test mulai</code>, laptop dan ESP32 udah siap. OLED pasti masih "TIDAK TERDETEKSI", wajar karena belum dipasang.'],
+['Pasang jalur listrik',['Cabut USB. Taruh ESP32 di samping breadboard. Jangan ditancep, karena board 30 pin terlalu lebar dan lubang sisanya nggak cukup buat kabel.','Kabel M-F: pin <span class="pin">3V3</span> → rail + atas, pin <span class="pin">VIN</span> → rail + bawah, pin <span class="pin">GND</span> → rail − atas.','Kabel M-M pendek: rail − atas → rail − bawah (GND jadi nyambung).','Cek rail-nya: ada breadboard yang garis merah/birunya putus di tengah. Kalau gitu, sambung pakai kabel pendek.','Tempel selotip bertulisan "3V3" dan "5V" di ujung rail biar nggak ketuker.'],'Colok USB. Lampu merah di ESP32 nyala, laptop nggak bunyi "USB dicabut". Aman. Cabut lagi.'],
+['3 LED',['Lihat gambar breadboard di atas. Contoh LED hijau: kabel dari <span class="pin">D18</span> ke <b>a27</b>, resistor dari <b>b27</b> ke <b>b30</b>, kaki panjang LED di <b>d30</b>, kaki pendek di <b>d31</b>, kabel dari <b>a31</b> ke GND atas.','LED kuning sama, geser 5 kolom (mulai kolom 32, kabel dari <span class="pin">D17</span>). LED merah mulai kolom 37, kabel dari <span class="pin">D16</span>.'],'Colok USB, tekan tombol EN di ESP32 (buat restart). LED hijau, kuning, merah nyala gantian.'],
+['Tombol dan kabel mode',['Tombol 4 kaki ditancep <b>nyebrang celah tengah</b>, kakinya di e dan f. Pakai 2 kaki yang <b>diagonal</b>, itu pasti lewat tombol.','RESET di kolom 3: kabel <span class="pin">D14</span> ke <b>a3</b>, kabel dari <b>j5</b> ke GND bawah. PERSON di kolom 8 (<span class="pin">D25</span>), HELMET di 13 (<span class="pin">D26</span>), VEST di 18 (<span class="pin">D27</span>).','Kabel ROLE: satu kabel dari <span class="pin">D32</span>, ujung satunya bebas (colok ke GND atau dilepas). Kabel SOURCE sama, dari <span class="pin">D33</span>.'],'Tekan PERSON, LED hijau nyala. HELMET, kuning nyala. VEST, merah nyala. Di Serial <code>btn P1</code> dst. Colok kabel ROLE ke GND, Serial nulis <code>role=GATE</code>.'],
+['OLED',['Tancep OLED di kolom 55–58, kakinya di baris c. Dari baris e di kolom yang sama: VCC ke 3V3 atas, GND ke GND, SCL ke <span class="pin">D21</span>, SDA ke <span class="pin">D22</span>. Ikutin tulisan di modulnya, bukan urutan di gambar.'],'Tekan EN. Serial nulis <code>OLED OK di alamat 0x3C</code>, layar nampilin "IRIS HW TEST".'],
+['Buzzer',['Kaki + di <b>f46</b>, kaki − di <b>f49</b>. Kabel <span class="pin">D23</span> ke <b>j46</b>, kabel dari <b>j49</b> ke GND bawah.'],'Waktu restart bunyi "bip" sekali. Tahan RESET, bunyi terus selama ditahan.'],
+['Servo',['Merah ke rail 5V, coklat ke GND bawah (kabel M-M), oranye ke <span class="pin">D19</span> (kabel M-F).','Kalau punya elko: kaki panjang ke rail 5V, kaki yang ada strip putihnya ke GND, deket kabel servo.','Pasang lengan servo setelah tes, posisinya di 0° (palang tutup).'],'Tahan RESET, servo muter ke 90° (palang buka). Lepas, balik ke 0°. ESP32 nggak restart.'],
+['Sensor: PIR, LDR, DHT11 (IR kalau dipakai)',['Sensor nggak usah ditancep, pakai kabel aja. Listriknya pakai F-M ke rail, sinyalnya F-F ke ESP32.','PIR: VCC ke <b>5V</b>, OUT ke <span class="pin">D34</span>, GND ke GND. Potensio "Time" putar mentok kiri.','LDR: VCC ke <b>3V3</b>, AO ke <span class="pin">D35</span>, GND ke GND.','DHT11: + ke <b>3V3</b>, OUT ke <span class="pin">D13</span>, − ke GND.','IR (opsional): VCC ke <b>3V3</b>, OUT ke <span class="pin">VP</span>, GND ke GND.'],'Di Serial: <code>pir=1</code> kalau ada gerakan (tunggu ±1 menit dulu), angka <code>ldr</code> berubah kalau sensornya ditutup tangan, <code>suhu=..C lembap=..%</code> muncul (bukan GAGAL), <code>ir=1</code> kalau ada tangan di depan IR.'],
+['Rapiin, foto, coba firmware asli',['Rapikan kabel, ikat pakai selotip atau cable ties. Rangkaian rapi masuk penilaian.','Foto dari atas, cahayanya terang. Fotonya buat laporan.','Upload firmware IRIS yang asli. Lepas kabel SOURCE biar mode TEST.'],'Tombol bikin state berubah, OLED/LED/servo/buzzer ngikut, di Serial muncul log <code>[STATE]</code>. Kalau udah, rakitannya beres.']];
+let done={};try{done=JSON.parse(localStorage.getItem('iris-steps2')||'{}')}catch(e){}
+const st=document.getElementById('steps');
+st.innerHTML=S.map((x,i)=>`<li class="step${done[i]?' done':''}"><input type="checkbox" id="st${i}" aria-label="Langkah ${i+1} beres"${done[i]?' checked':''}><div><h3>${i+1}. ${x[0]}</h3><ul>${x[1].map(l=>`<li>${l}</li>`).join('')}</ul><div class="test"><b>Cek:</b> ${x[2]}</div></div></li>`).join('');
+st.addEventListener('change',e=>{const i=+e.target.id.slice(2);done[i]=e.target.checked;e.target.closest('.step').classList.toggle('done',e.target.checked);try{localStorage.setItem('iris-steps2',JSON.stringify(done))}catch(err){}});
+document.getElementById('copy').addEventListener('click',async()=>{const m=document.getElementById('copied');try{await navigator.clipboard.writeText(document.getElementById('code').textContent)}catch(e){m.textContent='Gagal nyalin, blok aja kodenya manual.'}m.hidden=false});
 }
 </script>
