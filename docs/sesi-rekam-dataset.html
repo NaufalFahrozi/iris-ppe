@@ -72,7 +72,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
 <header class="band top">
   <div class="in">
     <h1>Sesi rekam dataset APD</h1>
-    <p class="lead">Checklist buat kita berempat. Buka di HP, centang sambil jalan. Hasilnya CSV berlabel buat melatih model scikit-learn IRIS.</p>
+    <p class="lead">Checklist buat kita berempat. Buka di HP, centang sambil jalan. Pulang-pulang kita bawa CSV berlabel buat melatih model scikit-learn IRIS.</p>
     <div class="facts">
       <div><b>±45 mnt</b>total sesi</div>
       <div><b>32 segmen</b>8 per kelas</div>
@@ -90,7 +90,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
     <div class="keys" id="keys"></div>
     <div class="timer">
       <output id="t">30</output>
-      <div style="flex:1 1 160px"><b>Timer segmen</b><p class="note" style="margin:2px 0;border:0;padding:0;background:none">Delima pencet angka, Nopal pencet Mulai. Bunyi bip di detik 0, terus pencet <b>0</b>.</p></div>
+      <div style="flex:1 1 160px"><b>Timer segmen</b><p class="note" style="margin:2px 0;border:0;padding:0;background:none">Delima pencet angka, Nopal pencet Mulai. Pas bunyi bip di detik 0, Delima pencet <b>0</b>.</p></div>
       <button id="go">Mulai 30 detik</button>
       <button id="stop" class="ghost">Reset</button>
     </div>
@@ -153,7 +153,7 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
 <section class="band sec" id="cek">
   <div class="in">
     <h2>Cek data · 1 menit</h2>
-    <p>Tabel baris &amp; segmen per kelas. Habis babak 1 wajar masih "kurang 1 segmen".</p>
+    <p>Nanti keluar tabel baris &amp; segmen per kelas. Habis babak 1 wajar kalau masih "kurang 1 segmen".</p>
     <div class="cmd"><pre>.venv\Scripts\python training/dataset_stats.py</pre><button class="ghost cp">Salin</button></div>
   </div>
 </section>
@@ -198,14 +198,14 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
     <div>
       <h2>Kalau ada yang salah</h2>
       <ul class="list">
-        <li><label><div><b>Salah pencet label</b><small>Pencet 0, terus label yang benar. Catat jamnya, bilang ke Delima biar segmen itu dibuang.</small></div></label></li>
+        <li><label><div><b>Salah pencet label</b><small>Pencet 0, terus pencet label yang benar. Catat jamnya dan bilang ke Delima, biar segmen itu dibuang.</small></div></label></li>
         <li><label><div><b>Kotak nggak muncul / FPS rendah</b><small>Cek charger nyolok, restart laptop. Orang terlalu jauh? Maju ke 2,5 m.</small></div></label></li>
         <li><label><div><b>Orang lain masuk frame</b><small>Santai, frame itu otomatis dilewati.</small></div></label></li>
       </ul>
       <div class="prog" aria-hidden="true"><div></div></div>
       <p id="count" style="color:var(--mute);font-size:14px"></p>
       <button class="ghost" id="reset">Hapus semua centang</button>
-      <p style="color:var(--mute);font-size:14px">Centang cuma kesimpan di HP masing-masing.</p>
+      <p style="color:var(--mute);font-size:14px">Centangnya cuma kesimpan di HP masing-masing, jadi santai aja kalau beda sama HP teman.</p>
     </div>
   </div>
 </section>

@@ -1,16 +1,16 @@
 # Panduan rekam dataset classifier APD (buat tim)
 
-Santai aja, ini kerjaan ±45 menit kalau kita berempat kumpul. Hasilnya: file CSV berlabel buat melatih model
-scikit-learn, syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP
+Santai aja, kalau kita berempat kumpul ini kelar sekitar 45 menit. Hasilnya file CSV berlabel buat melatih model
+scikit-learn, yang memang jadi syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP
 ada di `docs/sesi-rekam-dataset.html` (versi online: https://claude.ai/artifact/4GvMCzXWxguGH65c5pdQaQ).
 
 ## Kenapa kita rekam data sendiri?
 
 YOLO tetap bintang utamanya: dia yang nemuin orang, helm, rompi, dan kepala di gambar. Tapi YOLO cuma bilang
 "ada helm di sini", belum tentu helmnya **dipakai**. Di Stage 2 kita nentuin itu pakai aturan geometri buatan
-sendiri (helm harus di 20% atas badan, dst). Sekarang aturan itu diganti model yang **belajar dari contoh nyata**:
-tiap frame, posisi & keyakinan helm/rompi/kepala relatif ke badan orang dijadikan 23 angka (fitur), lalu kita kasih
-label yang benar. Model belajar sendiri bedanya "helm dipakai" sama "helm ditenteng".
+sendiri (helm harus di 20% atas badan, dst). Sekarang aturan itu kita ganti dengan model yang **belajar dari contoh nyata**.
+Tiap frame, posisi & keyakinan helm/rompi/kepala relatif ke badan orang dijadikan 23 angka (fitur), lalu kita kasih
+label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "helm ditenteng".
 
 | Tombol | Label | Artinya |
 |---|---|---|
@@ -26,7 +26,7 @@ label yang benar. Model belajar sendiri bedanya "helm dipakai" sama "helm ditent
 | Barang | Butuh | Catatan |
 |---|---|---|
 | Helm | **2–4, warna beda-beda** | Helm kalian banyak, pakai semua warnanya. Model jadi nggak cuma kenal "helm putih" |
-| Rompi | **2** (minimal 1) | Beli 1 lagi worth it, **pilih warna/model beda** dari yang ada (misal kalau punya oranye, beli hijau stabilo; atau model jaring vs kain). Alasan: variasi buat model + demo gerbang berdua patuh. **3 nggak perlu** |
+| Rompi | **2** (minimal 1) | Beli 1 lagi worth it, **pilih warna/model beda** dari yang ada (misal kalau punya oranye, beli hijau stabilo; atau model jaring vs kain). Biar model kenal lebih dari satu jenis rompi, plus adegan gerbang berdua patuh jadi bisa direkam. **3 nggak perlu** |
 | Topi biasa / kupluk | 1 | "Bukan helm" yang mirip helm, biar model nggak ketipu |
 | Baju oranye/kuning/stabilo | kalau ada | "Bukan rompi" yang mirip rompi |
 | Laptop RTX 4050 + charger | 1 | Charger wajib nyolok (pelajaran Stage 2) |
@@ -49,7 +49,7 @@ label yang benar. Model belajar sendiri bedanya "helm dipakai" sama "helm ditent
 
 1. Laptop colok charger, restart dulu kalau habis sleep (GPU suka hilang).
 2. Webcam setinggi **dada (±1,3–1,5 m)**, agak nunduk dikit. Orang berdiri **2,5–4 m** dari kamera, dan **seluruh badan
-   dari kepala sampai kaki kelihatan**. Fiturnya dihitung relatif ke kotak badan, jadi badan kepotong = data jelek.
+   dari kepala sampai kaki kelihatan**. Fiturnya dihitung relatif ke kotak badan, jadi kalau badannya kepotong, datanya ikut jelek.
 3. Cahaya dari depan/samping. **Jangan membelakangi jendela** (orangnya jadi siluet).
 4. Background sebisa mungkin nggak ada orang lain lewat. Yang nggak lagi giliran, tunggu **di luar frame**.
 5. Buka terminal di folder repo:
@@ -96,7 +96,7 @@ Habis 4 orang, pencet `q`. Di terminal muncul `[DATA] N baris ditulis ke ...` (h
 .venv\Scripts\python training/dataset_stats.py
 ```
 
-Keluar tabel baris & segmen per kelas. Abis babak 1 wajar masih "kurang segmen" (baru 4 per kelas, butuh 5).
+Nanti keluar tabel jumlah baris dan segmen per kelas. Abis babak 1 wajar masih "kurang segmen" (baru 4 per kelas, butuh 5).
 
 ## Babak 2: variasi (±13 menit)
 
@@ -149,8 +149,8 @@ Urutan per orang diubah biar rompi bisa langsung dioper:
 1. PATUH → 2. TANPA_HELM (dua-duanya butuh rompi) → **lepas rompi, oper ke orang berikutnya** → 3. TANPA_ROMPI →
 4. TANPA_APD. Orang berikutnya pakai rompi selama 60 detik itu, di luar frame.
 
-Babak 2 tetap jalan sama. Kekurangannya cuma satu: model cuma kenal satu model rompi, jadi tulis itu di keterbatasan
-laporan.
+Babak 2 jalan seperti biasa. Kekurangannya cuma satu: model baru kenal satu jenis rompi. Itu nanti kita tulis jujur di
+bagian keterbatasan laporan.
 
 ## Footage buat video (Kalingga)
 
@@ -167,7 +167,7 @@ Sesi ini sekalian dipakai buat adegan di rencana video:
 ## Aturan penting (biar labelnya bener)
 
 - **Cuma satu orang di frame** selama merekam. Frame berisi dua orang otomatis dilewati (nggak masuk CSV).
-- Label harus sesuai kondisi beneran. Salah pencet? Pencet `0`, terus pencet label yang benar. Segmen yang salah
-  catat jamnya dan bilang ke Delima, nanti dibuang dari CSV.
+- Label harus sesuai kondisi beneran. Salah pencet? Pencet `0`, terus pencet label yang benar. Catat jam
+  segmen yang salah, bilang ke Delima, nanti segmen itu dibuang dari CSV.
 - Jangan pencet angka sebelum orangnya siap. Ragu? Pencet `0`.
 - CSV cuma isi angka (nggak ada gambar/wajah), aman di-commit.
