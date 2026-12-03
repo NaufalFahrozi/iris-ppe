@@ -88,14 +88,14 @@ Semua angka di bawah **sudah diukur**, sumbernya ditautkan. Yang belum diukur di
 
 <table>
 <tr>
-<td align="center"><h2>#2 / 88</h2>tim di Stage 2 SIC Batch 8<br><sub>skor rata-rata 91</sub></td>
-<td align="center"><h2>0,846</h2>mAP50 di test set publik<br><sub>data yang tidak dipakai training</sub></td>
-<td align="center"><h2>~78 FPS</h2>YOLO26m + ByteTrack, 640 px<br><sub>laptop RTX 4050</sub></td>
+<td align="center"><h3>#2 / 88</h3>tim di Stage 2 SIC Batch 8<br><sub>skor rata-rata 91</sub></td>
+<td align="center"><h3>0,846</h3>mAP50 di test set publik<br><sub>data yang tidak dipakai training</sub></td>
+<td align="center"><h3>~78 FPS</h3>YOLO26m + ByteTrack, 640 px<br><sub>laptop RTX 4050</sub></td>
 </tr>
 <tr>
-<td align="center"><h2>6 / 6</h2>skenario uji utama T1–T6 lulus<br><sub>webcam, helm & rompi asli</sub></td>
-<td align="center"><h2>&lt; 1,2 s</h2>kamera → broker → palang bergerak<br><sub>uji end-to-end T1–T5 (0,78–1,12 s)</sub></td>
-<td align="center"><h2>⏳</h2>metrik classifier Stage 3<br><sub>menunggu rekaman dataset tim</sub></td>
+<td align="center"><h3>6 / 6</h3>skenario uji utama T1–T6 lulus<br><sub>webcam, helm & rompi asli</sub></td>
+<td align="center"><h3>&lt; 1,2 s</h3>kamera → broker → palang bergerak<br><sub>uji end-to-end T1–T5 (0,78–1,12 s)</sub></td>
+<td align="center"><h3>⏳</h3>metrik classifier Stage 3<br><sub>menunggu rekaman dataset tim</sub></td>
 </tr>
 </table>
 
@@ -109,7 +109,7 @@ FPS = <code>model.track</code> tanpa tampilan/MQTT; pipeline lengkap ±75 FPS (u
 <img src="docs/assets/readme/dashboard-sim.png" alt="Dashboard Streamlit IRIS dalam mode simulasi: kartu gerbang dan zona, prediksi model, sensor fisik, grafik kepatuhan" width="100%">
 
 <sub><b>Dashboard Streamlit (mode simulasi).</b> Kartu per node, prediksi classifier + keyakinannya, sensor fisik,
-compliance rate, pelanggaran per waktu, event terbaru, dan tombol <i>Reset alarm</i> yang dikirim balik ke ESP32.</sub>
+compliance rate per 30 detik, dan tombol <i>Reset alarm</i> yang dikirim balik ke ESP32.</sub>
 
 <img src="docs/assets/readme/dashboard-prediksi.png" width="49%" alt="Tab Prediksi model: pita waktu kelas classifier per node dan peluang tiap kelas">
 <img src="docs/assets/readme/dashboard-pelanggaran.png" width="49%" alt="Tab Pelanggaran: jumlah event ditolak/alarm per 30 detik menurut APD yang kurang">
@@ -129,7 +129,7 @@ compliance rate, pelanggaran per waktu, event terbaru, dan tombol <i>Reset alarm
 
 <br><br>
 
-<img src="docs/assets/irisan1/wokwi-circuit.png" alt="Rangkaian ESP32 di Wokwi: input di kiri (switch, tombol), output di kanan (buzzer, OLED, LED, servo)" width="70%">
+<img src="docs/assets/irisan1/wokwi-circuit.png" alt="Rangkaian ESP32 di Wokwi: input di kiri (switch, tombol), output di kanan (buzzer, OLED, LED, servo)" width="60%">
 
 <sub><b>Rangkaian di Wokwi.</b> Input di kiri, output di kanan. Satu ESP32 bisa jadi gerbang atau zona lewat switch
 <code>ROLE</code>; switch <code>SOURCE</code> memilih data asli (MQTT) atau tombol uji.
@@ -348,7 +348,7 @@ Begitu `models/ppe-clf.joblib` ada, `run_vision.py` otomatis memakai classifier;
 geometri. Dashboard juga otomatis menampilkan hasil evaluasinya.
 
 <details>
-<summary><b>🧰 Perintah lain (simulator, uji otomatis, dataset, training)</b></summary>
+<summary><b>🧰 Perintah lain (simulator, uji otomatis, Wokwi, unit test)</b></summary>
 
 <br>
 
