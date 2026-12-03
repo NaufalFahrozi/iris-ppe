@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t d">
+<title id="t">IRIS — Smart PPE Compliance Gate and Monitoring System</title>
+<desc id="d">Banner IRIS: kamera mendeteksi helm dan rompi pekerja, lalu palang gerbang terbuka saat patuh dan menutup saat helm dilepas.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0a0f1c"/><stop offset="1" stop-color="#121c33"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.77" cy="0.5" r="0.45">
+    <stop offset="0" stop-color="#f59e0b" stop-opacity="0.18"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+    <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+  </pattern>
+  <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/><stop offset="0.85" stop-color="#38bdf8" stop-opacity="0.22"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0.9"/>
+  </linearGradient>
+  <clipPath id="view"><rect x="740" y="40" width="480" height="340" rx="14"/></clipPath>
+  <style>
+    .sans { font-family: 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, monospace; }
+  </style>
+</defs>
+<rect width="1280" height="420" fill="url(#bg)"/>
+<rect width="1280" height="420" fill="url(#grid)"/>
+<rect width="1280" height="420" fill="url(#glow)"/>
+<rect x="0" y="0" width="1280" height="4" fill="#f59e0b"/>
+
+<!-- kiri: logo + judul -->
+<g transform="translate(72 50) scale(0.30)"><path fill="#ffffff" fill-rule="evenodd" d="M342.0 263.0L342.0 170.0L397.0 170.0L452.0 170.0L452.0 263.0L452.0 356.0L397.0 356.0L342.0 356.0L342.0 263.0ZM468.0 303.5L468.0 251.0L551.2 250.8C633.9 250.5 634.5 250.5 634.2 248.5C633.4 243.5 626.6 229.2 621.4 221.3C610.0 204.2 592.2 189.6 569.9 179.1C546.9 168.3 522.5 161.7 478.7 154.4C469.4 152.8 467.9 152.3 467.5 150.5C467.3 149.4 466.6 143.6 466.0 137.5C465.4 131.4 463.6 118.8 462.0 109.5C452.6 53.7 437.0 16.5 417.6 3.4L412.5 0.0L573.8 0.0L735.0 0.0L735.0 47.6L735.0 95.2L731.2 94.6C716.0 92.2 638.5 89.7 595.7 90.2L566.9 90.5L582.7 99.4C670.4 148.8 705.7 179.0 721.4 218.2C731.2 242.3 735.0 273.3 735.0 328.8L735.0 356.0L601.5 356.0L468.0 356.0L468.0 303.5ZM26.0 259.5L26.0 163.9L29.8 166.9C35.0 171.1 47.1 176.5 56.0 178.5C79.5 183.9 105.7 180.2 127.6 168.6L136.0 164.1L136.0 259.6L136.0 355.0L81.0 355.0L26.0 355.0L26.0 259.5ZM171.0 177.5L171.0 0.0L226.5 0.0L282.0 0.0L282.1 20.8L282.1 41.5L283.9 36.5C291.0 16.7 302.0 6.6 320.7 2.4C331.5 0.0 367.4 -0.6 378.0 1.4C400.3 5.6 418.6 21.1 431.4 46.9C443.2 70.3 449.6 99.7 451.6 138.8L452.3 153.0L397.3 153.0L342.3 153.0L341.6 144.5C340.7 132.9 337.0 121.6 331.6 114.2C328.0 109.4 325.8 107.5 320.6 105.0C314.7 102.1 313.3 101.8 307.7 102.2C296.6 103.1 287.8 109.6 284.0 119.7C282.0 125.0 282.0 127.1 282.0 240.0L282.0 355.0L226.5 355.0L171.0 355.0L171.0 177.5ZM64.5 161.4C38.2 155.6 15.5 136.3 5.9 111.5C-12.1 65.3 13.4 15.8 62.0 2.4C70.7 -0.0 92.0 -0.1 100.5 2.2C121.4 7.9 138.4 19.8 149.5 36.5C165.7 61.0 167.4 93.1 153.9 119.1C149.0 128.5 141.1 138.2 132.8 145.0C125.7 150.8 111.5 158.1 102.5 160.5C93.8 162.9 73.3 163.4 64.5 161.4ZM89.1 105.4C96.5 103.2 103.2 96.5 105.4 89.1C107.4 82.4 107.4 80.7 105.5 74.4C99.2 53.0 69.4 50.4 59.4 70.3C52.4 83.9 59.5 101.0 74.0 105.5C80.0 107.3 82.6 107.3 89.1 105.4Z"/></g>
+<text x="72" y="208" class="sans" font-size="36" font-weight="700" fill="#f8fafc">Smart PPE Compliance Gate</text>
+<text x="72" y="252" class="sans" font-size="36" font-weight="700" fill="#f8fafc">&amp; Monitoring System</text>
+<text x="72" y="292" class="mono" font-size="16" fill="#94a3b8">YOLO26 <tspan fill="#f59e0b">→</tspan> scikit-learn <tspan fill="#f59e0b">→</tspan> MQTT <tspan fill="#f59e0b">→</tspan> ESP32 <tspan fill="#f59e0b">→</tspan> Streamlit</text>
+<g class="sans" font-size="14" font-weight="600">
+  <rect x="72" y="320" width="150" height="32" rx="16" fill="#1e293b" stroke="#334155"/>
+  <text x="147" y="341" text-anchor="middle" fill="#cbd5e1">SIC Batch 8</text>
+  <rect x="232" y="320" width="164" height="32" rx="16" fill="#1e293b" stroke="#334155"/>
+  <text x="314" y="341" text-anchor="middle" fill="#cbd5e1">Team Montblanc</text>
+  <rect x="406" y="320" width="236" height="32" rx="16" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b"/>
+  <text x="524" y="341" text-anchor="middle" fill="#fbbf24">Stage 2 · #2 dari 88 tim</text>
+</g>
+
+<!-- kanan: viewport kamera -->
+<rect x="740" y="40" width="480" height="340" rx="14" fill="#0b1222" stroke="#334155"/>
+<g clip-path="url(#view)">
+  <rect x="740" y="40" width="480" height="340" fill="url(#grid)"/>
+  <!-- lantai -->
+  <path d="M740 352H1220" stroke="#1e293b" stroke-width="2"/>
+  <!-- pekerja -->
+  <path d="M922 380V262c0-36 26-62 58-66h20c32 4 58 30 58 66v118z" fill="#475569"/>
+  <path d="M948 206c-14 8-24 24-26 44v130h46V214z" fill="#f97316"/>
+  <path d="M1032 206c14 8 24 24 26 44v130h-46V214z" fill="#f97316"/>
+  <rect x="922" y="276" width="46" height="9" fill="#e2e8f0"/><rect x="1012" y="276" width="46" height="9" fill="#e2e8f0"/>
+  <rect x="922" y="312" width="46" height="9" fill="#e2e8f0"/><rect x="1012" y="312" width="46" height="9" fill="#e2e8f0"/>
+  <rect x="978" y="176" width="24" height="22" rx="6" fill="#cbd5e1"/>
+  <circle cx="990" cy="150" r="32" fill="#cbd5e1"/>
+  <g>
+    <path d="M954 146c0-24 16-40 36-40s36 16 36 40z" fill="#facc15"/>
+    <rect x="946" y="142" width="88" height="9" rx="4.5" fill="#eab308"/>
+    <rect x="986" y="106" width="8" height="38" rx="3" fill="#fde047"/>
+    <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- kotak deteksi -->
+  <g class="mono" font-size="12" font-weight="600">
+    <rect x="910" y="96" width="160" height="290" fill="none" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="910" y="78" width="100" height="18" fill="#38bdf8"/><text x="916" y="91" fill="#0b1222">person 0.92</text>
+    <rect x="918" y="198" width="144" height="134" fill="none" stroke="#fb923c" stroke-width="2"/>
+    <rect x="918" y="332" width="138" height="18" fill="#fb923c"/><text x="924" y="345" fill="#0b1222">safety-vest 0.89</text>
+    <g>
+      <rect x="942" y="100" width="96" height="56" fill="none" stroke="#facc15" stroke-width="2"/>
+      <rect x="1038" y="100" width="98" height="18" fill="#facc15"/><text x="1044" y="113" fill="#0b1222">helmet 0.87</text>
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+    </g>
+    <g opacity="0">
+      <rect x="952" y="114" width="76" height="72" fill="none" stroke="#f87171" stroke-width="2"/>
+      <rect x="1028" y="114" width="84" height="18" fill="#f87171"/><text x="1034" y="127" fill="#0b1222">head 0.91</text>
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+    </g>
+  </g>
+
+  <!-- garis pindai -->
+  <rect x="740" y="0" width="480" height="60" fill="url(#scan)">
+    <animate attributeName="y" values="-20;340" dur="3.2s" repeatCount="indefinite"/>
+  </rect>
+</g>
+
+<!-- HUD -->
+<g class="mono" font-size="12" fill="#94a3b8">
+  <circle cx="764" cy="64" r="5" fill="#ef4444"><animate attributeName="opacity" values="1;0.15;1" dur="1.2s" repeatCount="indefinite"/></circle>
+  <text x="776" y="68">REC  CAM · gate1</text>
+  <text x="1200" y="68" text-anchor="end">YOLO26m + ByteTrack</text>
+</g>
+<g fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round">
+  <path d="M752 104V80M752 80H776"/><path d="M1208 80H1184M1208 80V104"/>
+  <path d="M752 316V340M752 340H776"/><path d="M1208 340H1184M1208 340V316"/>
+</g>
+
+<!-- status klasifikasi -->
+<g class="sans" font-size="14" font-weight="700">
+  <g>
+    <rect x="764" y="286" width="196" height="34" rx="8" fill="#052e1a" stroke="#22c55e"/>
+    <path d="M778 303l6 6 11-13" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="804" y="308" fill="#86efac">PATUH · GATE OPEN</text>
+    <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+  </g>
+  <g opacity="0">
+    <rect x="764" y="286" width="232" height="34" rx="8" fill="#3b0a0a" stroke="#ef4444"/>
+    <path d="M779 297l12 12M791 297l-12 12" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+    <text x="804" y="308" fill="#fca5a5">TANPA_HELM · DENIED</text>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+  </g>
+</g>
+
+<!-- palang gerbang (servo) -->
+<g>
+  <rect x="1172" y="300" width="16" height="56" rx="3" fill="#64748b"/>
+  <circle cx="1180" cy="306" r="7" fill="#e2e8f0"/>
+  <g>
+    <rect x="1086" y="301" width="94" height="10" rx="5" fill="#e2e8f0"/>
+    <rect x="1098" y="301" width="14" height="10" fill="#ef4444"/><rect x="1126" y="301" width="14" height="10" fill="#ef4444"/><rect x="1154" y="301" width="14" height="10" fill="#ef4444"/>
+    <animateTransform attributeName="transform" type="rotate" values="75 1180 306;75 1180 306;0 1180 306;0 1180 306;75 1180 306" keyTimes="0;0.44;0.5;0.94;1" dur="8s" repeatCount="indefinite"/>
+  </g>
+</g>
+</svg>
