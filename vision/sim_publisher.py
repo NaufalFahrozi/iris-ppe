@@ -12,6 +12,8 @@ import argparse
 import time
 
 import iris_mqtt
+from features import cls_from_ppe
+from ppe_classifier import node_prediction
 
 OK = {"helmet": True, "vest": True}
 NO_VEST = {"helmet": True, "vest": False}
@@ -47,7 +49,10 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
                     p["violation_s"] = 0.0
                 else:
                     p["violation_s"] = round(now - violation_since.setdefault(p["id"], now), 1)
-            iris_mqtt.publish_json(client, det_topic, iris_mqtt.detection_payload(persons))
+                p["cls"], p["conf"] = cls_from_ppe(p["helmet"], p["vest"]), 1.0
+            payload = iris_mqtt.detection_payload(persons)
+            payload["prediction"] = node_prediction(persons, "sim")  # format sama dengan server vision stage 3
+            iris_mqtt.publish_json(client, det_topic, payload)
             if now - last_hb >= 1:
                 iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": rate_hz, "source": "sim"})
                 last_hb = now

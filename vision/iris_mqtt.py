@@ -29,9 +29,20 @@ def topic(node: str, leaf: str) -> str:
 HEARTBEAT_TOPIC = topic("server", "heartbeat")
 
 
-def connect(name: str) -> mqtt.Client:
-    """Buat client paho, sambung TLS ke broker, jalankan loop di thread latar."""
+def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
+    """Buat client paho, sambung TLS ke broker, jalankan loop di thread latar.
+
+    subscriptions: {topic: fungsi(dict payload)}; di-subscribe ulang otomatis setiap kali (re)connect.
+    """
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"iris-{name}-{uuid.uuid4().hex[:6]}")
+    for t, fn in (subscriptions or {}).items():
+        client.message_callback_add(t, lambda _c, _u, msg, fn=fn: _dispatch(fn, msg))
+
+    def on_connect(c, _userdata, _flags, reason_code, _props=None):
+        if not reason_code.is_failure:
+            for t in subscriptions or {}:
+                c.subscribe(t)
+    client.on_connect = on_connect
     if PORT == 8883:
         client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
     if os.getenv("MQTT_USERNAME"):
@@ -44,6 +55,13 @@ def connect(name: str) -> mqtt.Client:
     if not client.is_connected():
         raise ConnectionError(f"Tidak bisa terhubung ke {HOST}:{PORT}")
     return client
+
+
+def _dispatch(fn, msg) -> None:
+    try:
+        fn(json.loads(msg.payload))
+    except (ValueError, TypeError) as exc:
+        print(f"[MQTT] payload tidak valid di {msg.topic}: {exc}", flush=True)
 
 
 def publish_json(client: mqtt.Client, topic_name: str, payload: dict, qos: int = 0, retain: bool = False) -> None:

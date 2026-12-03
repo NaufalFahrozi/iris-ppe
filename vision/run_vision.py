@@ -6,11 +6,17 @@ Contoh (dari root repo):
     # zona, file video
     .venv\\Scripts\\python vision/run_vision.py --source rekaman.mp4 --node zoneA --show
 
+Stage 3: keputusan patuh/tidak per orang dibuat classifier scikit-learn (models/ppe-clf.joblib) dari fitur deteksi YOLO.
+Jika file model belum ada, otomatis memakai aturan geometri compliance.py (model = "rule").
+    # rekam dataset berlabel (lihat docs/panduan-rekam-dataset.md); tombol 1-4 ganti label, 0 jeda
+    .venv\\Scripts\\python vision/run_vision.py --source 0 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
+
 Privasi: tidak ada face recognition dan tidak ada video yang disimpan; hanya angka/status yang dikirim.
 """
 
 import argparse
 import time
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -18,7 +24,9 @@ import numpy as np
 from ultralytics import YOLO
 
 import iris_mqtt
-from compliance import HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
+from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
+from features import CLASSES, cls_from_ppe, person_features, ppe_from_cls
+from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, SensorCache, node_prediction
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 
@@ -29,7 +37,10 @@ def parse_roi(text: str | None):
     return [tuple(map(float, p.split(","))) for p in text.split(";")]
 
 
-def draw(frame, persons, states, inside, roi, fps):
+LABEL_KEYS = {ord(str(i + 1)): c for i, c in enumerate(CLASSES)}  # tombol 1-4 -> label, 0 -> jeda
+
+
+def draw(frame, persons, states, inside, roi, fps, rec=None):
     h, w = frame.shape[:2]
     if roi:
         pts = [(int(x * w), int(y * h)) for x, y in roi]
@@ -40,11 +51,15 @@ def draw(frame, persons, states, inside, roi, fps):
         else:
             color = (0, 200, 0) if st["helmet"] and st["vest"] else (0, 0, 230)
         cv2.rectangle(frame, (int(box.x1), int(box.y1)), (int(box.x2), int(box.y2)), color, 2)
-        label = f"#{tid} H:{'Y' if st['helmet'] else 'N'} V:{'Y' if st['vest'] else 'N'}"
+        label = f"#{tid} {st['cls']} {st['conf']:.2f}"
         if st["violation_s"]:
             label += f" {st['violation_s']:.0f}s"
         cv2.putText(frame, label, (int(box.x1), int(box.y1) - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
     cv2.putText(frame, f"IRIS {fps:.1f} FPS", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    if rec is not None:
+        text = f"REC {rec.label} seg {rec.segment} | {rec.rows} baris" if rec.label else f"JEDA | {rec.rows} baris"
+        cv2.putText(frame, text + "  [1-4 label, 0 jeda]", (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                    (0, 0, 255) if rec.label else (200, 200, 200), 2)
     return frame
 
 
@@ -67,20 +82,38 @@ def main() -> None:
                     help="khusus pengujian: simpan frame beranotasi tiap --debug-every frame (jangan untuk kamera nyata)")
     ap.add_argument("--debug-every", type=int, default=30)
     ap.add_argument("--loop", type=int, default=1, help="khusus pengujian: putar file video N kali berturut-turut")
+    ap.add_argument("--classifier", type=Path, default=DEFAULT_MODEL,
+                    help="bundel classifier sklearn; jika file tidak ada, pakai aturan geometri")
+    ap.add_argument("--no-classifier", action="store_true", help="paksa aturan geometri (pembanding)")
+    ap.add_argument("--log-csv", type=Path, default=None, help="rekam fitur + label ke CSV (dataset classifier)")
+    ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
+    ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
+    ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
     ap.add_argument("--ignore-vest", action="store_true",
                     help="khusus latihan tanpa rompi: rompi dianggap selalu dipakai (JANGAN dipakai untuk demo/laporan)")
     args = ap.parse_args()
 
     model = YOLO(args.weights)
     roi = parse_roi(args.roi)
-    client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
+    clf = None
+    if not args.no_classifier and args.classifier.exists():
+        clf = PpeClassifier(args.classifier)
+    model_name = clf.name if clf else "rule"
+    smoother = ProbSmoother()
+    sensors = SensorCache()
+    logger = None
+    if args.log_csv:
+        session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
+        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
+    client = None if args.no_mqtt else iris_mqtt.connect(
+        f"vision-{args.node}", {iris_mqtt.topic(args.node, "sensors"): sensors.on_payload})
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
     if args.ignore_vest:
         print("[VISION] PERINGATAN: --ignore-vest aktif, rompi tidak diperiksa (mode latihan)", flush=True)
     print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
-          f"mqtt={'off' if client is None else iris_mqtt.HOST}", flush=True)
+          f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
     fps, last_pub, last_hb, last_log, frames = 0.0, 0.0, 0.0, time.time(), 0
     summary: dict[int, dict] = {}  # status terakhir per track ID (ringkasan akhir)
@@ -109,18 +142,41 @@ def main() -> None:
                    for i, (k, b, c, tid) in enumerate(zip(cls, xyxy, confs, ids)) if k == PERSON and c >= args.conf]
         helmets = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HELMET and c >= args.conf_helmet]
         vests = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == VEST and c >= args.conf_vest]
+        heads = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HEAD and c >= args.conf]
 
-        ppe = assign_ppe([p for _, p in persons], helmets, vests)
+        boxes_p = [p for _, p in persons]
+        rule = assign_ppe(boxes_p, helmets, vests)  # aturan geometri: fallback + pembanding di dataset
+        feats = person_features(boxes_p, helmets, vests, heads, w, h,
+                                gray=cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY))
+        inside = [in_roi(p, roi, w, h) for p in boxes_p]
+        if clf:  # keputusan dari classifier: probabilitas dihaluskan per track, lalu kelas -> helm/rompi
+            smoothed = [smoother.update(tid, pr, now) for (tid, _), pr in zip(persons, clf.predict_proba(feats))]
+            ppe = [dict(zip(("helmet", "vest"), ppe_from_cls(max(pr, key=pr.get)))) for pr in smoothed]
+        else:
+            smoothed, ppe = [None] * len(persons), rule
         if args.ignore_vest:
             for item in ppe:
                 item["vest"] = True
-        inside = [in_roi(p, roi, w, h) for _, p in persons]
         states = [tracker.update(tid, a["helmet"], a["vest"], now, box) for (tid, box), a in zip(persons, ppe)]
+        for st, pr in zip(states, smoothed):  # kelas final konsisten dengan helm/rompi hasil voting
+            st["cls"] = cls_from_ppe(st["helmet"], st["vest"])
+            st["conf"] = round(pr.get(st["cls"], 0.0), 3) if pr else 1.0
+            st["probs"] = {k: round(v, 3) for k, v in pr.items()} if pr else None
         tracker.prune(now)
+        smoother.prune(now)
 
-        people = [{"id": tid, "helmet": st["helmet"], "vest": st["vest"], "violation_s": st["violation_s"]}
+        people = [{"id": tid, "helmet": st["helmet"], "vest": st["vest"], "violation_s": st["violation_s"],
+                   "cls": st["cls"], "conf": st["conf"], "probs": st["probs"]}
                   for (tid, _), st, ok in zip(persons, states, inside) if ok and st["confirmed"]]
+        prediction = node_prediction(people, model_name)  # memakai probs orang terburuk
+        for p in people:
+            p.pop("probs")  # probabilitas lengkap hanya dikirim di level node agar payload tetap kecil
         payload = iris_mqtt.detection_payload(people)
+        payload["prediction"] = prediction
+        if logger:
+            logger.log(now, [(tid, f, r["helmet"], r["vest"])
+                             for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok],
+                       sensors.latest())
 
         if client and now - last_pub >= 1 / args.rate:
             iris_mqtt.publish_json(client, det_topic, payload)
@@ -129,30 +185,39 @@ def main() -> None:
             iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision"})
             last_hb = now
         if now - last_log >= 2:
-            print(f"[VISION] fps={fps:.1f} persons_roi={payload['person_count']} violators={payload['violators']}",
-                  flush=True)
+            pred = payload["prediction"]
+            print(f"[VISION] fps={fps:.1f} persons_roi={payload['person_count']} violators={payload['violators']} "
+                  f"pred={pred['cls']} conf={pred['conf']:.2f} ({model_name})", flush=True)
             last_log = now
 
         for (tid, _), st, ok in zip(persons, states, inside):
             if ok and tid >= 0:
                 summary[tid] = st
         if args.show or (args.debug_dir and frames % args.debug_every == 0):
-            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps)
+            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger)
             if args.debug_dir:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)
             if args.show:
                 cv2.imshow("IRIS vision", vis)
-                if cv2.waitKey(1) & 0xFF == ord("q"):
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord("q"):
                     break
+                if logger and key in LABEL_KEYS:
+                    logger.set_label(LABEL_KEYS[key])
+                elif logger and key == ord("0"):
+                    logger.set_label(None)
 
     if client:
         client.loop_stop()
         client.disconnect()
     cv2.destroyAllWindows()
+    if logger:
+        logger.close()
     print(f"[VISION] selesai, {frames} frame, fps akhir {fps:.1f}, {len(summary)} track orang", flush=True)
     for tid, st in sorted(summary.items()):
-        print(f"[VISION]   #{tid}: helmet={st['helmet']} vest={st['vest']} violation_s={st['violation_s']}", flush=True)
+        print(f"[VISION]   #{tid}: {st['cls']} helmet={st['helmet']} vest={st['vest']} "
+              f"violation_s={st['violation_s']}", flush=True)
 
 
 if __name__ == "__main__":

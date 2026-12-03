@@ -1,0 +1,107 @@
+"""Uji fitur classifier, logger dataset, dan prediksi node dengan kotak buatan.
+
+Jalankan: .venv\\Scripts\\python vision/test_features.py   (atau pytest vision/)
+"""
+
+import csv
+import tempfile
+from pathlib import Path
+
+from compliance import Box
+from features import FEATURES, MISSING_VALUE, cls_from_ppe, missing_items, person_features, ppe_from_cls
+from ppe_classifier import DatasetLogger, ProbSmoother, SensorCache, node_prediction, normalize_sensors
+
+W, H = 640, 480
+PERSON_A = Box(100, 100, 200, 400, 0.9)
+PERSON_B = Box(300, 100, 400, 400, 0.8)
+HELMET_ON_A = Box(130, 90, 170, 130, 0.7)
+VEST_ON_A = Box(110, 180, 190, 300, 0.6)
+
+
+def test_class_mapping_roundtrip():
+    for h in (True, False):
+        for v in (True, False):
+            assert ppe_from_cls(cls_from_ppe(h, v)) == (h, v)
+    assert missing_items("TANPA_APD") == ["helmet", "vest"]
+    assert missing_items("PATUH") == []
+
+
+def test_features_complete_and_relative():
+    [f] = person_features([PERSON_A], [HELMET_ON_A], [VEST_ON_A], [], W, H)
+    assert set(f) == set(FEATURES)
+    assert f["hel_conf"] == 0.7 and f["vest_conf"] == 0.6
+    assert -0.1 < f["hel_top"] < 0.0  # helm sedikit di atas kotak orang
+    assert 0.3 < f["vest_cy"] < 0.5
+    assert f["brightness"] == MISSING_VALUE  # tanpa citra
+
+
+def test_missing_items_get_sentinel():
+    [f] = person_features([PERSON_A], [], [], [], W, H)
+    assert f["hel_conf"] == 0.0 and f["hel_top"] == MISSING_VALUE and f["hel_n"] == 0
+    assert f["vest_conf"] == 0.0 and f["vest_cy"] == MISSING_VALUE
+
+
+def test_item_goes_to_one_person_only():
+    fa, fb = person_features([PERSON_A, PERSON_B], [HELMET_ON_A], [], [], W, H)
+    assert fa["hel_n"] == 1 and fb["hel_n"] == 0
+
+
+def test_brightness_from_gray_image():
+    import numpy as np
+    gray = np.full((H, W), 128, dtype=np.uint8)
+    [f] = person_features([PERSON_A], [], [], [], W, H, gray=gray)
+    assert abs(f["brightness"] - 128 / 255) < 1e-3
+
+
+def test_logger_writes_only_with_label_and_one_person():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "x.csv"
+        [f] = person_features([PERSON_A], [HELMET_ON_A], [VEST_ON_A], [], W, H)
+        lg = DatasetLogger(path, "s1", "gate1", None, rate_hz=100)
+        assert lg.log(1.0, [(1, f, True, True)], {}) == 0  # jeda
+        lg.set_label("PATUH")
+        assert lg.log(1.1, [(1, f, True, True)], {"light_pct": 40}) == 1
+        assert lg.log(1.2, [(1, f, True, True), (2, f, True, True)], {}) == 0  # 2 orang dilewati
+        lg.set_label("TANPA_HELM")
+        assert lg.log(1.3, [(1, f, True, True)], {}) == 1
+        lg.close()
+        rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    assert [r["label"] for r in rows] == ["PATUH", "TANPA_HELM"]
+    assert rows[0]["segment"] != rows[1]["segment"]
+    assert rows[0]["rule_cls"] == "PATUH" and rows[0]["light_pct"] == "40"
+
+
+def test_prob_smoother_averages_window():
+    s = ProbSmoother(window_s=1.0)
+    s.update(1, {"PATUH": 1.0, "TANPA_HELM": 0.0}, 0.0)
+    r = s.update(1, {"PATUH": 0.0, "TANPA_HELM": 1.0}, 0.5)
+    assert r == {"PATUH": 0.5, "TANPA_HELM": 0.5}
+    r = s.update(1, {"PATUH": 0.0, "TANPA_HELM": 1.0}, 1.6)  # sampel t=0 dan t=0.5 sudah keluar jendela
+    assert r["TANPA_HELM"] == 1.0
+
+
+def test_node_prediction_picks_worst():
+    assert node_prediction([], "rf")["cls"] == "KOSONG"
+    people = [{"cls": "PATUH", "conf": 0.9, "violation_s": 0},
+              {"cls": "TANPA_ROMPI", "conf": 0.8, "violation_s": 2},
+              {"cls": "TANPA_HELM", "conf": 0.7, "violation_s": 1}]
+    p = node_prediction(people, "rf")
+    assert p["cls"] == "TANPA_HELM" and p["conf"] == 0.7 and p["model"] == "rf"
+
+
+def test_sensor_aliases():
+    assert normalize_sensors({"ldr": 1200, "pir": True, "hum": 60, "temp_c": None}) == \
+        {"light_raw": 1200, "motion": 1, "hum": 60}
+    assert normalize_sensors({"light_raw": 5, "motion": False, "humidity": 55}) == \
+        {"light_raw": 5, "motion": 0, "hum": 55}
+    c = SensorCache()
+    c.on_payload("bukan dict")
+    assert c.latest() == {}
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
+    for fn in tests:
+        fn()
+        print(f"PASS {fn.__name__}")
+    print(f"{len(tests)}/{len(tests)} lulus")
