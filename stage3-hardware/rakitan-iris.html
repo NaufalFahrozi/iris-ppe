@@ -82,7 +82,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
   </div>
   <p class="hint">Kebiasaan bagus: cabut USB setiap mau mindahin kabel, colok lagi setelah dicek.</p>
   <div class="buy"><b>Beli dulu sebelum mulai:</b>
-    <ul><li>Servo SG90 (1)</li><li>Buzzer aktif 5V yang kakinya 2 (1)</li><li>Kalau ada, elko 470 µF 16V (1). Murah kok, gunanya biar ESP32 nggak restart sendiri waktu servo gerak.</li></ul>
+    <ul><li>Servo SG90 (1). Buzzer nggak usah beli, ternyata udah ada.</li><li>Kalau ada, elko 470 µF 16V (1). Murah kok, gunanya biar ESP32 nggak restart sendiri waktu servo gerak.</li></ul>
   </div>
 </div></section>
 
@@ -344,7 +344,7 @@ const P=x=>`<span class="pin">${x}</span>`;
 const T=[
 ['OLED','VCC / GND / SCL / SDA',`3V3 / GND / ${P('D21')} / ${P('D22')}`,'Baca tulisan di modulnya, ada yang urutan VCC-GND kebalik.'],
 ['Servo SG90','merah / coklat / oranye',`5V / GND / ${P('D19')}`,'Soket servo dicolok kabel M-M ke rail, yang oranye pakai M-F ke ESP32.'],
-['Buzzer aktif','kaki panjang (+) / pendek',`${P('D23')} / GND`,'Ada tanda + di badannya. Di 3,3V bunyinya agak pelan, itu normal.'],
+['Buzzer aktif','kaki panjang (+) / pendek',`${P('D23')} / GND`,'Ada tanda + di badannya, kaki + biasanya lebih panjang. Stiker putihnya boleh dicopot biar lebih nyaring. Di 3,3V bunyinya agak pelan, itu normal.'],
 ['LED hijau','kaki panjang / pendek',`resistor → ${P('D18')} / GND`,'Resistor 220 Ω (gelang merah-merah-coklat) di sisi kaki panjang.'],
 ['LED kuning','kaki panjang / pendek',`resistor → ${P('D17')} / GND`,'Di board tulisannya TX2.'],
 ['LED merah','kaki panjang / pendek',`resistor → ${P('D16')} / GND`,'Di board tulisannya RX2.'],
@@ -353,7 +353,8 @@ const T=[
 ['Kabel ROLE','1 kabel',`${P('D32')} ↔ GND`,'Dicolok ke GND = mode gerbang. Dilepas = mode zona.'],
 ['Kabel SOURCE','1 kabel',`${P('D33')} ↔ GND`,'Dicolok ke GND = data dari kamera (MQTT). Dilepas = data dari tombol.'],
 ['PIR HC-SR501','VCC / OUT / GND',`5V / ${P('D34')} / GND`,'Label kakinya ada di bawah kubah putih, buka pelan-pelan. Jumper kecilnya di posisi H.'],
-['LDR','VCC / GND / AO',`3V3 / GND / ${P('D35')}`,'Wajib 3V3. Kalau cuma ada DO (nggak ada AO), DO yang ke D35.'],
+['LDR modul','VCC / GND / AO',`3V3 / GND / ${P('D35')}`,'Wajib 3V3. Kalau cuma ada DO (nggak ada AO), DO yang ke D35.'],
+['LDR telanjang (2 kaki, tanpa papan)','kaki 1 / kaki 2',`3V3 / ${P('D35')} + resistor 10 kΩ ke GND`,'Kakinya bolak-balik sama aja. Resistor 10 kΩ (gelang coklat-hitam-oranye) dari kaki yang ke D35 ke GND. Tanpa resistor ini angkanya nggak bakal berubah.'],
 ['DHT11','+ / OUT / −',`3V3 / ${P('D13')} / GND`,'Yang modul 3 kaki udah aman. Kalau sensornya 4 kaki tanpa papan, tambah resistor 10 kΩ dari OUT ke 3V3.'],
 ['IR obstacle <span class="tag">opsional</span>','VCC / GND / OUT',`3V3 / GND / ${P('VP')} (GPIO 36)`,'Wajib 3V3. Jarak deteksi diatur pakai potensio biru.'],
 ['Relay <span class="tag">opsional</span>','VCC / GND / IN1',`5V / GND / ${P('D4')}`,'Baca kotak "Opsional" dulu sebelum pasang.']];
@@ -366,9 +367,9 @@ const S=[
 ['3 LED',['Lihat gambar breadboard di atas. Contoh LED hijau: kabel dari <span class="pin">D18</span> ke <b>a27</b>, resistor dari <b>b27</b> ke <b>b30</b>, kaki panjang LED di <b>d30</b>, kaki pendek di <b>d31</b>, kabel dari <b>a31</b> ke GND atas.','LED kuning sama, geser 5 kolom (mulai kolom 32, kabel dari <span class="pin">D17</span>). LED merah mulai kolom 37, kabel dari <span class="pin">D16</span>.'],'Colok USB, tekan tombol EN di ESP32 (buat restart). LED hijau, kuning, merah nyala gantian.'],
 ['Tombol dan kabel mode',['Tombol 4 kaki ditancep <b>nyebrang celah tengah</b>, kakinya di e dan f. Pakai 2 kaki yang <b>diagonal</b>, itu pasti lewat tombol.','RESET di kolom 3: kabel <span class="pin">D14</span> ke <b>a3</b>, kabel dari <b>j5</b> ke GND bawah. PERSON di kolom 8 (<span class="pin">D25</span>), HELMET di 13 (<span class="pin">D26</span>), VEST di 18 (<span class="pin">D27</span>).','Kabel ROLE: satu kabel dari <span class="pin">D32</span>, ujung satunya bebas (colok ke GND atau dilepas). Kabel SOURCE sama, dari <span class="pin">D33</span>.'],'Tekan PERSON, LED hijau nyala. HELMET, kuning nyala. VEST, merah nyala. Di Serial <code>btn P1</code> dst. Colok kabel ROLE ke GND, Serial nulis <code>role=GATE</code>.'],
 ['OLED',['Tancep OLED di kolom 55–58, kakinya di baris c. Dari baris e di kolom yang sama: VCC ke 3V3 atas, GND ke GND, SCL ke <span class="pin">D21</span>, SDA ke <span class="pin">D22</span>. Ikutin tulisan di modulnya, bukan urutan di gambar.'],'Tekan EN. Serial nulis <code>OLED OK di alamat 0x3C</code>, layar nampilin "IRIS HW TEST".'],
-['Buzzer',['Kaki + di <b>f46</b>, kaki − di <b>f49</b>. Kabel <span class="pin">D23</span> ke <b>j46</b>, kabel dari <b>j49</b> ke GND bawah.'],'Waktu restart bunyi "bip" sekali. Tahan RESET, bunyi terus selama ditahan.'],
+['Buzzer',['<b>Cek dulu buzzernya aktif atau pasif</b>: colok kaki + ke rail 3V3 dan kaki − ke GND (USB nyala). Kalau bunyi "tiiit" terus, itu buzzer aktif, cocok. Kalau cuma "tek" sekali atau diem, itu pasif, kabarin Nopal/Delima biar kodenya pakai nada.','Kaki + di <b>f46</b>, kaki − di <b>f49</b>. Kabel <span class="pin">D23</span> ke <b>j46</b>, kabel dari <b>j49</b> ke GND bawah.'],'Waktu restart bunyi "bip" sekali. Tahan RESET, bunyi terus selama ditahan.'],
 ['Servo',['Merah ke rail 5V, coklat ke GND bawah (kabel M-M), oranye ke <span class="pin">D19</span> (kabel M-F).','Kalau punya elko: kaki panjang ke rail 5V, kaki yang ada strip putihnya ke GND, deket kabel servo.','Pasang lengan servo setelah tes, posisinya di 0° (palang tutup).'],'Tahan RESET, servo muter ke 90° (palang buka). Lepas, balik ke 0°. ESP32 nggak restart.'],
-['Sensor: PIR, LDR, DHT11 (IR kalau dipakai)',['Sensor nggak usah ditancep, pakai kabel aja. Listriknya pakai F-M ke rail, sinyalnya F-F ke ESP32.','PIR: VCC ke <b>5V</b>, OUT ke <span class="pin">D34</span>, GND ke GND. Potensio "Time" putar mentok kiri.','LDR: VCC ke <b>3V3</b>, AO ke <span class="pin">D35</span>, GND ke GND.','DHT11: + ke <b>3V3</b>, OUT ke <span class="pin">D13</span>, − ke GND.','IR (opsional): VCC ke <b>3V3</b>, OUT ke <span class="pin">VP</span>, GND ke GND.'],'Di Serial: <code>pir=1</code> kalau ada gerakan (tunggu ±1 menit dulu), angka <code>ldr</code> berubah kalau sensornya ditutup tangan, <code>suhu=..C lembap=..%</code> muncul (bukan GAGAL), <code>ir=1</code> kalau ada tangan di depan IR.'],
+['Sensor: PIR, LDR, DHT11 (IR kalau dipakai)',['Sensor nggak usah ditancep, pakai kabel aja. Listriknya pakai F-M ke rail, sinyalnya F-F ke ESP32.','PIR: VCC ke <b>5V</b>, OUT ke <span class="pin">D34</span>, GND ke GND. Potensio "Time" putar mentok kiri.','LDR modul: VCC ke <b>3V3</b>, AO ke <span class="pin">D35</span>, GND ke GND. Kalau LDR-nya yang telanjang (2 kaki): tancep di breadboard, satu kaki ke 3V3, kaki satunya ke <span class="pin">D35</span> <b>dan</b> resistor 10 kΩ ke GND.','DHT11: + ke <b>3V3</b>, OUT ke <span class="pin">D13</span>, − ke GND.','IR (opsional): VCC ke <b>3V3</b>, OUT ke <span class="pin">VP</span>, GND ke GND.'],'Di Serial: <code>pir=1</code> kalau ada gerakan (tunggu ±1 menit dulu), angka <code>ldr</code> berubah kalau sensornya ditutup tangan, <code>suhu=..C lembap=..%</code> muncul (bukan GAGAL), <code>ir=1</code> kalau ada tangan di depan IR.'],
 ['Rapiin, foto, coba firmware asli',['Rapikan kabel, ikat pakai selotip atau cable ties. Rangkaian rapi masuk penilaian.','Foto dari atas, cahayanya terang. Fotonya buat laporan.','Upload firmware IRIS yang asli. Lepas kabel SOURCE biar mode TEST.'],'Tombol bikin state berubah, OLED/LED/servo/buzzer ngikut, di Serial muncul log <code>[STATE]</code>. Kalau udah, rakitannya beres.']];
 let done={};try{done=JSON.parse(localStorage.getItem('iris-steps2')||'{}')}catch(e){}
 const st=document.getElementById('steps');
