@@ -1,6 +1,6 @@
 """Jalankan semua scenario Wokwi untuk firmware IRIS dan simpan log sebagai bukti.
 
-Pemakaian (dari root repo, setelah `pio run` di folder firmware):
+Pemakaian (dari root repo, setelah `pio run -e wokwi` di folder firmware):
     .venv\\Scripts\\python firmware/test/run_tests.py            # semua
     .venv\\Scripts\\python firmware/test/run_tests.py gate       # satu scenario
 

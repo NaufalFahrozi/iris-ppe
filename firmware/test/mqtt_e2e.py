@@ -1,6 +1,6 @@
 """Uji end-to-end lewat MQTT: Python (pengganti server vision) <-> broker HiveMQ <-> ESP32 di Wokwi (mode LIVE).
 
-Pemakaian (dari root repo, setelah `pio run` di folder firmware):
+Pemakaian (dari root repo, setelah `pio run -e wokwi` di folder firmware):
     .venv\\Scripts\\python firmware/test/mqtt_e2e.py gate
     .venv\\Scripts\\python firmware/test/mqtt_e2e.py zone
 

@@ -17,7 +17,9 @@ OUT = FW / "wokwi-web"
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     shutil.copy(FW / "src" / "main.cpp", OUT / "sketch.ino")
-    shutil.copy(FW / "src" / "config.h", OUT / "config.h")
+    # wokwi.com tidak memakai build_flags PlatformIO: aktifkan mode Wokwi langsung di config.h
+    config = (FW / "src" / "config.h").read_text(encoding="utf-8")
+    (OUT / "config.h").write_text("#define IRIS_WOKWI\n" + config, encoding="utf-8")
     shutil.copy(FW / "src" / "ca_cert.h", OUT / "ca_cert.h")
     shutil.copy(FW / "diagram.json", OUT / "diagram.json")
 
@@ -25,7 +27,8 @@ def main() -> None:
     ini = (FW / "platformio.ini").read_text(encoding="utf-8")
     names = {"ESP32Servo": "ESP32Servo", "Adafruit SSD1306": "Adafruit SSD1306",
              "Adafruit GFX Library": "Adafruit GFX Library", "PubSubClient": "PubSubClient",
-             "ArduinoJson": "ArduinoJson"}
+             "ArduinoJson": "ArduinoJson", "DHT sensor library": "DHT sensor library",
+             "Adafruit Unified Sensor": "Adafruit Unified Sensor"}
     libs = [lib for key, lib in names.items() if re.search(rf"/{re.escape(key)}@", ini)]
     (OUT / "libraries.txt").write_text("# Wokwi Library List\n" + "\n".join(libs) + "\n", encoding="utf-8")
     print(f"siap di {OUT}: " + ", ".join(sorted(p.name for p in OUT.iterdir())))
