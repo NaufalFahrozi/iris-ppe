@@ -1,108 +1,173 @@
 # Panduan rekam dataset classifier APD (buat tim)
 
 Santai aja, ini kerjaan ±45 menit kalau kita berempat kumpul. Hasilnya: file CSV berlabel buat melatih model
-scikit-learn, syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label).
+scikit-learn, syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP
+ada di `docs/sesi-rekam-dataset.html` (versi online: https://claude.ai/artifact/4GvMCzXWxguGH65c5pdQaQ).
 
 ## Kenapa kita rekam data sendiri?
 
 YOLO tetap bintang utamanya: dia yang nemuin orang, helm, rompi, dan kepala di gambar. Tapi YOLO cuma bilang
 "ada helm di sini", belum tentu helmnya **dipakai**. Di Stage 2 kita nentuin itu pakai aturan geometri buatan
-sendiri (helm harus di 20% atas badan, dst). Sekarang aturan itu kita ganti dengan model yang **belajar dari contoh
-nyata**: tiap frame, posisi & keyakinan helm/rompi/kepala relatif ke badan orang dijadikan 23 angka (fitur), lalu kita
-kasih label yang benar. Model belajar sendiri pola "helm dipakai" vs "helm ditenteng".
-
-Labelnya ada 4:
+sendiri (helm harus di 20% atas badan, dst). Sekarang aturan itu diganti model yang **belajar dari contoh nyata**:
+tiap frame, posisi & keyakinan helm/rompi/kepala relatif ke badan orang dijadikan 23 angka (fitur), lalu kita kasih
+label yang benar. Model belajar sendiri bedanya "helm dipakai" sama "helm ditenteng".
 
 | Tombol | Label | Artinya |
 |---|---|---|
 | `1` | `PATUH` | helm + rompi dipakai |
-| `2` | `TANPA_HELM` | rompi dipakai, helm **tidak dipakai** (lepas, atau dipegang/ditenteng) |
-| `3` | `TANPA_ROMPI` | helm dipakai, rompi **tidak dipakai** (lepas, atau disampirkan di bahu/dipegang) |
+| `2` | `TANPA_HELM` | rompi dipakai, helm **tidak dipakai** (lepas, dipegang, ditenteng, atau cuma topi biasa) |
+| `3` | `TANPA_ROMPI` | helm dipakai, rompi **tidak dipakai** (lepas, disampirkan di bahu, dipegang) |
 | `4` | `TANPA_APD` | dua-duanya tidak dipakai |
 | `0` | jeda | berhenti merekam (pas ganti orang/ganti APD) |
+| `q` | keluar | tutup program, CSV tersimpan |
 
-## Yang perlu disiapin
+## Perlengkapan
 
-- Laptop yang biasa (RTX 4050), webcam, 1 helm, 1 rompi. Cukup segitu, gantian pakainya.
-- `git pull` dulu biar dapat kode terbaru, terus `.venv\Scripts\uv pip install -r requirements.txt`
-  (atau `uv pip install -r requirements.txt`) karena sekarang ada scikit-learn.
-- Ruangan yang muat buat jalan 2–4 meter di depan kamera.
+| Barang | Butuh | Catatan |
+|---|---|---|
+| Helm | **2–4, warna beda-beda** | Helm kalian banyak, pakai semua warnanya. Model jadi nggak cuma kenal "helm putih" |
+| Rompi | **2** (minimal 1) | Beli 1 lagi worth it, **pilih warna/model beda** dari yang ada (misal kalau punya oranye, beli hijau stabilo; atau model jaring vs kain). Alasan: variasi buat model + demo gerbang berdua patuh. **3 nggak perlu** |
+| Topi biasa / kupluk | 1 | "Bukan helm" yang mirip helm, biar model nggak ketipu |
+| Baju oranye/kuning/stabilo | kalau ada | "Bukan rompi" yang mirip rompi |
+| Laptop RTX 4050 + charger | 1 | Charger wajib nyolok (pelajaran Stage 2) |
+| Webcam + tripod/tumpukan buku | 1 | Setinggi dada |
+| HP + tripod | 1 | Buat Kalingga ngerekam footage video |
+| Rakitan ESP32 | opsional | Kalau nyala, data sensor (cahaya, PIR, suhu) ikut tercatat di CSV |
 
-## Cara merekam
+**Kalau rompi cuma 1:** tetap bisa, cuma urutannya diatur (lihat bagian "Kalau rompi cuma 1"). Durasi nambah ±5 menit.
 
-1. Buka terminal di folder repo, jalankan:
+## Pembagian tugas
+
+- **Delima, operator laptop:** jalanin program, pencet tombol label, ngecek jumlah data. Duduk **di samping/belakang
+  kamera**, jangan sampai masuk frame.
+- **Nopal, sutradara:** pegang HP yang buka checklist ini, kasih aba-aba "siap... mulai!" dan ngitung 30 detik.
+- **Chris & Kalingga + semuanya:** gantian jadi "pekerja" di depan kamera. Kalingga sambil ngerekam footage pakai HP pas
+  lagi nggak giliran.
+- Delima juga ikut jadi pekerja; pas gilirannya, Nopal yang pegang laptop.
+
+## Persiapan (10 menit)
+
+1. Laptop colok charger, restart dulu kalau habis sleep (GPU suka hilang).
+2. Webcam setinggi **dada (±1,3–1,5 m)**, agak nunduk dikit. Orang berdiri **2,5–4 m** dari kamera, dan **seluruh badan
+   dari kepala sampai kaki kelihatan**. Fiturnya dihitung relatif ke kotak badan, jadi badan kepotong = data jelek.
+3. Cahaya dari depan/samping. **Jangan membelakangi jendela** (orangnya jadi siluet).
+4. Background sebisa mungkin nggak ada orang lain lewat. Yang nggak lagi giliran, tunggu **di luar frame**.
+5. Buka terminal di folder repo:
 
    ```
-   .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi01.csv
+   git pull
+   uv pip install --python .venv -r requirements.txt
    ```
 
-   Tiap sesi pakai nama file baru (`sesi02.csv`, `sesi03.csv`, ...), biar gampang dicek kalau ada yang salah.
-   Kalau mau sekalian nyatet sensor ESP32 (LDR, PIR, DHT11), hapus `--no-mqtt` dan nyalain ESP32-nya.
-2. Jendela "IRIS vision" muncul. Di pojok kiri bawah ada tulisan **JEDA** = belum merekam.
-3. Orang pertama pakai APD sesuai label, berdiri di depan kamera, terus **klik jendelanya dulu** (biar keyboard
-   masuk ke jendela itu), lalu pencet tombol label (misal `1` buat PATUH). Tulisan berubah jadi
-   `REC PATUH seg 1 | ... baris` warna merah.
-4. Selama ±30 detik, gerak natural: jalan mendekat, menjauh, nengok kiri-kanan, berhenti sebentar, miring dikit.
-   Sistem nyimpen ±4 baris per detik, jadi 30 detik ≈ 120 baris.
-5. Pencet `0` (jeda), ganti kondisi APD, pencet tombol label berikutnya. Begitu terus.
-6. Selesai? Pencet `q`. Di terminal muncul `[DATA] N baris ditulis ke ...`.
+6. Jalankan perekam (babak 1):
 
-**Aturan penting (biar labelnya bener):**
+   ```
+   .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv
+   ```
 
-- **Cuma satu orang di frame** selama merekam. Kalau ada dua orang kelihatan, baris itu otomatis dilewati, jadi yang
-  lain nunggu di belakang kamera.
-- Label harus sesuai kondisi beneran. Kalau lupa jeda pas lagi lepas helm, ulang aja segmen itu di file baru dan
-  bilang ke Delima biar file lama dibuang.
-- Jangan pencet tombol sebelum orangnya siap. Pencet `0` dulu kalau ragu.
+   Kalau rakitan ESP32 udah nyala dan nyambung hotspot, hapus `--no-mqtt` biar kolom sensor ikut keisi. Kalau webcam
+   eksternal nggak kebaca, coba `--source 1`.
+7. Tes 10 detik: berdiri di depan kamera, cek ada kotak di badan dan label muncul. Tulisan pojok kiri bawah **JEDA**
+   (belum merekam). Belum usah pencet angka.
+8. Klik jendela "IRIS vision" sekali, biar tombol keyboard masuk ke situ.
 
-## Rencana rekaman (contoh, tinggal ikutin)
+## Babak 1: terang, gerak natural (±13 menit)
 
-Tiap orang (Nopal, Chris, Delima, Kalingga) ngerekam 4 kondisi × ±30 detik. Total ±16 segmen, ±2.000 baris.
+Tiap orang 4 segmen × **30 detik**. Selama 30 detik gerak natural: jalan mendekat 2 langkah, mundur lagi, nengok
+kiri-kanan, berhenti sebentar, badan miring dikit. Jangan diem kaku kayak foto.
 
-| Kondisi | Variasi yang dicoba (biar model nggak manja) |
-|---|---|
-| PATUH | jarak dekat & jauh, menghadap & menyamping |
-| TANPA_HELM | helm dilepas; **helm dipegang di tangan/pinggang**; helm dikalungkan di lengan |
-| TANPA_ROMPI | rompi dilepas; **rompi disampirkan di bahu**; rompi dipegang |
-| TANPA_APD | tanpa apa-apa; **helm + rompi dipegang** |
+Urutan per orang (sambil orang ini rekam, orang berikutnya siap-siap pakai set APD kedua di luar frame):
 
-Variasi yang ditebalkan itu penting banget: itu kasus yang bikin aturan geometri lama sering salah, dan di situ model
-ML kita bisa nunjukin kelebihannya di laporan.
+| # | Tombol | Kondisi | Variasi babak 1 |
+|---|---|---|---|
+| 1 | `1` | PATUH | helm + rompi dipakai rapi, menghadap kamera |
+| 2 | `2` | TANPA_HELM | rompi dipakai, **helm dipegang di tangan / ditenteng di pinggang** |
+| 3 | `3` | TANPA_ROMPI | helm dipakai, rompi dilepas (baju biasa) |
+| 4 | `4` | TANPA_APD | nggak pakai apa-apa (boleh pakai topi biasa) |
 
-Biar split train/test jujur, tiap kelas butuh **minimal 5 segmen terpisah** (5 kali pencet tombol yang sama, beda
-orang/waktu). Kalau berempat masing-masing satu segmen per kelas baru 4, jadi tambah 1–2 segmen lagi per kelas, misal
-dengan lampu ruangan dimatiin sebagian atau di lokasi lain. Bonus: kondisi cahaya beda bikin model lebih tahan banting.
+Cara pencet: orang siap → Nopal bilang "mulai" → Delima pencet angka → 30 detik → Delima pencet `0` → ganti kondisi.
+Urutan orang: Nopal → Chris → Kalingga → Delima. **Tiap orang pakai helm warna berbeda.**
 
-## Habis merekam: latih model
+Habis 4 orang, pencet `q`. Di terminal muncul `[DATA] N baris ditulis ke ...` (harusnya ±1.500–2.000).
+
+## Cek data (1 menit, antar babak)
 
 ```
-.venv\Scripts\python training/train_classifier.py
+.venv\Scripts\python training/dataset_stats.py
 ```
 
-Skrip ini otomatis:
+Keluar tabel baris & segmen per kelas. Abis babak 1 wajar masih "kurang segmen" (baru 4 per kelas, butuh 5).
 
-1. Gabungin semua `data/ppe-clf/raw/*.csv`, bersihin (buang baris tanpa label, duplikat, orang terpotong, deteksi
-   orang yang ragu). Hasilnya `data/ppe-clf/dataset_clean.csv`, ini yang dilampirkan di laporan.
-2. Split train/test **per segmen** (klip yang sama nggak boleh ada di train dan test sekaligus, biar nilainya nggak
-   kegedean palsu).
-3. Latih 3 model: Decision Tree, Random Forest, Logistic Regression. Yang dipilih = skor F1 cross-validation terbaik
-   di data train.
-4. Bandingin juga dengan aturan geometri Stage 2 di data test yang sama.
-5. Nyimpen model ke `models/ppe-clf.joblib` dan grafik ke `docs/assets/classifier/` (confusion matrix tiap model,
-   pentingnya fitur, sebaran label, `metrics.md`). Semua langsung bisa dicomot buat laporan.
+## Babak 2: variasi (±13 menit)
 
-Kalau muncul `PERINGATAN: segmen per kelas minimal ...`, artinya segmennya kurang; model tetap jadi tapi split-nya
-pakai potongan waktu. Mending rekam tambahan.
+Bikin kondisinya beda biar model tahan banting:
 
-## Jalanin live
+- **Ubah cahaya:** matiin sebagian lampu / tutup tirai, atau pindah ke lokasi lain (koridor, teras).
+- **Geser kamera:** sedikit lebih tinggi atau lebih ke samping (sudut beda).
+- **Tukar helm & rompi** antar orang (warna beda dari babak 1).
 
-Begitu `models/ppe-clf.joblib` ada, `run_vision.py` otomatis pakai classifier (di terminal tertulis
-`classifier=random_forest`). Label di jendela berubah jadi `#1 TANPA_HELM 0.93`, dan payload MQTT bawa
-`"prediction": {"cls": ..., "conf": ..., "model": ...}` yang dipakai ESP32 buat gerakin servo/LED/buzzer.
-Mau bandingin sama cara lama? Tambah `--no-classifier`.
+```
+.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv
+```
 
-## Commit
+| # | Tombol | Kondisi | Variasi babak 2 |
+|---|---|---|---|
+| 1 | `1` | PATUH | **jalan menyamping / setengah badan miring**, sesekali menjauh ke 4 m |
+| 2 | `2` | TANPA_HELM | **pakai topi biasa/kupluk**, atau helm dikepit di ketiak / dikalungkan di lengan |
+| 3 | `3` | TANPA_ROMPI | **rompi disampirkan di bahu atau dipegang**; kalau ada, pakai baju oranye/kuning |
+| 4 | `4` | TANPA_APD | **helm + rompi ditenteng** (dipegang, nggak dipakai) |
 
-CSV-nya kecil dan isinya cuma angka (nggak ada gambar/wajah), jadi aman di-commit: `data/ppe-clf/raw/*.csv`,
-`data/ppe-clf/dataset_clean.csv`, dan `docs/assets/classifier/`. File model `models/ppe-clf.joblib` **nggak** di-commit
-(folder `models/` di-ignore), cukup dilatih ulang di laptop atau dibagi lewat Release kayak `iris-best.pt`.
+Variasi yang ditebalkan itu penting banget. Itu kasus yang bikin aturan lama Stage 2 sering salah, dan di situ model
+ML kita kelihatan unggul di laporan.
+
+## Cek, tambal, latih (±7 menit)
+
+1. Cek lagi: `.venv\Scripts\python training/dataset_stats.py`. Targetnya semua kelas **OK** (≥5 segmen, ≥300 baris).
+   Kalau ada yang kurang, rekam 1–2 segmen tambahan buat kelas itu aja (file `tambahan.csv`).
+2. Latih model (±1 menit):
+
+   ```
+   .venv\Scripts\python training/train_classifier.py
+   ```
+
+   Terminal nunjukin skor tiap model (Decision Tree, Random Forest, Logistic Regression) + aturan lama. Grafik dan tabel
+   lengkapnya di `docs/assets/classifier/metrics.md`. Model tersimpan di `models/ppe-clf.joblib`.
+3. Uji live (pakai model baru, otomatis kepakai):
+
+   ```
+   .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt
+   ```
+
+   Satu orang coba keempat kondisi. Label di atas kotak harus ikut berubah (`#1 TANPA_HELM 0.93`). Terminal nulis
+   `classifier=random_forest` (atau model lain yang menang).
+4. Commit hasilnya (author Delima): `data/ppe-clf/`, `docs/assets/classifier/`. File model nggak di-commit.
+
+## Kalau rompi cuma 1
+
+Urutan per orang diubah biar rompi bisa langsung dioper:
+
+1. PATUH → 2. TANPA_HELM (dua-duanya butuh rompi) → **lepas rompi, oper ke orang berikutnya** → 3. TANPA_ROMPI →
+4. TANPA_APD. Orang berikutnya pakai rompi selama 60 detik itu, di luar frame.
+
+Babak 2 tetap jalan sama. Kekurangannya cuma satu: model cuma kenal satu model rompi, jadi tulis itu di keterbatasan
+laporan.
+
+## Footage buat video (Kalingga)
+
+Sesi ini sekalian dipakai buat adegan di rencana video:
+
+- **Adegan "Data & model"**: rekam pakai HP dari belakang bahu Delima, kelihatan layar `REC PATUH seg 3` + orang di
+  depan kamera + jari pencet angka. 2–3 klip @10 detik cukup. Sekalian screen record jendela vision
+  (Win+Alt+R, Xbox Game Bar).
+- **B-roll "Masalahnya apa?"**: pekerja PATUH jalan masuk frame dari samping (babak 1, segmen PATUH).
+- **Hasil training**: screen record terminal pas `train_classifier.py` jalan + buka `metrics.md` / confusion matrix.
+- **Latihan demo 4 kelas**: langkah uji live di atas itu gladi resik adegan "Demo: 4 kelas". Rekam sekalian, siapa tahu
+  udah bagus.
+
+## Aturan penting (biar labelnya bener)
+
+- **Cuma satu orang di frame** selama merekam. Frame berisi dua orang otomatis dilewati (nggak masuk CSV).
+- Label harus sesuai kondisi beneran. Salah pencet? Pencet `0`, terus pencet label yang benar. Segmen yang salah
+  catat jamnya dan bilang ke Delima, nanti dibuang dari CSV.
+- Jangan pencet angka sebelum orangnya siap. Ragu? Pencet `0`.
+- CSV cuma isi angka (nggak ada gambar/wajah), aman di-commit.
