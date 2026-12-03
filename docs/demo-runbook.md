@@ -30,7 +30,7 @@ Pilih salah satu:
   terlihat di layar (lihat bagian 5).
 - **B. wokwi-cli (tanpa browser):**
   ```
-  cd firmware; pio run; cd ..
+  cd firmware; pio run -e wokwi; cd ..
   .venv\Scripts\python firmware/test/run_tests.py failsafe
   ```
   (opsi B hanya untuk cek cepat; untuk demo pakai A agar rangkaian terlihat)
