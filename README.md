@@ -289,7 +289,7 @@ tercatat di [log pengujian](docs/testing-log.md).
 
 ## Hardware
 
-Komponennya yang umum dipakai di proyek ESP32. Nomor pin di bawah sama persis dengan
+Semua komponennya biasa ditemui di proyek ESP32. Nomor pin di bawah sama persis dengan
 [`firmware/src/config.h`](firmware/src/config.h).
 
 | Komponen | Fungsi | Pin ESP32 |
