@@ -257,9 +257,8 @@ void loop() {
     <li><b>Potensiometer</b>: belum dipakai. Kalau nanti perlu, kaki tengah ke VN (GPIO 39), kaki pinggir ke 3V3 sama GND.</li>
   </ul></div>
   <div class="card"><h3>Buat Nopal & Delima (urusan kode)</h3><ul>
-    <li>Buzzer aktif cukup <code>digitalWrite</code>. Ganti <code>buzzerTone()</code> di <code>main.cpp</code>, yang sekarang masih pakai <code>ledcWriteTone</code>.</li>
-    <li>Pin sensor baru belum ada di <code>config.h</code>: PIR 34, LDR 35, IR 36, DHT11 13, relay 4.</li>
-    <li>WiFi masih <code>Wokwi-GUEST</code>, terus <code>WiFi.begin(..., 6)</code> ngunci ke channel 6. Buat hotspot asli, ganti SSID/password dan <b>hapus angka 6</b>-nya, kalau nggak bisa gagal konek. Password jangan di-commit.</li>
+    <li>Firmware udah disesuaikan sama rakitan ini (PR #4): buzzer aktif pakai <code>digitalWrite</code>, pin PIR 34, LDR 35, DHT11 13 udah di <code>config.h</code> (IR 36 sama relay 4 tinggal nyalain <code>USE_IR</code>/<code>USE_RELAY</code>).</li>
+    <li>WiFi hotspot: salin <code>firmware/src/secrets.example.h</code> jadi <code>secrets.h</code>, isi SSID &amp; password. File itu di-gitignore, jadi aman nggak ke-commit. Upload pakai <code>pio run -e esp32dev -t upload</code>.</li>
     <li>Slide switch nggak ada di kit, jadi ROLE/SOURCE diganti kabel jumper ke GND. Logikanya tetep sama.</li>
   </ul></div>
 </div></section>
