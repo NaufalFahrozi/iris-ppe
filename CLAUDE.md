@@ -293,7 +293,7 @@ iris-ppe/
 ├── firmware/                # PlatformIO: platformio.ini, src/, diagram.json, wokwi.toml
 ├── vision/                  # inferensi YOLO, tracking, aturan kepatuhan, publisher MQTT
 ├── training/                # konfigurasi & notebook training/evaluasi (tanpa dataset)
-└── dashboard/               # paho-mqtt + Plotly
+└── dashboard/               # Streamlit + paho-mqtt + Plotly (stage 3; stage 2 memakai Plotly Dash)
 ```
 
 ---
