@@ -213,6 +213,10 @@ Kamera zona ────┼─► Server vision terpusat (laptop, GPU RTX 4050)
   Hardware final = set stage 2 (pin tidak berubah). Cahaya diukur dari gambar kamera: `frame_brightness` (rata-rata
   kecerahan frame, 0..1) dikirim di `detection` dan dicatat per baris CSV, **bukan** fitur model;
   `training/train_classifier.py` melaporkan akurasi per tingkat cahaya (redup/sedang/terang).
+- **Stage 3 – sisa yang melenceng dibersihkan (2026-12-05, disetujui Nopal):** hook asisten LLM di dashboard, mode
+  latihan `--ignore-vest` (menu 3/4 launcher), dan topic terpisah `<node>/prediction` dihapus. Prediksi hanya lewat
+  `detection.prediction` (`cls`, `conf`). Menu `start-iris.bat` sekarang 1 gerbang, 2 zona, 3 simulator, 4 dashboard,
+  5 dashboard simulasi.
 - **Keterbatasan yang diakui di laporan:** tailgating tidak 100% tertutup; akurasi bergantung pada cahaya, sudut, oklusi, dan kerumunan; kapasitas satu GPU terbatas; server terpusat adalah titik tunggal kegagalan. Sistem diposisikan sebagai alat bantu pengawasan, bukan pengganti prosedur K3.
 
 ### 5.1 Model

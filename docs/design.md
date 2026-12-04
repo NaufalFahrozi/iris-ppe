@@ -229,8 +229,8 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 - `helmet`/`vest` per orang selalu konsisten dengan `cls`. `model` = `rule` jika server berjalan tanpa file model.
 - ESP32 menggerakkan aktuator dari `prediction.cls` lewat tabel pemetaan `CLASS_TABLE` (bagian 4), bukan ambang
   buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
-- ESP32 juga menerima topic opsional `<prefix>/<node>/prediction` berisi `{"ts","label"|"cls","confidence"|"conf",
-  "model","person_count","violation_s"}`. Selama topic itu aktif, `detection` tanpa `prediction` diabaikan.
+- Prediksi hanya dikirim di dalam `detection`; tidak ada topic prediksi terpisah, jadi ESP32 dan dashboard selalu
+  membaca satu sumber yang sama.
 - `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
   dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
 
@@ -281,8 +281,8 @@ Simulasi; tampilan tetap jalan.
 | Event terbaru | 15 event terakhir; tombol unduh CSV (mode live) | event |
 | Evaluasi classifier | Muncul otomatis jika `docs/assets/classifier/metrics.md` ada (plus confusion matrix & feature importance) | file |
 
-Kelas classifier yang dikenali: `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`, `KOSONG` (huruf kecil/`label`/
-`confidence` dan topic `<node>/prediction` juga diterima sebagai cadangan).
+Kelas classifier yang dikenali: `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`, `KOSONG` (huruf kecil juga
+diterima).
 
 Warna: palet status (good/warning/serious/critical) hanya untuk state dan kelas, selalu bersama ikon/label teks; seri
 grafik memakai warna kategorikal biru/oranye (lolos validator palet: CVD ΔE 24,7, kontras ≥ 3:1).

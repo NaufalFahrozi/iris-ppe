@@ -102,7 +102,6 @@ bool alarmAcked = false;             // buzzer dibungkam supervisor
 bool gateOpen = false;
 unsigned long lastStatusMs = 0, lastDisplayMs = 0;
 String lastCls;
-unsigned long lastPredictionTopicMs = 0;  // terakhir menerima topic prediction khusus
 
 bool wifiUp = false;
 unsigned long lastWifiAttemptMs = 0, lastMqttAttemptMs = 0;
@@ -465,11 +464,11 @@ void readTestButtons() {
 }
 
 // ---------- MQTT: pesan masuk ----------
-// Isi Snapshot dari objek prediksi classifier: {"cls"|"label", "conf"|"confidence", "model", "violation_s"}
+// Isi Snapshot dari objek prediksi classifier: {"cls", "conf", "model", "violation_s"}
 void readPrediction(JsonVariantConst p, Snapshot& s) {
-  const char* cls = p["cls"] | (p["label"] | "");
+  const char* cls = p["cls"] | "";
   s.cls = normalizeClass(cls);
-  s.conf = p["conf"] | (p["confidence"] | -1.0f);
+  s.conf = p["conf"] | -1.0f;
   s.model = p["model"] | "";
   s.driver = Driver::ML;
   if (!p["violation_s"].isNull()) s.maxViolationS = p["violation_s"].as<float>();
@@ -492,8 +491,6 @@ void commitSnapshot(Snapshot& s) {
 void handleDetection(JsonDocument& doc) {
   if (source != Source::LIVE) return;  // mode TEST memakai tombol
   JsonVariantConst pred = doc["prediction"];
-  // Server mengirim prediksi di topic sendiri: detection tanpa prediksi diabaikan agar tidak menimpanya
-  if (pred.isNull() && lastPredictionTopicMs && millis() - lastPredictionTopicMs < FAILSAFE_TIMEOUT_MS) return;
 
   Snapshot s;
   JsonArrayConst persons = doc["persons"].as<JsonArrayConst>();
@@ -514,16 +511,6 @@ void handleDetection(JsonDocument& doc) {
   commitSnapshot(s);
 }
 
-// prediction (topic khusus, opsional): {"ts":..,"label":"tanpa_helm","confidence":0.91,"person_count":1,...}
-void handlePrediction(JsonDocument& doc) {
-  if (source != Source::LIVE) return;
-  lastPredictionTopicMs = millis();
-  Snapshot s;
-  s.personCount = doc["person_count"] | 0;
-  readPrediction(doc.as<JsonVariantConst>(), s);
-  commitSnapshot(s);
-}
-
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   String t(topic);
   if (t == heartbeatTopic()) {
@@ -537,7 +524,6 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     return;
   }
   if (t == topicFor("detection")) handleDetection(doc);
-  else if (t == topicFor("prediction")) handlePrediction(doc);
   else if (t == topicFor("override")) {
     const char* cmd = doc["cmd"] | "";
     Serial.printf("[MQTT] rx override cmd=%s\n", cmd);
@@ -584,7 +570,6 @@ void networkLoop() {
     }
     mqtt.subscribe(heartbeatTopic().c_str());
     mqtt.subscribe(topicFor("detection").c_str());
-    mqtt.subscribe(topicFor("prediction").c_str());
     mqtt.subscribe(topicFor("override").c_str());
     Serial.printf("[MQTT] connected, subscribed %s/{%s,server}/...\n", MQTT_TOPIC_PREFIX, nodeName());
     publishStatus();

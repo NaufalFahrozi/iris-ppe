@@ -92,8 +92,6 @@ def main() -> None:
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
     ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
-    ap.add_argument("--ignore-vest", action="store_true",
-                    help="khusus latihan tanpa rompi: rompi dianggap selalu dipakai (JANGAN dipakai untuk demo/laporan)")
     args = ap.parse_args()
 
     model = YOLO(args.weights)
@@ -111,8 +109,6 @@ def main() -> None:
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
-    if args.ignore_vest:
-        print("[VISION] PERINGATAN: --ignore-vest aktif, rompi tidak diperiksa (mode latihan)", flush=True)
     print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
@@ -156,9 +152,6 @@ def main() -> None:
             ppe = [dict(zip(("helmet", "vest"), ppe_from_cls(max(pr, key=pr.get)))) for pr in smoothed]
         else:
             smoothed, ppe = [None] * len(persons), rule
-        if args.ignore_vest:
-            for item in ppe:
-                item["vest"] = True
         states = [tracker.update(tid, a["helmet"], a["vest"], now, box) for (tid, box), a in zip(persons, ppe)]
         for st, pr in zip(states, smoothed):  # kelas final konsisten dengan helm/rompi hasil voting
             st["cls"] = cls_from_ppe(st["helmet"], st["vest"])

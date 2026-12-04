@@ -31,15 +31,15 @@ import iris_mqtt  # noqa: E402  (konfigurasi broker & prefix dari .env)
 DATA_DIR = Path(__file__).resolve().parent / "data"
 EVENT_CSV = DATA_DIR / "events.csv"
 HISTORY_S = 30 * 60  # data yang disimpan di memori
-LEAVES = ("status", "event", "detection", "prediction")  # "prediction": cadangan bila hasil ML dipisah
+LEAVES = ("status", "event", "detection")  # prediksi classifier ikut di dalam detection
 
 
 def normalize_prediction(p: dict) -> dict | None:
-    """Terima {"cls","conf"} (baku) atau {"label","confidence"}; kelas jadi huruf besar, mis. TANPA_HELM."""
-    cls = p.get("cls") or p.get("label")
+    """Objek prediction {"cls","conf",...} dari detection; kelas jadi huruf besar, mis. TANPA_HELM."""
+    cls = p.get("cls")
     if not cls:
         return None
-    conf = p.get("conf", p.get("confidence"))
+    conf = p.get("conf")
     return {**p, "cls": str(cls).upper(), "conf": float(conf) if isinstance(conf, (int, float)) else None}
 
 
@@ -76,8 +76,6 @@ class Store:
                 if isinstance(light, (int, float)) and not isinstance(light, bool):
                     self.brightness.append((now, node, float(light)))
                     self.latest_brightness[node] = (now, float(light))
-            elif leaf == "prediction" and not retained:
-                self._add_prediction(node, data, now)
             elif leaf == "event" and not retained:
                 event = {**data, "node": data.get("node", node), "_rx": now}
                 self.events.append(event)
