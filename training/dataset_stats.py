@@ -44,6 +44,11 @@ def main() -> None:
         if need:
             todo.append(c)
     print()
+    if "frame_brightness" in df:
+        b = pd.to_numeric(df["frame_brightness"], errors="coerce").dropna()
+        if len(b):
+            print(f"Cahaya kamera: {b.min() * 100:.0f}-{b.max() * 100:.0f}% (median {b.median() * 100:.0f}%). "
+                  "Rekam juga di sudut yang lebih redup/terang kalau rentangnya sempit.\n")
     if len(df) < 150:
         print("Total masih di bawah 150 baris (minimum Stage 3).")
     print("Semua kelas aman, lanjut training." if not todo else f"Rekam lagi: {', '.join(todo)}")

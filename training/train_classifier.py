@@ -10,7 +10,8 @@ Jalankan dari root repo:
 Hasil:
     data/ppe-clf/dataset_clean.csv        dataset berlabel yang sudah dibersihkan (lampiran laporan)
     models/ppe-clf.joblib                 model terbaik, dipakai vision/run_vision.py
-    docs/assets/classifier/               metrics.md, metrics.json, confusion matrix, feature importance, sebaran data
+    docs/assets/classifier/               metrics.md, metrics.json, confusion matrix, feature importance, sebaran data,
+                                          akurasi per tingkat cahaya kamera (accuracy_vs_brightness.png)
 """
 
 import argparse
@@ -156,6 +157,59 @@ def plot_distribution(train: pd.DataFrame, test: pd.DataFrame, path: Path) -> No
     plt.close(fig)
 
 
+LIGHT_NAMES = {2: ["redup", "terang"], 3: ["redup", "sedang", "terang"]}
+
+
+def by_brightness(test: pd.DataFrame, pred, rule_pred=None) -> list | None:
+    """Akurasi per tingkat cahaya kamera. `frame_brightness` (rata-rata kecerahan frame, 0..1) BUKAN fitur model;
+    di sini hanya dipakai untuk melihat apakah model melemah saat ruangan gelap/terang. Data test dibagi tiga
+    kelompok sama besar (kuantil), jadi batasnya mengikuti kondisi rekaman yang sebenarnya."""
+    if "frame_brightness" not in test:
+        return None
+    b = pd.to_numeric(test["frame_brightness"], errors="coerce").to_numpy(dtype=float)
+    ok = ~np.isnan(b)
+    if ok.sum() < 30 or len(np.unique(b[ok])) < 3:
+        return None
+    bins = pd.qcut(b[ok], 3, duplicates="drop")
+    if len(bins.categories) < 2:
+        return None
+    names = LIGHT_NAMES[len(bins.categories)]
+    y = test["label"].to_numpy(dtype=object)[ok]
+    p = np.asarray(pred, dtype=object)[ok]
+    r = np.asarray(rule_pred, dtype=object)[ok] if rule_pred is not None else None
+    rows = []
+    for i, name in enumerate(names):
+        m = np.asarray(bins.codes) == i
+        if not m.any():
+            continue
+        row = {"group": name, "min": round(float(b[ok][m].min()), 3), "max": round(float(b[ok][m].max()), 3),
+               "n": int(m.sum()), "accuracy": accuracy_score(y[m], p[m]),
+               "f1_macro": f1_score(y[m], p[m], labels=CLASSES, average="macro", zero_division=0)}
+        if r is not None:
+            row["rule_accuracy"] = accuracy_score(y[m], r[m])
+        rows.append(row)
+    return rows
+
+
+def plot_brightness(rows: list, model_name: str, path: Path) -> None:
+    x = np.arange(len(rows))
+    has_rule = "rule_accuracy" in rows[0]
+    w = 0.38 if has_rule else 0.55
+    fig, ax = plt.subplots(figsize=(6, 3.6))
+    ax.bar(x - (w / 2 if has_rule else 0), [r["accuracy"] for r in rows], w, label=model_name, color="#2f6db5")
+    if has_rule:
+        ax.bar(x + w / 2, [r["rule_accuracy"] for r in rows], w, label="aturan geometri", color="#f0a330")
+    ax.set_xticks(x, [f"{r['group']}\n{r['min'] * 100:.0f}-{r['max'] * 100:.0f}% (n={r['n']})" for r in rows])
+    ax.set_ylim(0, 1.2)
+    ax.set_yticks(np.arange(0, 1.01, 0.2))
+    ax.set_ylabel("Accuracy")
+    ax.set_title("Akurasi per tingkat cahaya kamera (data test)")
+    ax.legend(loc="upper center", ncol=2, frameon=False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def fmt(x: float) -> str:
     return f"{x:.3f}"
 
@@ -208,11 +262,18 @@ def main() -> None:
 
     best_name = max(results, key=lambda n: (results[n][1]["cv_f1_macro_mean"] or 0, results[n][1]["f1_macro"]))
     best, best_m = results[best_name]
-    rule = evaluate(yte, test["rule_cls"].to_numpy(dtype=object)) if "rule_cls" in test else None
+    rule_pred = test["rule_cls"].to_numpy(dtype=object) if "rule_cls" in test else None
+    rule = evaluate(yte, rule_pred) if rule_pred is not None else None
     print(f"[MODEL] terpilih: {best_name}")
     if rule:
         print(f"[RULE]  aturan geometri stage 2 pada data test yang sama: acc {fmt(rule['accuracy'])} "
               f"F1 {fmt(rule['f1_macro'])}")
+    light = by_brightness(test, best.predict(Xte), rule_pred)
+    if light:
+        print("[CAHAYA] " + " | ".join(f"{r['group']} {r['min']:.2f}-{r['max']:.2f} n={r['n']} acc "
+                                       f"{fmt(r['accuracy'])}" for r in light))
+    else:
+        print("[CAHAYA] kolom frame_brightness kosong/terlalu seragam, analisis cahaya dilewati")
 
     # Simpan
     args.out_model.parent.mkdir(parents=True, exist_ok=True)
@@ -227,6 +288,8 @@ def main() -> None:
         plot_cm(rule["confusion_matrix"], "Confusion matrix: aturan geometri (stage 2)", out / "confusion_matrix_rule.png")
     importance = plot_importance(results["random_forest"][0], out / "feature_importance.png")
     plot_distribution(train, test, out / "label_distribution.png")
+    if light:
+        plot_brightness(light, best_name, out / "accuracy_vs_brightness.png")
 
     summary = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -236,15 +299,16 @@ def main() -> None:
         "label_counts": {"train": train["label"].value_counts().to_dict(), "test": test["label"].value_counts().to_dict()},
         "selected_model": best_name,
         "models": {n: {k: v for k, v in m.items()} for n, (_, m) in results.items()},
-        "rule_baseline": rule, "feature_importance_rf": importance,
+        "rule_baseline": rule, "feature_importance_rf": importance, "accuracy_by_brightness": light,
     }
     (out / "metrics.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    write_markdown(out / "metrics.md", summary, results, best_name, rule)
+    write_markdown(out / "metrics.md", summary, results, best_name, rule, light)
     print(f"[SIMPAN] model -> {args.out_model}\n[SIMPAN] metrik & grafik -> {out}\n[SIMPAN] dataset bersih -> "
           f"{args.clean_csv}")
 
 
-def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | None) -> None:
+def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | None,
+                   light: list | None = None) -> None:
     lines = [
         "# Hasil training classifier APD (scikit-learn)", "",
         f"Dibuat {s['generated_at']} oleh `training/train_classifier.py`.", "",
@@ -275,6 +339,16 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
         r = rep[c]
         lines.append(f"| {LABELS_ID[c]} | {fmt(r['precision'])} | {fmt(r['recall'])} | {fmt(r['f1-score'])} | "
                      f"{int(r['support'])} |")
+    if light:
+        lines += ["", "## Akurasi vs cahaya kamera", "",
+                  "Cahaya diukur dari gambar kamera itu sendiri (rata-rata kecerahan frame, 0-100%), bukan dari "
+                  "sensor tambahan. Data test dibagi tiga kelompok sama besar menurut kecerahannya.", "",
+                  "| Cahaya | Rentang | Baris | Accuracy | F1 | Accuracy aturan |", "|---|---|---|---|---|---|"]
+        for r in light:
+            ra = fmt(r["rule_accuracy"]) if "rule_accuracy" in r else "-"
+            lines.append(f"| {r['group']} | {r['min'] * 100:.0f}-{r['max'] * 100:.0f}% | {r['n']} | "
+                         f"{fmt(r['accuracy'])} | {fmt(r['f1_macro'])} | {ra} |")
+        lines += ["", "![Akurasi vs cahaya](accuracy_vs_brightness.png)"]
     lines += ["", "![Confusion matrix](confusion_matrix.png)", "",
               "![Pentingnya fitur](feature_importance.png)", "", "![Sebaran label](label_distribution.png)", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
