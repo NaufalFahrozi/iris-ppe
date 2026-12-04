@@ -51,11 +51,16 @@ kamera/YOLO, jadi pada mode uji (TEST) hasil deteksi disimulasikan dengan push b
 | Push button (`wokwi-pushbutton`) | 4 | `RESET` supervisor; `PERSON`, `HELMET`, `VEST` untuk simulasi deteksi | Input fisik; satu-satunya input yang bisa diotomatisasi oleh scenario `wokwi-cli` (`set-control pressed`) |
 | Slide switch (`wokwi-slide-switch`) | 2 | `ROLE` (GATE/ZONE), `SOURCE` (LIVE/TEST) | Pilihan mode yang terlihat di rangkaian; satu rangkaian bisa mendemokan kedua mode |
 | Label teks (`wokwi-text`) | 4 | Keterangan INPUT/OUTPUT dan fungsi slide switch | Hanya visual di Wokwi, agar rangkaian mudah dibaca |
-| Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD |
+| Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD, sekaligus satu-satunya sensor IRIS. Tingkat cahaya juga diukur dari gambar kamera (`frame_brightness`), jadi tidak perlu sensor cahaya terpisah |
 
 Catatan implementasi nyata (stage 3): tombol `PERSON/HELMET/VEST` hanya ada untuk mode uji; node lapangan cukup
 punya `RESET`. Satu ESP32 per titik (gerbang/zona) dengan `ROLE` tetap. Servo diberi catu 5 V terpisah, dan buzzer
 memakai modul atau transistor driver.
+
+**Kenapa tidak ada sensor tambahan (keputusan 2026-12-04):** IRIS adalah gerbang APD berbasis kamera. PIR, LDR,
+DHT11, IR obstacle, dan relay sempat ditambahkan di awal stage 3 hanya karena ada di kit, lalu dicabut lagi karena
+tidak membantu menjawab pertanyaan inti ("APD-nya dipakai atau tidak?"). Rakitan fisik stage 3 memakai set yang sama
+dengan stage 2.
 
 ## 3. Pemetaan GPIO
 
@@ -79,16 +84,11 @@ urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmwa
 | 18 | kanan | Output | 220 Ω → LED hijau → GND | |
 | 17 | kanan | Output | 220 Ω → LED kuning → GND | |
 | 16 | kanan | Output | 220 Ω → LED merah → GND | |
-| 34 | kiri | Input-only | PIR HC-SR501 OUT (VCC 5 V) | Stage 3. HIGH = ada gerakan; pemanasan ±1 menit |
-| 35 | kiri | Input-only, ADC1 | LDR AO (VCC 3V3) | Stage 3. 0..4095; `LDR_DARK_IS_HIGH` menentukan arah `light_pct` |
-| 13 | kiri | Input | DHT11 DATA (VCC 3V3) | Stage 3. Suhu & kelembapan, dibaca tiap 2 s |
-| 36 (VP) | kiri | Input-only | Modul IR obstacle OUT (VCC 3V3) | Stage 3, opsional (`USE_IR`). LOW = ada halangan |
-| 4 | kanan | Output | Relay IN1 (VCC 5 V) | Stage 3, opsional (`USE_RELAY`). Aktif LOW, untuk lampu/sirene alarm |
 
 **Rakitan fisik stage 3** (panduan wiring: `stage3-hardware/` di folder proyek): pin stage 2 tidak berubah; slide
 switch diganti kabel jumper ke GND (posisi "kiri" = jumper terpasang). Buzzer di kit adalah **buzzer aktif**, jadi
-firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM karena piezo Wokwi pasif). ADC2
-(GPIO 0, 2, 4, 12–15, 25–27) tidak bisa dibaca saat WiFi aktif, karena itu LDR memakai GPIO 35 (ADC1).
+firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM karena piezo Wokwi pasif). Servo
+SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari USB).
 
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
 pull-up internal). GPIO 16/17 aman pada modul ESP32-WROOM (DevKitC v4); pada modul WROVER keduanya dipakai PSRAM.
@@ -109,15 +109,14 @@ dan umur snapshot. Pada `SOURCE=LIVE` snapshot berasal dari MQTT; pada `SOURCE=T
 `conf`, dan `person_count`. Firmware tidak lagi menghitung "patuh/tidak" sendiri: ia mencari baris kelas di tabel
 `CLASS_TABLE` (`firmware/src/main.cpp`) lalu menjalankan aksinya.
 
-| Kelas (`cls`) | Gerbang | Zona | Relay sirene | OLED |
-|---|---|---|---|---|
-| `kosong` | `IDLE` | `NORMAL` | — | SIAP / AMAN |
-| `patuh` | `GRANTED` (jendela buka & rearm tetap berlaku) | `NORMAL` | — | MASUK / AMAN |
-| `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | saat `ALARM` | "Kurang: HELM" |
-| `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | saat `ALARM` | "Kurang: ROMPI" |
-| `tanpa_apd` | `DENIED` + sirene | `ALARM` langsung | ya | "HELM + ROMPI" |
-| `bahaya` (cadangan) | `DENIED` + sirene | `ALARM` langsung | ya | "AREA BAHAYA" |
-| kelas tak dikenal | seperti `tanpa_apd` (fail-safe) | | | |
+| Kelas (`cls`) | Gerbang | Zona | OLED |
+|---|---|---|---|
+| `kosong` | `IDLE` | `NORMAL` | SIAP / AMAN |
+| `patuh` | `GRANTED` (jendela buka & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
+| `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | "Kurang: HELM" |
+| `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | "Kurang: ROMPI" |
+| `tanpa_apd` | `DENIED` | `ALARM` langsung | "HELM + ROMPI" |
+| kelas tak dikenal | seperti `tanpa_apd` (fail-safe) | | |
 
 Nama kelas dinormalisasi (huruf kecil; `kurang_helm`/`kurang_rompi` disamakan dengan `tanpa_*`). Baris kedua OLED
 selalu menampilkan output model, mis. `ML tanpa_helm 91%`, dan Serial mencetak `[ML] cls=... conf=...`.
@@ -193,10 +192,7 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 | `ZONE_WARN_S` | 3 *(tuning)* | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 *(tuning)* | Batas eskalasi ke alarm |
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
-| `SENSOR_PERIOD_MS` | 2000 | Baca & publish sensor lingkungan (DHT11 maks 1 Hz) |
-| `USE_PIR`, `USE_LDR`, `USE_DHT`, `USE_IR`, `USE_RELAY` | true, true, true, false, false | Komponen yang terpasang (build Wokwi: sensor mati) |
 | `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
-| `RELAY_ACTIVE_LOW`, `LDR_DARK_IS_HIGH` | true, true | Polaritas modul; cek saat uji hardware |
 
 **WiFi:** SSID & password hotspot di `firmware/src/secrets.h` (salin dari `secrets.example.h`; masuk `.gitignore`).
 Tanpa file itu firmware memakai `Wokwi-GUEST` dengan channel 6 (khusus simulasi). Build: `pio run -e esp32dev -t
@@ -216,13 +212,12 @@ mengirim `0` sebelum jam tersinkron).
 | `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0,"cls":"tanpa_helm","conf":0.91}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
 | `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision"}` |
-| `<prefix>/<node>/sensors` | ESP32 → server, dashboard (stage 3) | 0 | `{"ts":...,"node":"gate1","ldr":1830,"light_pct":45,"pir":1,"ir":0,"temp_c":29.5,"hum":71}` |
 
 **Stage 3: prediksi classifier di `detection`.** Payload `detection` di atas tetap, ditambah field dari classifier
 scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 
 ```json
-{"ts":1796316248.2,"person_count":1,
+{"ts":1796316248.2,"person_count":1,"frame_brightness":0.47,
  "persons":[{"id":2,"helmet":false,"vest":true,"violation_s":3.5,"cls":"TANPA_HELM","conf":0.91}],
  "violators":[2],
  "prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"random_forest","violation_s":3.5,
@@ -236,8 +231,8 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
   buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
 - ESP32 juga menerima topic opsional `<prefix>/<node>/prediction` berisi `{"ts","label"|"cls","confidence"|"conf",
   "model","person_count","violation_s"}`. Selama topic itu aktif, `detection` tanpa `prediction` diabaikan.
-- `sensors`: dikirim tiap `SENSOR_PERIOD_MS` dan langsung saat PIR berubah. Field sensor yang tidak terpasang atau
-  gagal dibaca (DHT11 → NaN) tidak dikirim. `ts` = 0 sebelum NTP sinkron, jadi penerima memakai waktu terima.
+- `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
+  dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -266,8 +261,8 @@ Grafik tetap Plotly (`st.plotly_chart`). Bagian live digambar ulang tiap 1 detik
 | File | Isi |
 |---|---|
 | `store.py` | `Store` = penampung data di memori (30 menit) + log event ke `dashboard/data/events.csv`; `MqttSource` = subscribe broker (tidak memblokir, menyambung ulang sendiri) |
-| `sim.py` | `Simulator` = data contoh di dalam proses (gate1 + zoneA, sensor, prediksi classifier), tanpa internet |
-| `charts.py` | Grafik Plotly: compliance, pelanggaran, pita prediksi classifier, peluang tiap kelas, tren sensor |
+| `sim.py` | `Simulator` = data contoh di dalam proses (gate1 + zoneA, prediksi classifier, cahaya kamera), tanpa internet |
+| `charts.py` | Grafik Plotly: compliance, pelanggaran, pita prediksi classifier, peluang tiap kelas, cahaya kamera |
 | `app.py` | Tampilan Streamlit |
 
 Sumber data dipilih di sidebar: **Live · MQTT** (default) atau **Simulasi** (`-- --sim`). Mode simulasi tidak
@@ -278,18 +273,16 @@ Simulasi; tampilan tetap jalan.
 |---|---|---|
 | Indikator koneksi | Broker terhubung / mode simulasi; server vision online (heartbeat ≤ 5 s) | koneksi paho, heartbeat |
 | Metrik | Compliance rate sesi, pelanggaran (denied+alarm), izin masuk (granted), FPS server vision | detection, event, heartbeat |
-| Kartu node `gate1`, `zoneA` | State (warna + ikon + label), **prediksi model** (kelas + keyakinan), **sensor fisik** (suhu, kelembapan, cahaya, LDR, PIR, IR), palang/durasi, orang, APD kurang, umur data; tombol **Reset alarm** → `override` | status, detection.prediction, sensors |
+| Kartu node `gate1`, `zoneA` | State (warna + ikon + label), **prediksi model** (kelas + keyakinan), palang/durasi, orang, APD kurang, **cahaya kamera**, umur data; tombol **Reset alarm** → `override` | status, detection.prediction, detection.frame_brightness |
 | Tab Kepatuhan | % orang patuh per 30 s | detection |
 | Tab Pelanggaran | Event denied/alarm per 30 s, ditumpuk menurut APD kurang | event |
 | Tab Prediksi model | Pita waktu kelas classifier per node + bar peluang tiap kelas (jika `probs` dikirim) | detection.prediction |
-| Tab Sensor fisik | Tren suhu, kelembapan, cahaya per node | sensors |
+| Tab Cahaya kamera | Tren kecerahan frame kamera (%) per node, untuk melihat kapan ruangan terlalu gelap | detection.frame_brightness |
 | Event terbaru | 15 event terakhir; tombol unduh CSV (mode live) | event |
 | Evaluasi classifier | Muncul otomatis jika `docs/assets/classifier/metrics.md` ada (plus confusion matrix & feature importance) | file |
 
 Kelas classifier yang dikenali: `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`, `KOSONG` (huruf kecil/`label`/
-`confidence` dan topic `<node>/prediction` juga diterima sebagai cadangan). Nama field sensor alternatif
-(`humidity`, `light_raw`, `motion`, `obstacle`) dipetakan ke `hum`, `ldr`, `pir`, `ir`.
-Hook asisten LLM (opsional): `build_context()` di `app.py` merangkum data asli sebagai konteks; API key di `.env`.
+`confidence` dan topic `<node>/prediction` juga diterima sebagai cadangan).
 
 Warna: palet status (good/warning/serious/critical) hanya untuk state dan kelas, selalu bersama ikon/label teks; seri
 grafik memakai warna kategorikal biru/oranye (lolos validator palet: CVD ΔE 24,7, kontras ≥ 3:1).
@@ -303,10 +296,8 @@ Satu baris per kejadian, diawali tag:
 [INPUT] person=1 helmet=1 vest=0
 [STATE] IDLE -> DENIED cls=tanpa_rompi missing=vest persons=1
 [ACT] servo=0 gate=closed
-[ACT] relay=ON                              (stage 3, jika USE_RELAY)
 [NET] wifi connected ip=10.10.0.2          (irisan 2)
 [ML] cls=tanpa_helm conf=0.91 model=random_forest driver=ml persons=1   (stage 3)
-[SENSOR] {"ts":0,"node":"gate1","ldr":2710,"light_pct":34,"pir":1,"temp_c":29.0,"hum":71}   (stage 3, tiap 10 s)
 ```
 
 ## 7. Classifier APD scikit-learn (stage 3)
@@ -319,11 +310,12 @@ dari rekaman webcam tim.
 |---|---|
 | Kelas | `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (4 kelas; `KOSONG` hanya dari pipeline) |
 | Fitur (23, `vision/features.py`) | Orang: conf, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, kecerahan area orang. Helm & rompi terbaik milik orang itu: conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam kotak orang, jumlah. Kepala: conf, posisi, IoU kepala-helm |
-| Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2) dan sensor ESP32 (`light_pct`, `light_raw`, `motion`, `obstacle`, `temp_c`, `hum`) |
-| Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 |
+| Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2) dan `frame_brightness` (kecerahan seluruh frame kamera) |
+| Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 + akurasi per tingkat cahaya kamera (redup/sedang/terang) |
 | Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
 
-Sensor lingkungan (LDR, PIR, DHT11, IR) dicatat di setiap baris dan ditampilkan di dashboard, tetapi **tidak** dipakai
-sebagai fitur: suhu/kelembapan tidak menentukan apakah seseorang memakai helm, dan memasukkannya hanya membuat model
-menghafal kondisi ruangan saat rekaman. Kecerahan dari kamera sudah menjadi fitur.
+**Cahaya:** IRIS tidak memakai sensor cahaya. Kecerahan diukur dari gambar kamera dengan dua cara: kecerahan area
+orang (`brightness`) adalah salah satu dari 23 fitur, sedangkan kecerahan seluruh frame (`frame_brightness`) hanya
+dicatat di CSV dan dikirim ke dashboard. Nilai kedua ini sengaja **bukan** fitur, supaya model tidak menghafal kondisi
+ruangan saat rekaman; gunanya untuk analisis "akurasi vs cahaya" di laporan (`accuracy_vs_brightness.png`).
 

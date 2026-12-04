@@ -118,10 +118,10 @@ sekitar 75 FPS (uji V9).</sub>
 
 <div align="center">
 
-<img src="docs/assets/readme/dashboard-sim.png" alt="Dashboard Streamlit IRIS dalam mode simulasi: kartu gerbang dan zona, prediksi model, sensor fisik, grafik kepatuhan" width="100%">
+<img src="docs/assets/readme/dashboard-sim.png" alt="Dashboard Streamlit IRIS dalam mode simulasi: kartu gerbang dan zona, prediksi model, cahaya kamera, grafik kepatuhan" width="100%">
 
 <sub><b>Dashboard Streamlit, mode simulasi.</b> Setiap titik punya kartunya sendiri: status, tebakan model beserta
-keyakinannya, bacaan sensor, dan tombol <i>Reset alarm</i> yang langsung dikirim ke ESP32.</sub>
+keyakinannya, seberapa terang gambar kameranya, dan tombol <i>Reset alarm</i> yang langsung dikirim ke ESP32.</sub>
 
 <img src="docs/assets/readme/dashboard-prediksi.png" width="49%" alt="Tab Prediksi model: pita waktu kelas classifier per node dan peluang tiap kelas">
 <img src="docs/assets/readme/dashboard-pelanggaran.png" width="49%" alt="Tab Pelanggaran: jumlah event ditolak dan alarm per 30 detik menurut APD yang kurang">
@@ -170,7 +170,7 @@ Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
    tiga kandidat (Decision Tree, Random Forest, dan Logistic Regression), dan yang menang di *cross-validation* yang
    kami pakai.
 3. **Hasilnya dikirim** lewat MQTT dengan TLS sebagai `detection.prediction`, bersama *heartbeat* setiap detik.
-4. **ESP32 bertindak.** Di firmware tidak ada tumpukan `if-else` per sensor. ESP32 cukup mencari kelas yang diterima
+4. **ESP32 bertindak.** Di firmware tidak ada tumpukan `if-else` soal APD. ESP32 cukup mencari kelas yang diterima
    di tabel `CLASS_TABLE`, lalu menjalankan baris yang cocok:
 
 | Kelas dari model | Gerbang | Zona | Yang terjadi |
@@ -179,11 +179,11 @@ Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
 | `PATUH` | `GRANTED` | `NORMAL` | servo terbuka 5 detik, LED hijau, bip singkat |
 | `TANPA_HELM` | `DENIED` | `WARNING` di detik ke-3, `ALARM` di detik ke-8 | LED merah atau kuning, buzzer, OLED "Kurang: HELM" |
 | `TANPA_ROMPI` | `DENIED` | `WARNING` di detik ke-3, `ALARM` di detik ke-8 | LED merah atau kuning, buzzer, OLED "Kurang: ROMPI" |
-| `TANPA_APD` | `DENIED` | langsung `ALARM` | LED merah, buzzer, relay sirene (opsional) |
+| `TANPA_APD` | `DENIED` | langsung `ALARM` | LED merah, buzzer, OLED "HELM + ROMPI" |
 | *(kelas tak dikenal)* | `DENIED` | `ALARM` | respons paling ketat, untuk berjaga-jaga |
 
-5. **ESP32 melapor balik.** Status, kejadian, dan bacaan sensor dikirim ke broker. Dashboard menampilkannya, dan dari
-   dashboard kamu bisa mengirim perintah *reset*.
+5. **ESP32 melapor balik.** Status dan kejadian dikirim ke broker. Dashboard menampilkannya, dan dari dashboard kamu
+   bisa mengirim perintah *reset*.
 
 > **Kenapa repot-repot pakai classifier?** Di Stage 2, kami menentukan "helm dipakai" dengan aturan buatan sendiri:
 > tepi atas helm harus berada di 20% teratas kotak orang. Angka 20% itu kami tetapkan sendiri setelah beberapa kali
@@ -245,10 +245,9 @@ Prefix ini bukan pengaman.
 
 | Topik | Arah | Isi |
 |---|---|---|
-| `<prefix>/<node>/detection` | server ke ESP32 dan dashboard | orang yang terdeteksi + `prediction` dari classifier |
+| `<prefix>/<node>/detection` | server ke ESP32 dan dashboard | orang yang terdeteksi, `prediction` dari classifier, dan `frame_brightness` (kecerahan gambar kamera) |
 | `<prefix>/<node>/status` | ESP32 ke dashboard | mode, state, palang, APD yang kurang, kelas yang sedang dijalankan |
 | `<prefix>/<node>/event` | ESP32 ke dashboard | `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered` |
-| `<prefix>/<node>/sensors` | ESP32 ke dashboard dan logger | PIR, LDR, DHT11 (IR opsional), setiap 2 detik |
 | `<prefix>/<node>/override` | dashboard ke ESP32 | `{"cmd":"reset"}` |
 | `<prefix>/server/heartbeat` | server ke ESP32 | `{"ts":...}` setiap detik |
 
@@ -289,7 +288,8 @@ tercatat di [log pengujian](docs/testing-log.md).
 
 ## Hardware
 
-Semua komponennya biasa ditemui di proyek ESP32. Nomor pin di bawah sama persis dengan
+Rakitannya sengaja kami jaga tetap sama dengan Stage 2. Satu-satunya sensor IRIS adalah kamera, dan ESP32 cukup
+mengurus apa yang dilihat dan didengar orang di gerbang. Nomor pin di bawah sama persis dengan
 [`firmware/src/config.h`](firmware/src/config.h).
 
 | Komponen | Fungsi | Pin ESP32 |
@@ -300,16 +300,15 @@ Semua komponennya biasa ditemui di proyek ESP32. Nomor pin di bawah sama persis 
 | Buzzer aktif | alarm (di Wokwi diganti piezo pasif dengan nada PWM) | GPIO 23 |
 | OLED SSD1306 128×64 (I2C) | status dan APD yang kurang | SDA 22, SCL 21 |
 | Push button ×4 | tombol uji `PERSON`, `HELMET`, `VEST`, dan `RESET` untuk supervisor | GPIO 25, 26, 27, 14 |
-| Slide switch ×2 | `ROLE` (gerbang/zona) dan `SOURCE` (live/uji) | GPIO 32, 33 |
-| PIR HC-SR501 | ada gerakan di titik pantau | GPIO 34 |
-| LDR | tingkat cahaya, dicatat bersama data rekaman supaya pengaruhnya ke akurasi bisa dianalisis | GPIO 35 |
-| DHT11 | suhu dan kelembapan | GPIO 13 |
-| IR obstacle dan relay *(opsional)* | deteksi halangan, sirene atau lampu alarm | GPIO 36, GPIO 4 |
-| Webcam USB | sumber gambar untuk server vision | – |
+| Slide switch ×2 | `ROLE` (gerbang/zona) dan `SOURCE` (live/uji); di rakitan fisik cukup kabel jumper ke GND | GPIO 32, 33 |
+| Webcam USB | mata IRIS: sumber gambar untuk server vision | – |
 
-Sensor PIR, LDR, dan DHT11 kami catat dan tampilkan, tapi sengaja tidak dipakai classifier untuk mengambil keputusan.
-Alasannya sederhana: terang atau panasnya ruangan tidak menentukan apakah seseorang memakai helm. Panduan merakitnya,
-lengkap dengan sketch untuk mengetes komponen satu per satu, ada di [`stage3-hardware/`](stage3-hardware/).
+Kit dari Samsung sebenarnya punya PIR, LDR, DHT11, dan relay. Sempat masuk rancangan, lalu kami cabut lagi. Tidak ada satu
+pun yang membantu menjawab pertanyaan "APD-nya dipakai atau tidak?", dan memasang komponen cuma karena ada di kit
+bukan alasan yang bagus. Cahaya, yang memang memengaruhi akurasi, kami ukur langsung dari gambar kamera
+(`frame_brightness`), jadi pengaruhnya tetap bisa dianalisis tanpa sensor tambahan. Servo SG90 justru tidak ada di
+kit, jadi kami beli sendiri. Panduan merakitnya, lengkap dengan sketch untuk mengetes komponen satu per satu, ada di
+[`stage3-hardware/`](stage3-hardware/).
 
 ## Coba sendiri
 
@@ -378,7 +377,7 @@ Cukup tiga langkah. Panduan lengkapnya, termasuk pembagian babak rekaman, ada di
 
 ```powershell
 # 1. Rekam. Tombol 1-4 = label (PATUH / TANPA_HELM / TANPA_ROMPI / TANPA_APD), 0 = jeda.
-#    Tambahkan --no-mqtt kalau rakitan ESP32 belum menyala.
+#    Tambahkan --no-mqtt kalau cuma mau merekam tanpa menyambung ke broker.
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
 
 # 2. Cek apakah datanya sudah cukup (target tiap kelas: minimal 5 segmen dan 300 baris)
@@ -444,7 +443,8 @@ MQTT, 13 uji pipeline vision, 5 uji dashboard, dan 21 unit test. Firmware di-bui
 
 **Stage 3 · AI: Crafting Thoughts for Machine.** Sedang kami kerjakan.
 - [x] Pipeline classifier scikit-learn: fitur, perekam dataset, training dan evaluasi, inferensi live
-- [x] Firmware untuk rakitan fisik: aktuator mengikuti kelas dari model, plus sensor PIR, LDR, dan DHT11
+- [x] Firmware untuk rakitan fisik: aktuator mengikuti kelas dari model, hardware tetap set Stage 2
+- [x] Cahaya diukur dari gambar kamera, lengkap dengan analisis akurasi per tingkat cahaya
 - [x] Dashboard pindah ke Streamlit, lengkap dengan mode simulasi
 - [ ] Merakit hardware fisik dan mengujinya di board asli
 - [ ] Merekam dataset tim, melatih classifier, dan memasukkan metriknya ke laporan
@@ -482,7 +482,8 @@ Batch 8**. Hampir semuanya dikerjakan bareng di satu laptop. Rincian siapa menge
 ## Yang belum bisa IRIS lakukan
 
 - IRIS adalah alat bantu pengawasan. Prosedur K3 dan petugasnya tetap yang utama.
-- Akurasinya masih dipengaruhi cahaya, sudut kamera, orang yang saling menutupi, dan kerumunan. Orang yang ikut masuk
+- Akurasinya masih dipengaruhi cahaya, sudut kamera, orang yang saling menutupi, dan kerumunan. Pengaruh cahaya kami
+  ukur dari kecerahan gambar kamera dan kami laporkan per tingkat cahaya. Orang yang ikut masuk
   menempel di belakang orang lain (*tailgating*) juga belum sepenuhnya tertangkap.
 - Kapasitas satu GPU terbatas. Server vision yang terpusat juga berarti kalau server itu mati, semua titik ikut
   berhenti. Karena itulah ada fail-safe.

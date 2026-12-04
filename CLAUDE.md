@@ -199,16 +199,20 @@ Kamera zona ────┼─► Server vision terpusat (laptop, GPU RTX 4050)
   pendeteksi utama; keputusan per orang dibuat classifier sklearn dari 23 fitur deteksi YOLO (posisi/keyakinan
   helm, rompi, kepala relatif badan). Kelas `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (+ `KOSONG` dari
   pipeline). Data = rekaman webcam tim (`docs/panduan-rekam-dataset.md`), split per segmen rekaman, model terpilih dari
-  DT/RF/LogReg dengan CV-F1. Sensor LDR/PIR/DHT11/IR dicatat & ditampilkan, **bukan** fitur (tidak menentukan APD
-  dipakai). Kelas AMAN/WASPADA/BAHAYA dari sensor lingkungan ditolak: labelnya akan ditentukan ambang buatan sendiri
-  (rule-based terselubung). Hasil dikirim di `detection.prediction`; ESP32 memetakan `cls` ke aktuator. Rincian
+  DT/RF/LogReg dengan CV-F1. Kelas AMAN/WASPADA/BAHAYA dari sensor lingkungan ditolak: labelnya akan ditentukan ambang
+  buatan sendiri (rule-based terselubung). Hasil dikirim di `detection.prediction`; ESP32 memetakan `cls` ke aktuator. Rincian
   `docs/design.md` bagian 5 & 7.
 - **Stage 3 – firmware rakitan fisik (2026-12-03):** aktuator dipicu `cls` lewat tabel `CLASS_TABLE` di
   `firmware/src/main.cpp` (`driver` ml/rule/test tercatat di status). WiFi hotspot dari `firmware/src/secrets.h`
   (gitignore, contoh `secrets.example.h`); tanpa file itu / env `wokwi` → `Wokwi-GUEST` ch 6. Buzzer aktif
-  (`digitalWrite`) di hardware, nada PWM di Wokwi. Sensor PIR 34, LDR 35, DHT11 13 (IR 36 & relay 4 opsional,
-  `USE_IR`/`USE_RELAY`) dipublish ke `<prefix>/<node>/sensors` tiap 2 s. Build: `pio run -e esp32dev` (hardware) /
-  `-e wokwi`.
+  (`digitalWrite`) di hardware, nada PWM di Wokwi. Build: `pio run -e esp32dev` (hardware) / `-e wokwi`.
+- **Stage 3 – kamera satu-satunya sensor (diputuskan Nopal 2026-12-04):** IRIS = gerbang APD berbasis computer vision.
+  Hanya pakai komponen yang cocok dengan tema/judul dan tetap di dalam guideline; komponen kit yang tidak cocok tidak
+  dipaksakan, komponen yang cocok tapi tidak ada di kit boleh dibeli (mis. servo SG90). PIR, LDR, DHT11, IR, relay,
+  topic `sensors`, dan kelas cadangan `bahaya` dicabut dari firmware, Python, dashboard, docs, laporan, dan video.
+  Hardware final = set stage 2 (pin tidak berubah). Cahaya diukur dari gambar kamera: `frame_brightness` (rata-rata
+  kecerahan frame, 0..1) dikirim di `detection` dan dicatat per baris CSV, **bukan** fitur model;
+  `training/train_classifier.py` melaporkan akurasi per tingkat cahaya (redup/sedang/terang).
 - **Keterbatasan yang diakui di laporan:** tailgating tidak 100% tertutup; akurasi bergantung pada cahaya, sudut, oklusi, dan kerumunan; kapasitas satu GPU terbatas; server terpusat adalah titik tunggal kegagalan. Sistem diposisikan sebagai alat bantu pengawasan, bukan pengganti prosedur K3.
 
 ### 5.1 Model
@@ -431,6 +435,8 @@ Catat untuk setiap tes: Test Case, Input/Condition, Expected Result, Actual Resu
 - Dokumen pendukung: `docs/demo-runbook.md` (panduan uji webcam & video demo), `docs/report-draft.md` (draf 16 bab laporan), `docs/report-sources.md` (data resmi terverifikasi)
 - Video demo direkam 2026-10-30 (log event: `docs/assets/demo/events-rekaman.csv`). Hasil uji resmi T1-T6 lulus. Laporan final (format akhir oleh Delima): `docs/SIC8_Stage 2_Montblanc_IRIS Smart PPE Compliance Gate and Monitoring System Using Computer Vision.docx`. Video: https://drive.google.com/file/d/1giYchnkk2TzmtZAvprm3sBxQMqTbNg5-/view?usp=drive_link
 - [ ] 7. Finalisasi & pengumpulan
-- Stage 3: [x] firmware rakitan fisik (sensor, secrets WiFi, aktuator dari kelas ML; compile lulus, belum diuji di board)
+- Stage 3: [x] firmware rakitan fisik (secrets WiFi, aktuator dari kelas ML, hardware = set stage 2; compile lulus
+  esp32dev & wokwi 2026-12-04, belum diuji di board)
+- Stage 3: [x] sensor tambahan dicabut, cahaya dari kamera (`frame_brightness`) + analisis akurasi vs cahaya
 - Stage 3: [x] pipeline classifier sklearn (logger CSV, training+evaluasi, inferensi live, MQTT) · [ ] rekam dataset
   tim · [ ] latih & masukkan metrik ke laporan

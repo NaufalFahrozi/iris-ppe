@@ -32,7 +32,6 @@ label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "h
 | Laptop RTX 4050 + charger | 1 | Charger wajib nyolok (pelajaran Stage 2) |
 | Webcam + tripod/tumpukan buku | 1 | Setinggi dada |
 | HP + tripod | 1 | Buat Kalingga ngerekam footage video |
-| Rakitan ESP32 | opsional | Kalau nyala, data sensor (cahaya, PIR, suhu) ikut tercatat di CSV |
 
 **Kalau rompi cuma 1:** tetap bisa, cuma urutannya diatur (lihat bagian "Kalau rompi cuma 1"). Durasi nambah ±5 menit.
 
@@ -65,8 +64,8 @@ label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "h
    .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv
    ```
 
-   Kalau rakitan ESP32 udah nyala dan nyambung hotspot, hapus `--no-mqtt` biar kolom sensor ikut keisi. Kalau webcam
-   eksternal nggak kebaca, coba `--source 1`.
+   Rakitan ESP32 nggak dibutuhkan buat merekam. Tingkat cahaya diukur langsung dari gambar kamera dan otomatis
+   masuk kolom `frame_brightness`. Kalau webcam eksternal nggak kebaca, coba `--source 1`.
 7. Tes 10 detik: berdiri di depan kamera, cek ada kotak di badan dan label muncul. Tulisan pojok kiri bawah **JEDA**
    (belum merekam). Belum usah pencet angka.
 8. Klik jendela "IRIS vision" sekali, biar tombol keyboard masuk ke situ.
@@ -102,7 +101,9 @@ Nanti keluar tabel jumlah baris dan segmen per kelas. Abis babak 1 wajar masih "
 
 Bikin kondisinya beda biar model tahan banting:
 
-- **Ubah cahaya:** matiin sebagian lampu / tutup tirai, atau pindah ke lokasi lain (koridor, teras).
+- **Ubah cahaya:** matiin sebagian lampu / tutup tirai, atau pindah ke lokasi lain (koridor, teras). Ini penting:
+  dari sini laporan bisa nunjukin akurasi model waktu redup vs terang. Angka cahaya kelihatan di pojok layar
+  (`cahaya N%`).
 - **Geser kamera:** sedikit lebih tinggi atau lebih ke samping (sudut beda).
 - **Tukar helm & rompi** antar orang (warna beda dari babak 1).
 

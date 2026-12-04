@@ -109,7 +109,6 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
         <li><label><input type="checkbox"><div><b>Laptop + charger nyolok</b><small>Restart dulu kalau habis sleep.</small></div></label></li>
         <li><label><input type="checkbox"><div><b>Webcam + tripod/tumpukan buku</b></div></label></li>
         <li><label><input type="checkbox"><div><b>HP + tripod buat footage</b><small>Kalingga.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Rakitan ESP32 (opsional)</b><small>Kalau nyala, sensor cahaya/PIR/suhu ikut tercatat di CSV.</small></div></label></li>
       </ul>
     </div>
     <div>
@@ -133,7 +132,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
       <li><label><input type="checkbox"><div><b>Cahaya dari depan/samping</b><small>Jangan membelakangi jendela, nanti jadi siluet.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Update kode &amp; library</b></div></label><div class="cmd"><pre>git pull
 uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 1</b><small>Rakitan ESP32 nyala &amp; nyambung? Hapus <code>--no-mqtt</code>. Webcam eksternal nggak kebaca? Ganti <code>--source 1</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv</pre><button class="ghost cp">Salin</button></div></li>
+      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 1</b><small>Rakitan ESP32 nggak perlu nyala. Webcam eksternal nggak kebaca? Ganti <code>--source 1</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv</pre><button class="ghost cp">Salin</button></div></li>
       <li><label><input type="checkbox"><div><b>Tes 10 detik</b><small>Berdiri di depan kamera: kotak muncul di badan, pojok kiri bawah tulisan JEDA. Belum usah pencet angka.</small></div></label></li>
     </ul>
   </div>
@@ -162,7 +161,7 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
   <div class="in">
     <h2>Babak 2 · variasi · ±13 menit</h2>
     <ul class="list" data-k="b2prep">
-      <li><label><input type="checkbox"><div><b>Ubah cahaya</b><small>Matiin sebagian lampu / tutup tirai, atau pindah lokasi (koridor, teras).</small></div></label></li>
+      <li><label><input type="checkbox"><div><b>Ubah cahaya</b><small>Matiin sebagian lampu / tutup tirai, atau pindah lokasi (koridor, teras). Cahaya diukur dari gambar kamera (lihat <code>cahaya N%</code> di pojok layar), jadi laporan bisa bandingin akurasi redup vs terang.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Geser kamera</b><small>Sedikit lebih tinggi atau lebih ke samping.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Tukar helm &amp; rompi antar orang</b></div></label></li>
       <li><label><input type="checkbox"><div><b>Jalankan perekam babak 2</b></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv</pre><button class="ghost cp">Salin</button></div></li>
