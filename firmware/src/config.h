@@ -18,30 +18,13 @@ constexpr int PIN_BTN_PERSON = 25;
 constexpr int PIN_BTN_HELMET = 26;
 constexpr int PIN_BTN_VEST = 27;
 constexpr int PIN_BTN_RESET = 14;
-// Sensor lingkungan (Stage 3, rakitan fisik). GPIO 34/35/36 input-only, tanpa pull-up internal.
-constexpr int PIN_IR = 36;          // modul IR obstacle (opsional), LOW = ada halangan
-constexpr int PIN_PIR = 34;         // PIR HC-SR501, HIGH = ada gerakan
-constexpr int PIN_LDR = 35;         // LDR, analog 0..4095
-constexpr int PIN_DHT = 13;         // DHT11 suhu & kelembapan
-// Output tambahan (opsional)
-constexpr int PIN_RELAY = 4;        // relay IN1 -> lampu/sirene alarm
 
-// ---- Fitur hardware yang terpasang ----
+// ---- Jenis buzzer ----
 #ifdef IRIS_WOKWI
-constexpr bool USE_PIR = false;     // diagram Wokwi tidak memuat sensor Stage 3
-constexpr bool USE_LDR = false;
-constexpr bool USE_DHT = false;
 constexpr bool BUZZER_ACTIVE = false;  // buzzer Wokwi = piezo pasif, butuh nada PWM
 #else
-constexpr bool USE_PIR = true;
-constexpr bool USE_LDR = true;
-constexpr bool USE_DHT = true;
-constexpr bool BUZZER_ACTIVE = true;   // kit Stage 3: buzzer aktif (bunyi cukup dengan HIGH)
+constexpr bool BUZZER_ACTIVE = true;   // rakitan fisik: buzzer aktif (bunyi cukup dengan HIGH)
 #endif
-constexpr bool USE_IR = false;      // ubah ke true kalau modul IR dipasang
-constexpr bool USE_RELAY = false;   // ubah ke true kalau relay dipasang
-constexpr bool RELAY_ACTIVE_LOW = true;  // modul relay kit nyala saat IN = LOW
-constexpr bool LDR_DARK_IS_HIGH = true;  // cek di Serial: kalau ditutup tangan angkanya turun, ubah ke false
 
 // ---- Jaringan & MQTT (broker publik, tidak ada rahasia; lihat CLAUDE.md bagian 5) ----
 // SSID/password WiFi asli ada di secrets.h (tidak di-commit; salin dari secrets.example.h).
@@ -74,7 +57,6 @@ constexpr float ZONE_WARN_S = 3.0;                   // pelanggaran < ini diabai
 constexpr float ZONE_ALARM_S = 8.0;                  // batas eskalasi ke alarm
 constexpr unsigned long STATUS_PERIOD_MS = 5000;     // status periodik
 constexpr unsigned long DEBOUNCE_MS = 30;
-constexpr unsigned long SENSOR_PERIOD_MS = 2000;     // baca & publish sensor (DHT11 maks 1 Hz)
 
 // ---- Aktuator ----
 constexpr int SERVO_CLOSED_DEG = 0;

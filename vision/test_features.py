@@ -8,8 +8,9 @@ import tempfile
 from pathlib import Path
 
 from compliance import Box
-from features import FEATURES, MISSING_VALUE, cls_from_ppe, missing_items, person_features, ppe_from_cls
-from ppe_classifier import DatasetLogger, ProbSmoother, SensorCache, node_prediction, normalize_sensors
+from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, missing_items, person_features,
+                      ppe_from_cls)
+from ppe_classifier import DatasetLogger, ProbSmoother, node_prediction
 
 W, H = 640, 480
 PERSON_A = Box(100, 100, 200, 400, 0.9)
@@ -53,22 +54,32 @@ def test_brightness_from_gray_image():
     assert abs(f["brightness"] - 128 / 255) < 1e-3
 
 
+def test_frame_brightness_is_whole_frame_not_a_feature():
+    import numpy as np
+    gray = np.zeros((H, W), dtype=np.uint8)
+    gray[:, : W // 2] = 255  # separuh frame putih
+    assert abs(frame_brightness(gray) - 0.5) < 1e-3
+    assert frame_brightness(None) is None
+    assert "frame_brightness" not in FEATURES  # kondisi cahaya dicatat, bukan input model
+
+
 def test_logger_writes_only_with_label_and_one_person():
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "x.csv"
         [f] = person_features([PERSON_A], [HELMET_ON_A], [VEST_ON_A], [], W, H)
         lg = DatasetLogger(path, "s1", "gate1", None, rate_hz=100)
-        assert lg.log(1.0, [(1, f, True, True)], {}) == 0  # jeda
+        assert lg.log(1.0, [(1, f, True, True)], 0.4) == 0  # jeda
         lg.set_label("PATUH")
-        assert lg.log(1.1, [(1, f, True, True)], {"light_pct": 40}) == 1
-        assert lg.log(1.2, [(1, f, True, True), (2, f, True, True)], {}) == 0  # 2 orang dilewati
+        assert lg.log(1.1, [(1, f, True, True)], 0.4) == 1
+        assert lg.log(1.2, [(1, f, True, True), (2, f, True, True)], 0.4) == 0  # 2 orang dilewati
         lg.set_label("TANPA_HELM")
-        assert lg.log(1.3, [(1, f, True, True)], {}) == 1
+        assert lg.log(1.3, [(1, f, True, True)]) == 1  # tanpa citra: kolom cahaya kosong
         lg.close()
         rows = list(csv.DictReader(open(path, encoding="utf-8")))
     assert [r["label"] for r in rows] == ["PATUH", "TANPA_HELM"]
     assert rows[0]["segment"] != rows[1]["segment"]
-    assert rows[0]["rule_cls"] == "PATUH" and rows[0]["light_pct"] == "40"
+    assert rows[0]["rule_cls"] == "PATUH" and rows[0]["frame_brightness"] == "0.4"
+    assert rows[1]["frame_brightness"] == ""
 
 
 def test_prob_smoother_averages_window():
@@ -87,16 +98,6 @@ def test_node_prediction_picks_worst():
               {"cls": "TANPA_HELM", "conf": 0.7, "violation_s": 1}]
     p = node_prediction(people, "rf")
     assert p["cls"] == "TANPA_HELM" and p["conf"] == 0.7 and p["model"] == "rf"
-
-
-def test_sensor_aliases():
-    assert normalize_sensors({"ldr": 1200, "pir": True, "hum": 60, "temp_c": None}) == \
-        {"light_raw": 1200, "motion": 1, "hum": 60}
-    assert normalize_sensors({"light_raw": 5, "motion": False, "humidity": 55}) == \
-        {"light_raw": 5, "motion": 0, "hum": 55}
-    c = SensorCache()
-    c.on_payload("bukan dict")
-    assert c.latest() == {}
 
 
 if __name__ == "__main__":

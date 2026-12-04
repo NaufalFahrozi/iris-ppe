@@ -76,8 +76,8 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>3 aturan listrik, ini yang paling penting</h2>
   <div class="three">
-    <div class="rule"><span class="rail r33">3V3</span><p>Buat <b>OLED, LDR, DHT11, IR</b>. Ambil dari pin <span class="pin">3V3</span>. Sensor yang ngirim sinyal ke ESP32 harus pakai 3V3, soalnya pin ESP32 bisa rusak kalau kena 5V.</p></div>
-    <div class="rule"><span class="rail r5">5V</span><p>Buat <b>servo dan PIR</b> (relay juga kalau dipakai). Ambil dari pin <span class="pin">VIN</span>, isinya 5V dari USB. Servo jangan dicolok ke 3V3, nggak kuat. PIR aman di 5V karena sinyal keluarnya cuma 3,3V.</p></div>
+    <div class="rule"><span class="rail r33">3V3</span><p>Buat <b>OLED</b>. Ambil dari pin <span class="pin">3V3</span>. Apa pun yang ngirim sinyal balik ke ESP32 harus pakai 3V3, soalnya pin ESP32 bisa rusak kalau kena 5V.</p></div>
+    <div class="rule"><span class="rail r5">5V</span><p>Buat <b>servo</b> aja. Ambil dari pin <span class="pin">VIN</span>, isinya 5V dari USB. Servo jangan dicolok ke 3V3, nggak kuat.</p></div>
     <div class="rule"><span class="rail rg">GND</span><p>Semua komponen nyambung ke sini. Rail GND atas dan bawah <b>disambung satu kabel</b>, biar GND-nya cuma satu.</p></div>
   </div>
   <p class="hint">Kebiasaan bagus: cabut USB setiap mau mindahin kabel, colok lagi setelah dicek.</p>
@@ -94,7 +94,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>Contekan pin ESP32</h2>
-  <p class="mute">Kiri buat input (tombol, sensor), kanan buat output (LED, buzzer, OLED, servo). Pin abu-abu nggak dipakai, biarin kosong. Kalau urutan pin di board kamu beda sama gambar, ikutin <b>tulisan di board</b>.</p>
+  <p class="mute">Kiri buat input (tombol, kabel mode), kanan buat output (LED, buzzer, OLED, servo). Pin abu-abu nggak dipakai, biarin kosong. Kalau urutan pin di board kamu beda sama gambar, ikutin <b>tulisan di board</b>.</p>
   <div class="diagram scroll"><svg id="map" viewBox="0 0 1000 670" role="img" aria-label="Peta pin ESP32 30 pin"></svg></div>
 </div></section>
 
@@ -114,10 +114,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
     <li>Waktu nyolder USB harus dicabut. Habis itu cek nggak ada timah yang nyambungin dua pin.</li>
   </ul></div>
   <div class="card"><h3>Kabel yang kepake</h3><ul>
-    <li><b>M-F</b> (±25): dari pin ESP32 (ujung F) ke breadboard (ujung M).</li>
-    <li><b>F-F</b> (±10): dari pin sensor langsung ke pin ESP32.</li>
-    <li><b>M-M</b> (±15): di dalam breadboard, sama ke soket servo.</li>
-    <li>Kalau kurang, F-F disambung M-M jadi M-F.</li>
+    <li><b>M-F: 16</b> (siapin 20): dari pin ESP32 (ujung F) ke breadboard (ujung M). Isinya 3V3, VIN, GND, 3 LED, 4 tombol, buzzer, OLED SDA &amp; SCL, servo oranye, kabel ROLE, kabel SOURCE.</li>
+    <li><b>M-M: 13</b> (siapin 16): di dalam breadboard. GND atas ke bawah 1, LED ke GND 3, tombol ke GND 4, buzzer ke GND 1, OLED VCC &amp; GND 2, servo merah &amp; coklat 2. Tambah 2–4 kalau rail breadboard-nya putus di tengah.</li>
+    <li><b>F-F: nggak kepake.</b> Kalau M-F kurang, F-F disambung M-M jadi M-F.</li>
     <li>Biar gampang dicek: merah = 5V, oranye/kuning = 3V3, hitam = GND, warna lain = sinyal.</li>
   </ul></div>
   <div class="card"><h3>Kalau ada yang aneh</h3><ul>
@@ -125,44 +124,39 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
     <li><b>Upload mentok di "Connecting..."</b>: tahan tombol <b>BOOT</b> di ESP32 sampai upload jalan.</li>
     <li><b>Port ESP32 nggak muncul</b>: install driver CP2102 atau CH340 (lihat tulisan chip di dekat port USB), terus coba kabel USB lain (ada kabel yang cuma buat ngecas).</li>
     <li><b>OLED gelap</b>: cek urutan VCC/GND (ada modul yang kebalik), terus SDA ke D22, SCL ke D21.</li>
-    <li><b>PIR nyala terus / mati terus</b>: tunggu sekitar 1 menit buat pemanasan. Potensio "Time" putar mentok kiri. Jauhin dari kipas.</li>
-    <li><b>Angka sensor loncat-loncat padahal belum dicolok</b>: normal, pin yang kosong memang ngambang.</li>
+    <li><b>Tombol kebaca ditekan terus</b>: kakinya kemungkinan nggak diagonal, jadi nyambung terus. Putar tombolnya 90°.</li>
     <li><b>Laptop bunyi "USB dicabut" pas dicolok</b>: ada yang korslet (5V/3V3 ketemu GND). Cabut USB, cek rail lagi.</li>
   </ul></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <details><summary>Sketch tes hardware (buka kalau mau lihat kodenya)</summary>
-    <p style="margin-top:10px">Ini kode tes, bukan firmware IRIS. Gunanya ngecek semua komponen satu-satu lewat Serial Monitor (115200) dan OLED. File aslinya ada di <code>stage3-hardware/iris_hw_test/</code>. Kodenya belum pernah di-compile, jadi kalau ada error kasih tau Nopal/Delima.</p>
+    <p style="margin-top:10px">Ini kode tes, bukan firmware IRIS. Gunanya ngecek semua komponen satu-satu lewat Serial Monitor (115200) dan OLED. File aslinya ada di <code>stage3-hardware/iris_hw_test/</code>. Kodenya udah lulus compile (ESP32 core 3.x), tinggal dicoba di board. Kalau ada yang aneh, kasih tau Nopal/Delima.</p>
     <p><button id="copy" type="button">Salin kode</button> <span id="copied" class="mute" hidden>Udah kesalin.</span></p>
     <pre id="code">// IRIS - tes hardware rakitan fisik Stage 3 (tanpa WiFi/MQTT).
 // Upload, buka Serial Monitor 115200, lalu cek komponen satu per satu.
-// Pin sama dengan firmware/src/config.h + sensor baru (PIR, LDR, DHT11, IR).
-// Library: ESP32Servo, Adafruit SSD1306, Adafruit GFX, DHT sensor library (+ Adafruit Unified Sensor).
+// Pin sama persis dengan firmware/src/config.h (set Stage 2). Satu-satunya sensor IRIS adalah kamera di laptop,
+// jadi di ESP32 cuma ada output (LED, buzzer, OLED, servo) dan input fisik (4 tombol + 2 kabel mode).
+// Library: ESP32Servo, Adafruit SSD1306, Adafruit GFX.
 #include &lt;Wire.h&gt;
 #include &lt;Adafruit_GFX.h&gt;
 #include &lt;Adafruit_SSD1306.h&gt;
 #include &lt;ESP32Servo.h&gt;
-#include &lt;DHT.h&gt;
 
 // Output (sisi kanan board)
 const int PIN_BUZZER = 23, PIN_SDA = 22, PIN_SCL = 21, PIN_SERVO = 19;
 const int PIN_LED_GREEN = 18, PIN_LED_YELLOW = 17, PIN_LED_RED = 16;
 // Input (sisi kiri board)
-const int PIN_IR = 36, PIN_PIR = 34, PIN_LDR = 35;
 const int PIN_SW_ROLE = 32, PIN_SW_SOURCE = 33;
 const int PIN_BTN_PERSON = 25, PIN_BTN_HELMET = 26, PIN_BTN_VEST = 27, PIN_BTN_RESET = 14;
-const int PIN_DHT = 13;
 
 Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
 Servo servo;
-DHT dht(PIN_DHT, DHT11);
 bool oledOk = false;
 int servoPos = -1;
-float tempC = NAN, hum = NAN;
-unsigned long lastPrint = 0, lastDht = 0;
+unsigned long lastPrint = 0;
 
-bool pressed(int pin) { return digitalRead(pin) == LOW; }  // tombol &amp; jumper aktif LOW
+bool pressed(int pin) { return digitalRead(pin) == LOW; }  // tombol &amp; kabel mode aktif LOW
 
 void setup() {
   Serial.begin(115200);
@@ -173,8 +167,6 @@ void setup() {
   for (int p : outs) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
   int pullups[] = {PIN_SW_ROLE, PIN_SW_SOURCE, PIN_BTN_PERSON, PIN_BTN_HELMET, PIN_BTN_VEST, PIN_BTN_RESET};
   for (int p : pullups) pinMode(p, INPUT_PULLUP);
-  pinMode(PIN_PIR, INPUT);  // GPIO 34/35/36 input-only, tanpa pull-up internal
-  pinMode(PIN_IR, INPUT);
 
   // 1) LED: hijau -&gt; kuning -&gt; merah
   int leds[] = {PIN_LED_GREEN, PIN_LED_YELLOW, PIN_LED_RED};
@@ -196,9 +188,7 @@ void setup() {
   servo.write(0);
   servoPos = 0;
 
-  dht.begin();
   Serial.println("[TEST] PERSON=LED hijau, HELMET=LED kuning, VEST=LED merah, RESET=servo 90 derajat + bip");
-  Serial.println("[TEST] PIR butuh pemanasan +-1 menit setelah dinyalakan");
 }
 
 void loop() {
@@ -213,35 +203,22 @@ void loop() {
   int target = reset ? 90 : 0;
   if (target != servoPos) { servo.write(target); servoPos = target; }
 
-  if (millis() - lastDht &gt;= 2000) {  // DHT11 maksimal 1 bacaan per detik
-    lastDht = millis();
-    tempC = dht.readTemperature();
-    hum = dht.readHumidity();
-  }
-
   if (millis() - lastPrint &gt;= 500) {
     lastPrint = millis();
-    bool pir = digitalRead(PIN_PIR) == HIGH;
-    bool ir = digitalRead(PIN_IR) == LOW;  // modul IR: LOW = ada halangan
-    int ldr = analogRead(PIN_LDR);          // 0..4095
     const char* role = pressed(PIN_SW_ROLE) ? "GATE" : "ZONE";
     const char* source = pressed(PIN_SW_SOURCE) ? "LIVE" : "TEST";
 
-    Serial.printf("[IN] role=%s source=%s btn P%d H%d V%d R%d | pir=%d ir=%d ldr=%d | ",
-                  role, source, person, helmet, vest, reset, pir, ir, ldr);
-    if (isnan(tempC)) Serial.println("dht=GAGAL");
-    else Serial.printf("suhu=%.1fC lembap=%.0f%%\n", tempC, hum);
+    Serial.printf("[IN] role=%s source=%s btn P%d H%d V%d R%d | servo=%d\n",
+                  role, source, person, helmet, vest, reset, servoPos);
 
     if (oledOk) {
       oled.clearDisplay();
       oled.setTextSize(1);
       oled.setTextColor(SSD1306_WHITE);
       oled.setCursor(0, 0);
-      oled.printf("IRIS HW TEST\n%s / %s\n", role, source);
-      oled.printf("PIR:%d IR:%d LDR:%d\n", pir, ir, ldr);
-      if (isnan(tempC)) oled.println("DHT11: gagal");
-      else oled.printf("%.1fC  %.0f%%\n", tempC, hum);
+      oled.printf("IRIS HW TEST\n%s / %s\n\n", role, source);
       oled.printf("BTN P%d H%d V%d R%d\n", person, helmet, vest, reset);
+      oled.printf("Servo %d deg\n", servoPos);
       oled.display();
     }
   }
@@ -251,13 +228,13 @@ void loop() {
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap grid2">
-  <div class="card"><h3>Opsional, nanti aja</h3><ul>
-    <li><b>Relay</b> (IN1 ke <span class="pin">D4</span>, VCC ke 5V, GND ke GND): cuma kalau kita mau nyalain lampu atau sirene. Relay kit ini nyala kalau sinyalnya LOW, dan kadang nggak mau mati kalau dikasih 3,3V. Kalau ada jumper JD-VCC, lepas jumpernya, VCC ke 3V3, JD-VCC ke 5V. <b>Jangan pernah disambung ke listrik PLN.</b></li>
+  <div class="card"><h3>Yang sengaja nggak dipakai</h3><ul>
+    <li><b>PIR, LDR, DHT11, IR obstacle, relay, potensio</b>: simpan aja. IRIS itu gerbang APD berbasis kamera, dan satu-satunya sensornya ya kamera. Komponen yang nggak bantu jawab "APD-nya dipakai atau nggak?" nggak kita paksain masuk.</li>
+    <li><b>Cahaya ruangan</b> tetap kecatat, tapi diukur dari gambar kamera, bukan dari LDR.</li>
     <li><b>ESP32-CAM</b>: nggak dirakit di sini. Kamera utama tetep webcam ke laptop.</li>
-    <li><b>Potensiometer</b>: belum dipakai. Kalau nanti perlu, kaki tengah ke VN (GPIO 39), kaki pinggir ke 3V3 sama GND.</li>
   </ul></div>
   <div class="card"><h3>Buat Nopal & Delima (urusan kode)</h3><ul>
-    <li>Firmware udah disesuaikan sama rakitan ini (PR #4): buzzer aktif pakai <code>digitalWrite</code>, pin PIR 34, LDR 35, DHT11 13 udah di <code>config.h</code> (IR 36 sama relay 4 tinggal nyalain <code>USE_IR</code>/<code>USE_RELAY</code>).</li>
+    <li>Firmware udah disesuaikan sama rakitan ini: buzzer aktif pakai <code>digitalWrite</code>, pin sama persis kayak Stage 2. Kode sensor (PIR, LDR, DHT11, IR, relay) udah dicabut, dan firmware lulus compile.</li>
     <li>WiFi hotspot: salin <code>firmware/src/secrets.example.h</code> jadi <code>secrets.h</code>, isi SSID &amp; password. File itu di-gitignore, jadi aman nggak ke-commit. Upload pakai <code>pio run -e esp32dev -t upload</code>.</li>
     <li>Slide switch nggak ada di kit, jadi ROLE/SOURCE diganti kabel jumper ke GND. Logikanya tetep sama.</li>
   </ul></div>
@@ -314,8 +291,8 @@ bb.innerHTML=t;
 
 // ---------- peta pin ----------
 const C={v5:'var(--v5)',v33:'var(--v33)',g:'var(--gnd)',s:'var(--sig)',o:'var(--warn)',x:'var(--line)'};
-const L=[['EN','','x',''],['VP','36','o','IR obstacle OUT (opsional)'],['VN','39','x',''],['D34','34','s','PIR OUT'],['D35','35','s','LDR AO'],['D32','32','s','Kabel ROLE (ke GND = GATE)'],['D33','33','s','Kabel SOURCE (ke GND = LIVE)'],['D25','25','s','Tombol PERSON'],['D26','26','s','Tombol HELMET'],['D27','27','s','Tombol VEST'],['D14','14','s','Tombol RESET'],['D12','','x','jangan dipakai'],['D13','13','s','DHT11 OUT'],['GND','','g','Rail GND'],['VIN','','v5','Rail 5V (servo, PIR)']];
-const Rr=[['D23','23','s','Buzzer +'],['D22','22','s','OLED SDA'],['TX0','','x','kosongin (USB)'],['RX0','','x','kosongin (USB)'],['D21','21','s','OLED SCL'],['D19','19','s','Servo kabel oranye'],['D18','18','s','LED hijau (lewat resistor)'],['D5','','x','jangan dipakai'],['TX2','17','s','LED kuning (lewat resistor)'],['RX2','16','s','LED merah (lewat resistor)'],['D4','4','o','Relay IN1 (opsional)'],['D2','','x','jangan dipakai'],['D15','','x','jangan dipakai'],['GND','','g','Rail GND'],['3V3','','v33','Rail 3V3 (OLED, LDR, DHT11, IR)']];
+const L=[['EN','','x',''],['VP','36','x',''],['VN','39','x',''],['D34','34','x',''],['D35','35','x',''],['D32','32','s','Kabel ROLE (ke GND = GATE)'],['D33','33','s','Kabel SOURCE (ke GND = LIVE)'],['D25','25','s','Tombol PERSON'],['D26','26','s','Tombol HELMET'],['D27','27','s','Tombol VEST'],['D14','14','s','Tombol RESET'],['D12','','x','jangan dipakai'],['D13','13','x',''],['GND','','g','Rail GND'],['VIN','','v5','Rail 5V (servo)']];
+const Rr=[['D23','23','s','Buzzer +'],['D22','22','s','OLED SDA'],['TX0','','x','kosongin (USB)'],['RX0','','x','kosongin (USB)'],['D21','21','s','OLED SCL'],['D19','19','s','Servo kabel oranye'],['D18','18','s','LED hijau (lewat resistor)'],['D5','','x','jangan dipakai'],['TX2','17','s','LED kuning (lewat resistor)'],['RX2','16','s','LED merah (lewat resistor)'],['D4','4','x',''],['D2','','x','jangan dipakai'],['D15','','x','jangan dipakai'],['GND','','g','Rail GND'],['3V3','','v33','Rail 3V3 (OLED)']];
 const svg=document.getElementById('map');
 const y0=78,dy=36,bx=400,bw=200,top=36,bh=y0+dy*14+40-top;
 let s=`<rect x="${bx}" y="${top}" width="${bw}" height="${bh}" rx="10" fill="var(--board)"/>`;
@@ -350,30 +327,23 @@ const T=[
 ['Tombol RESET','2 kaki yang diagonal',`${P('D14')} / GND`,'Wajib ada. Nggak perlu resistor.'],
 ['Tombol PERSON, HELMET, VEST','2 kaki diagonal',`${P('D25')}, ${P('D26')}, ${P('D27')} / GND`,'Buat mode tes tanpa kamera. Kalau tombolnya kurang, RESET dulu aja.'],
 ['Kabel ROLE','1 kabel',`${P('D32')} ↔ GND`,'Dicolok ke GND = mode gerbang. Dilepas = mode zona.'],
-['Kabel SOURCE','1 kabel',`${P('D33')} ↔ GND`,'Dicolok ke GND = data dari kamera (MQTT). Dilepas = data dari tombol.'],
-['PIR HC-SR501','VCC / OUT / GND',`5V / ${P('D34')} / GND`,'Label kakinya ada di bawah kubah putih, buka pelan-pelan. Jumper kecilnya di posisi H.'],
-['LDR modul','VCC / GND / AO',`3V3 / GND / ${P('D35')}`,'Wajib 3V3. Kalau cuma ada DO (nggak ada AO), DO yang ke D35.'],
-['LDR telanjang (2 kaki, tanpa papan)','kaki 1 / kaki 2',`3V3 / ${P('D35')} + resistor 10 kΩ ke GND`,'Kakinya bolak-balik sama aja. Resistor 10 kΩ (gelang coklat-hitam-oranye) dari kaki yang ke D35 ke GND. Tanpa resistor ini angkanya nggak bakal berubah.'],
-['DHT11','+ / OUT / −',`3V3 / ${P('D13')} / GND`,'Yang modul 3 kaki udah aman. Kalau sensornya 4 kaki tanpa papan, tambah resistor 10 kΩ dari OUT ke 3V3.'],
-['IR obstacle <span class="tag">opsional</span>','VCC / GND / OUT',`3V3 / GND / ${P('VP')} (GPIO 36)`,'Wajib 3V3. Jarak deteksi diatur pakai potensio biru.'],
-['Relay <span class="tag">opsional</span>','VCC / GND / IN1',`5V / GND / ${P('D4')}`,'Baca kotak "Opsional" dulu sebelum pasang.']];
+['Kabel SOURCE','1 kabel',`${P('D33')} ↔ GND`,'Dicolok ke GND = data dari kamera (MQTT). Dilepas = data dari tombol.']];
 document.getElementById('tbl').innerHTML=T.map(r=>`<tr><td data-l="Komponen"><b>${r[0]}</b></td><td data-l="Kakinya">${r[1]}</td><td data-l="Colok ke" class="c">${r[2]}</td><td data-l="Catatan">${r[3]}</td></tr>`).join('');
 
 // ---------- langkah ----------
 const S=[
-['Siapin laptop dulu',['Install <b>Arduino IDE</b>. Di Boards Manager install <b>esp32 by Espressif</b> (versi 3.x).','Di Library Manager install: <b>ESP32Servo</b>, <b>Adafruit SSD1306</b>, <b>Adafruit GFX</b>, <b>DHT sensor library</b> (Adafruit). Kalau ditanya mau install yang lain juga, klik <i>Install All</i>.','Colok ESP32 <b>tanpa kabel apa-apa</b>. Pilih board <b>ESP32 Dev Module</b> dan port-nya, terus upload sketch tes (ada di bawah).'],'Buka Serial Monitor (115200). Kalau muncul <code>[TEST] IRIS hardware test mulai</code>, laptop dan ESP32 udah siap. OLED pasti masih "TIDAK TERDETEKSI", wajar karena belum dipasang.'],
+['Siapin laptop dulu',['Install <b>Arduino IDE</b>. Di Boards Manager install <b>esp32 by Espressif</b> (versi 3.x).','Di Library Manager install: <b>ESP32Servo</b>, <b>Adafruit SSD1306</b>, <b>Adafruit GFX</b>. Kalau ditanya mau install yang lain juga, klik <i>Install All</i>.','Colok ESP32 <b>tanpa kabel apa-apa</b>. Pilih board <b>ESP32 Dev Module</b> dan port-nya, terus upload sketch tes (ada di bawah).'],'Buka Serial Monitor (115200). Kalau muncul <code>[TEST] IRIS hardware test mulai</code>, laptop dan ESP32 udah siap. OLED pasti masih "TIDAK TERDETEKSI", wajar karena belum dipasang.'],
 ['Pasang jalur listrik',['Cabut USB. Taruh ESP32 di samping breadboard. Jangan ditancep, karena board 30 pin terlalu lebar dan lubang sisanya nggak cukup buat kabel.','Kabel M-F: pin <span class="pin">3V3</span> → rail + atas, pin <span class="pin">VIN</span> → rail + bawah, pin <span class="pin">GND</span> → rail − atas.','Kabel M-M pendek: rail − atas → rail − bawah (GND jadi nyambung).','Cek rail-nya: ada breadboard yang garis merah/birunya putus di tengah. Kalau gitu, sambung pakai kabel pendek.','Tempel selotip bertulisan "3V3" dan "5V" di ujung rail biar nggak ketuker.'],'Colok USB. Lampu merah di ESP32 nyala, laptop nggak bunyi "USB dicabut". Aman. Cabut lagi.'],
 ['3 LED',['Lihat gambar breadboard di atas. Contoh LED hijau: kabel dari <span class="pin">D18</span> ke <b>a27</b>, resistor dari <b>b27</b> ke <b>b30</b>, kaki panjang LED di <b>d30</b>, kaki pendek di <b>d31</b>, kabel dari <b>a31</b> ke GND atas.','LED kuning sama, geser 5 kolom (mulai kolom 32, kabel dari <span class="pin">D17</span>). LED merah mulai kolom 37, kabel dari <span class="pin">D16</span>.'],'Colok USB, tekan tombol EN di ESP32 (buat restart). LED hijau, kuning, merah nyala gantian.'],
 ['Tombol dan kabel mode',['Tombol 4 kaki ditancep <b>nyebrang celah tengah</b>, kakinya di e dan f. Pakai 2 kaki yang <b>diagonal</b>, itu pasti lewat tombol.','RESET di kolom 3: kabel <span class="pin">D14</span> ke <b>a3</b>, kabel dari <b>j5</b> ke GND bawah. PERSON di kolom 8 (<span class="pin">D25</span>), HELMET di 13 (<span class="pin">D26</span>), VEST di 18 (<span class="pin">D27</span>).','Kabel ROLE: satu kabel dari <span class="pin">D32</span>, ujung satunya bebas (colok ke GND atau dilepas). Kabel SOURCE sama, dari <span class="pin">D33</span>.'],'Tekan PERSON, LED hijau nyala. HELMET, kuning nyala. VEST, merah nyala. Di Serial <code>btn P1</code> dst. Colok kabel ROLE ke GND, Serial nulis <code>role=GATE</code>.'],
 ['OLED',['Tancep OLED di kolom 55–58, kakinya di baris c. Dari baris e di kolom yang sama: VCC ke 3V3 atas, GND ke GND, SCL ke <span class="pin">D21</span>, SDA ke <span class="pin">D22</span>. Ikutin tulisan di modulnya, bukan urutan di gambar.'],'Tekan EN. Serial nulis <code>OLED OK di alamat 0x3C</code>, layar nampilin "IRIS HW TEST".'],
 ['Buzzer',['<b>Cek dulu buzzernya aktif atau pasif</b>: colok kaki + ke rail 3V3 dan kaki − ke GND (USB nyala). Kalau bunyi "tiiit" terus, itu buzzer aktif, cocok. Kalau cuma "tek" sekali atau diem, itu pasif, kabarin Nopal/Delima biar kodenya pakai nada.','Kaki + di <b>f46</b>, kaki − di <b>f49</b>. Kabel <span class="pin">D23</span> ke <b>j46</b>, kabel dari <b>j49</b> ke GND bawah.'],'Waktu restart bunyi "bip" sekali. Tahan RESET, bunyi terus selama ditahan.'],
 ['Servo',['Merah ke rail 5V, coklat ke GND bawah (kabel M-M), oranye ke <span class="pin">D19</span> (kabel M-F).','Kalau punya elko: kaki panjang ke rail 5V, kaki yang ada strip putihnya ke GND, deket kabel servo.','Pasang lengan servo setelah tes, posisinya di 0° (palang tutup).'],'Tahan RESET, servo muter ke 90° (palang buka). Lepas, balik ke 0°. ESP32 nggak restart.'],
-['Sensor: PIR, LDR, DHT11 (IR kalau dipakai)',['Sensor nggak usah ditancep, pakai kabel aja. Listriknya pakai F-M ke rail, sinyalnya F-F ke ESP32.','PIR: VCC ke <b>5V</b>, OUT ke <span class="pin">D34</span>, GND ke GND. Potensio "Time" putar mentok kiri.','LDR modul: VCC ke <b>3V3</b>, AO ke <span class="pin">D35</span>, GND ke GND. Kalau LDR-nya yang telanjang (2 kaki): tancep di breadboard, satu kaki ke 3V3, kaki satunya ke <span class="pin">D35</span> <b>dan</b> resistor 10 kΩ ke GND.','DHT11: + ke <b>3V3</b>, OUT ke <span class="pin">D13</span>, − ke GND.','IR (opsional): VCC ke <b>3V3</b>, OUT ke <span class="pin">VP</span>, GND ke GND.'],'Di Serial: <code>pir=1</code> kalau ada gerakan (tunggu ±1 menit dulu), angka <code>ldr</code> berubah kalau sensornya ditutup tangan, <code>suhu=..C lembap=..%</code> muncul (bukan GAGAL), <code>ir=1</code> kalau ada tangan di depan IR.'],
 ['Rapiin, foto, coba firmware asli',['Rapikan kabel, ikat pakai selotip atau cable ties. Rangkaian rapi masuk penilaian.','Foto dari atas, cahayanya terang. Fotonya buat laporan.','Upload firmware IRIS yang asli. Lepas kabel SOURCE biar mode TEST.'],'Tombol bikin state berubah, OLED/LED/servo/buzzer ngikut, di Serial muncul log <code>[STATE]</code>. Kalau udah, rakitannya beres.']];
-let done={};try{done=JSON.parse(localStorage.getItem('iris-steps2')||'{}')}catch(e){}
+let done={};try{done=JSON.parse(localStorage.getItem('iris-steps3')||'{}')}catch(e){}
 const st=document.getElementById('steps');
 st.innerHTML=S.map((x,i)=>`<li class="step${done[i]?' done':''}"><input type="checkbox" id="st${i}" aria-label="Langkah ${i+1} beres"${done[i]?' checked':''}><div><h3>${i+1}. ${x[0]}</h3><ul>${x[1].map(l=>`<li>${l}</li>`).join('')}</ul><div class="test"><b>Cek:</b> ${x[2]}</div></div></li>`).join('');
-st.addEventListener('change',e=>{const i=+e.target.id.slice(2);done[i]=e.target.checked;e.target.closest('.step').classList.toggle('done',e.target.checked);try{localStorage.setItem('iris-steps2',JSON.stringify(done))}catch(err){}});
+st.addEventListener('change',e=>{const i=+e.target.id.slice(2);done[i]=e.target.checked;e.target.closest('.step').classList.toggle('done',e.target.checked);try{localStorage.setItem('iris-steps3',JSON.stringify(done))}catch(err){}});
 document.getElementById('copy').addEventListener('click',async()=>{const m=document.getElementById('copied');try{await navigator.clipboard.writeText(document.getElementById('code').textContent)}catch(e){m.textContent='Gagal nyalin, blok aja kodenya manual.'}m.hidden=false});
 }
 </script>

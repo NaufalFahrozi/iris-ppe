@@ -27,8 +27,7 @@ def main() -> None:
     ini = (FW / "platformio.ini").read_text(encoding="utf-8")
     names = {"ESP32Servo": "ESP32Servo", "Adafruit SSD1306": "Adafruit SSD1306",
              "Adafruit GFX Library": "Adafruit GFX Library", "PubSubClient": "PubSubClient",
-             "ArduinoJson": "ArduinoJson", "DHT sensor library": "DHT sensor library",
-             "Adafruit Unified Sensor": "Adafruit Unified Sensor"}
+             "ArduinoJson": "ArduinoJson"}
     libs = [lib for key, lib in names.items() if re.search(rf"/{re.escape(key)}@", ini)]
     (OUT / "libraries.txt").write_text("# Wokwi Library List\n" + "\n".join(libs) + "\n", encoding="utf-8")
     print(f"siap di {OUT}: " + ", ".join(sorted(p.name for p in OUT.iterdir())))

@@ -94,6 +94,17 @@ def _brightness(gray, p: Box) -> float:
     return round(float(gray[y1:y2, x1:x2].mean()) / 255.0, 4)
 
 
+def frame_brightness(gray) -> float | None:
+    """Rata-rata kecerahan SELURUH frame kamera (0..1), pengganti sensor cahaya.
+
+    Bukan fitur model (tidak masuk FEATURES). Dicatat di setiap baris dataset dan dikirim di payload detection,
+    supaya akurasi bisa dianalisis per kondisi cahaya dan dashboard bisa menampilkan trennya.
+    """
+    if gray is None or gray.size == 0:
+        return None
+    return round(float(gray.mean()) / 255.0, 4)
+
+
 def person_features(persons: list[Box], helmets: list[Box], vests: list[Box], heads: list[Box],
                     frame_w: int, frame_h: int, gray=None) -> list[dict]:
     """Satu dict fitur (kunci = FEATURES) per orang, urutan sama dengan `persons`."""

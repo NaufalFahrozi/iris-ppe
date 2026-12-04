@@ -8,6 +8,8 @@ Contoh (dari root repo):
 
 Stage 3: keputusan patuh/tidak per orang dibuat classifier scikit-learn (models/ppe-clf.joblib) dari fitur deteksi YOLO.
 Jika file model belum ada, otomatis memakai aturan geometri compliance.py (model = "rule").
+Kecerahan frame kamera (frame_brightness, 0..1) ikut dikirim dan direkam sebagai data kondisi cahaya; IRIS tidak
+memakai sensor cahaya terpisah.
     # rekam dataset berlabel (lihat docs/panduan-rekam-dataset.md); tombol 1-4 ganti label, 0 jeda
     .venv\\Scripts\\python vision/run_vision.py --source 0 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
 
@@ -25,8 +27,8 @@ from ultralytics import YOLO
 
 import iris_mqtt
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
-from features import CLASSES, cls_from_ppe, person_features, ppe_from_cls
-from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, SensorCache, node_prediction
+from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
+from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 
@@ -40,7 +42,7 @@ def parse_roi(text: str | None):
 LABEL_KEYS = {ord(str(i + 1)): c for i, c in enumerate(CLASSES)}  # tombol 1-4 -> label, 0 -> jeda
 
 
-def draw(frame, persons, states, inside, roi, fps, rec=None):
+def draw(frame, persons, states, inside, roi, fps, rec=None, light=None):
     h, w = frame.shape[:2]
     if roi:
         pts = [(int(x * w), int(y * h)) for x, y in roi]
@@ -55,7 +57,8 @@ def draw(frame, persons, states, inside, roi, fps, rec=None):
         if st["violation_s"]:
             label += f" {st['violation_s']:.0f}s"
         cv2.putText(frame, label, (int(box.x1), int(box.y1) - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
-    cv2.putText(frame, f"IRIS {fps:.1f} FPS", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    head = f"IRIS {fps:.1f} FPS" + (f" | cahaya {light * 100:.0f}%" if light is not None else "")
+    cv2.putText(frame, head, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
     if rec is not None:
         text = f"REC {rec.label} seg {rec.segment} | {rec.rows} baris" if rec.label else f"JEDA | {rec.rows} baris"
         cv2.putText(frame, text + "  [1-4 label, 0 jeda]", (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
@@ -100,13 +103,11 @@ def main() -> None:
         clf = PpeClassifier(args.classifier)
     model_name = clf.name if clf else "rule"
     smoother = ProbSmoother()
-    sensors = SensorCache()
     logger = None
     if args.log_csv:
         session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
         logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
-    client = None if args.no_mqtt else iris_mqtt.connect(
-        f"vision-{args.node}", {iris_mqtt.topic(args.node, "sensors"): sensors.on_payload})
+    client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
@@ -146,8 +147,9 @@ def main() -> None:
 
         boxes_p = [p for _, p in persons]
         rule = assign_ppe(boxes_p, helmets, vests)  # aturan geometri: fallback + pembanding di dataset
-        feats = person_features(boxes_p, helmets, vests, heads, w, h,
-                                gray=cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY))
+        gray = cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY)
+        light = frame_brightness(gray)  # kondisi cahaya dari kamera itu sendiri
+        feats = person_features(boxes_p, helmets, vests, heads, w, h, gray=gray)
         inside = [in_roi(p, roi, w, h) for p in boxes_p]
         if clf:  # keputusan dari classifier: probabilitas dihaluskan per track, lalu kelas -> helm/rompi
             smoothed = [smoother.update(tid, pr, now) for (tid, _), pr in zip(persons, clf.predict_proba(feats))]
@@ -173,10 +175,10 @@ def main() -> None:
             p.pop("probs")  # probabilitas lengkap hanya dikirim di level node agar payload tetap kecil
         payload = iris_mqtt.detection_payload(people)
         payload["prediction"] = prediction
+        payload["frame_brightness"] = light
         if logger:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])
-                             for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok],
-                       sensors.latest())
+                             for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok], light)
 
         if client and now - last_pub >= 1 / args.rate:
             iris_mqtt.publish_json(client, det_topic, payload)
@@ -187,14 +189,14 @@ def main() -> None:
         if now - last_log >= 2:
             pred = payload["prediction"]
             print(f"[VISION] fps={fps:.1f} persons_roi={payload['person_count']} violators={payload['violators']} "
-                  f"pred={pred['cls']} conf={pred['conf']:.2f} ({model_name})", flush=True)
+                  f"pred={pred['cls']} conf={pred['conf']:.2f} ({model_name}) cahaya={light:.2f}", flush=True)
             last_log = now
 
         for (tid, _), st, ok in zip(persons, states, inside):
             if ok and tid >= 0:
                 summary[tid] = st
         if args.show or (args.debug_dir and frames % args.debug_every == 0):
-            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger)
+            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light)
             if args.debug_dir:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)
