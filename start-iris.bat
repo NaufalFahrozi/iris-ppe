@@ -32,11 +32,9 @@ echo ==============================================
 echo.
 echo   1. Gerbang  (helm + rompi)
 echo   2. Zona     (helm + rompi)
-echo   3. Gerbang  - latihan tanpa rompi
-echo   4. Zona     - latihan tanpa rompi
-echo   5. Simulator tanpa kamera (data contoh)
-echo   6. Dashboard saja
-echo   7. Dashboard simulasi (tanpa internet/ESP32/kamera)
+echo   3. Simulator tanpa kamera (data contoh)
+echo   4. Dashboard saja
+echo   5. Dashboard simulasi (tanpa internet/ESP32/kamera)
 echo   0. Keluar
 echo.
 set "CHOICE="
@@ -44,14 +42,11 @@ set /p "CHOICE=Pilih nomor: "
 
 set "NODE=gate1"
 set "ROLE=GATE (kiri)"
-set "EXTRA="
 if "%CHOICE%"=="1" goto :vision
 if "%CHOICE%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & goto :vision)
-if "%CHOICE%"=="3" (set "EXTRA=--ignore-vest" & goto :vision)
-if "%CHOICE%"=="4" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "EXTRA=--ignore-vest" & goto :vision)
-if "%CHOICE%"=="5" goto :simulator
-if "%CHOICE%"=="6" (call :dashboard & goto :end)
-if "%CHOICE%"=="7" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
+if "%CHOICE%"=="3" goto :simulator
+if "%CHOICE%"=="4" (call :dashboard & goto :end)
+if "%CHOICE%"=="5" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
 if "%CHOICE%"=="0" goto :end
 goto :menu
 
@@ -62,9 +57,9 @@ call :checkgpu
 call :dashboard
 call :wokwi
 echo.
-echo Menjalankan vision: kamera %CAM%, node %NODE% %EXTRA%
+echo Menjalankan vision: kamera %CAM%, node %NODE%
 echo Tutup dengan menekan q di jendela "IRIS vision".
-start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source %CAM% --node %NODE% --show %EXTRA%"
+start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source %CAM% --node %NODE% --show"
 goto :end
 
 :simulator
