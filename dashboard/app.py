@@ -6,8 +6,6 @@ Jalankan dari root repo:
 lalu buka http://localhost:8501. Sumber data juga bisa diganti dari sidebar.
 
 Isi data: store.py (penampung + MQTT), sim.py (data contoh), charts.py (grafik Plotly).
-Panel asisten LLM (opsional) nanti cukup memakai build_context() di bawah sebagai konteks, supaya jawabannya
-hanya berdasar angka asli; API key disimpan di .env.
 """
 
 import argparse
@@ -155,22 +153,6 @@ def details_html(s, age, light_now):
             ("Update terakhir", f"{age:.0f} s lalu" if age < 3600 else "data lama (retained)")]
     return '<table class="kv">' + "".join(f'<tr><td class="k">{escape(k)}</td><td>{escape(v)}</td></tr>'
                                           for k, v in rows) + "</table>"
-
-
-def build_context(snap, now):
-    """Ringkasan data asli untuk panel asisten LLM nanti (LLM tidak boleh mengarang angka di luar ini)."""
-    lines = []
-    for node in NODES:
-        s = snap["nodes"].get(node, {})
-        p = snap["latest_prediction"].get(node, {})
-        light = snap["latest_brightness"].get(node)
-        lines.append(f"{node}: state={s.get('state', 'OFFLINE')} missing={s.get('missing', [])} "
-                     f"orang={s.get('person_count', 0)} prediksi={p.get('cls')} conf={p.get('conf')} "
-                     f"cahaya_kamera={round(light[1], 2) if light else None}")
-    events = snap["events"][-10:]
-    lines += [f"event {datetime.fromtimestamp(e['_rx']):%H:%M:%S} {e['node']} {e.get('type')} {e.get('missing', [])}"
-              for e in events]
-    return "\n".join(lines)
 
 
 # ---------- Sidebar ----------
