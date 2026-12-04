@@ -16,7 +16,7 @@ Kalau ada yang tidak sesuai "Yang harus terlihat", lihat bagian **Kalau ada masa
 
 ## Cara cepat: `start-iris.bat`
 
-Double-click `start-iris.bat`, pilih mode (1 gerbang, 2 zona, 3/4 latihan tanpa rompi, 5 simulator, 6 dashboard),
+Double-click `start-iris.bat`, pilih mode (1 gerbang, 2 zona, 3 simulator, 4 dashboard, 5 dashboard simulasi),
 tekan Enter untuk kamera USB (indeks 1). Launcher menjalankan langkah 2 dan 3 di bawah secara otomatis; langkah 1
 (wokwi.com) tetap manual sesuai petunjuk di layar. Langkah manual di bawah dipakai jika launcher bermasalah.
 
@@ -63,8 +63,6 @@ Mode **zona** (monitoring ala CCTV):
 ```
 
 Untuk kamera CCTV yang jauh (orang kecil di frame) tambahkan `--imgsz 1280`.
-
-Latihan tanpa rompi: tambahkan `--ignore-vest` (rompi dianggap selalu dipakai). **Jangan dipakai saat rekam demo.**
 
 Jendela "IRIS vision" muncul. Kotak **hijau** = patuh, **merah** = melanggar, abu-abu = di luar ROI.
 Label `H:Y V:N` artinya helm terdeteksi, rompi tidak. Tekan `q` di jendela itu untuk berhenti.

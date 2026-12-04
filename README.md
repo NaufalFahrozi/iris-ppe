@@ -319,10 +319,9 @@ Klik dua kali **`start-iris.bat`**, lalu pilih nomornya:
 | No | Mode |
 |---|---|
 | 1 / 2 | Gerbang / zona dengan webcam (helm + rompi) |
-| 3 / 4 | Gerbang / zona untuk latihan tanpa rompi (jangan dipakai untuk demo) |
-| 5 | Simulator tanpa kamera (data contoh) |
-| 6 | Dashboard saja (data live dari MQTT) |
-| 7 | Dashboard mode simulasi (tanpa internet, ESP32, maupun kamera) |
+| 3 | Simulator tanpa kamera (data contoh) |
+| 4 | Dashboard saja (data live dari MQTT) |
+| 5 | Dashboard mode simulasi (tanpa internet, ESP32, maupun kamera) |
 
 Launcher akan mengecek venv, model, dan GPU, menyalakan dashboard, membuka dashboard dan proyek Wokwi di browser, lalu
 menjalankan vision di jendela terpisah. Di Wokwi, kamu tetap perlu menekan ▶ dan menggeser switch sesuai petunjuk di
