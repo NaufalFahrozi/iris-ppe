@@ -5,18 +5,12 @@ Bundel model (`models/ppe-clf.joblib`) dibuat oleh training/train_classifier.py:
 """
 
 import csv
-import time
 from collections import deque
 from pathlib import Path
 
 from features import CLASSES, FEATURES, SEVERITY, cls_from_ppe
 
 DEFAULT_MODEL = Path(__file__).resolve().parents[1] / "models" / "ppe-clf.joblib"
-SENSOR_FIELDS = ["light_pct", "light_raw", "motion", "obstacle", "temp_c", "hum"]
-# Nama field sensor dari firmware boleh salah satu alias ini
-_SENSOR_ALIASES = {"light_raw": ("ldr", "light_raw"), "motion": ("pir", "motion"),
-                   "obstacle": ("ir", "obstacle"), "hum": ("hum", "humidity"),
-                   "light_pct": ("light_pct",), "temp_c": ("temp_c",)}
 
 
 class PpeClassifier:
@@ -68,28 +62,18 @@ def node_prediction(people: list[dict], model_name: str) -> dict:
     return out
 
 
-def normalize_sensors(payload: dict) -> dict:
-    """Payload sensor ESP32 -> field standar (SENSOR_FIELDS); boolean jadi 0/1."""
-    out = {}
-    for field, aliases in _SENSOR_ALIASES.items():
-        for a in aliases:
-            if payload.get(a) is not None:
-                v = payload[a]
-                out[field] = int(v) if isinstance(v, bool) else v
-                break
-    return out
-
-
 class DatasetLogger:
     """Menulis satu baris CSV per orang per sampel (dibatasi `rate_hz`) selama label aktif.
 
     Label diset dari argumen --label atau tombol keyboard (1-4); label None = jeda (tidak merekam).
     Setiap kali label berganti, nomor segmen naik. Split train/test nanti dilakukan per segmen agar frame yang
     hampir identik dari klip yang sama tidak bocor ke data uji.
+    Kolom frame_brightness (kecerahan seluruh frame kamera, 0..1) bukan fitur model; gunanya untuk analisis
+    akurasi per kondisi cahaya di training/train_classifier.py.
     """
 
     COLUMNS = ["ts", "session", "segment", "node", "track_id", "label", "rule_cls", "person_count"] + FEATURES \
-        + SENSOR_FIELDS
+        + ["frame_brightness"]
 
     def __init__(self, path: Path, session: str, node: str, label: str | None, rate_hz: float = 4.0,
                  single_person_only: bool = True):
@@ -114,7 +98,7 @@ class DatasetLogger:
                 self.segment += 1
             print(f"[DATA] label = {label or 'JEDA (tidak merekam)'} segmen {self.segment}", flush=True)
 
-    def log(self, now: float, people: list[tuple[int, dict, bool, bool]], sensors: dict) -> int:
+    def log(self, now: float, people: list[tuple[int, dict, bool, bool]], frame_brightness: float | None = None) -> int:
         """people = [(track_id, fitur, helm_rule, rompi_rule), ...] untuk orang di ROI. Return jumlah baris ditulis."""
         if self.label is None or not people or now - self.last_write < 1 / self.rate_hz:
             return 0
@@ -125,7 +109,7 @@ class DatasetLogger:
             self.w.writerow({"ts": round(now, 3), "session": self.session,
                              "segment": f"{self.session}-{self.segment:02d}", "node": self.node, "track_id": tid,
                              "label": self.label, "rule_cls": cls_from_ppe(h_rule, v_rule),
-                             "person_count": len(people), **feats, **sensors})
+                             "person_count": len(people), **feats, "frame_brightness": frame_brightness})
         self.f.flush()
         self.rows += len(people)
         return len(people)
@@ -133,20 +117,3 @@ class DatasetLogger:
     def close(self) -> None:
         self.f.close()
         print(f"[DATA] {self.rows} baris ditulis ke {self.path}", flush=True)
-
-
-class SensorCache:
-    """Nilai sensor ESP32 terakhir dari MQTT (dipakai hanya jika umurnya <= max_age_s)."""
-
-    def __init__(self, max_age_s: float = 10.0):
-        self.values: dict = {}
-        self.t = 0.0
-        self.max_age_s = max_age_s
-
-    def on_payload(self, payload) -> None:
-        if not isinstance(payload, dict):
-            return
-        self.values, self.t = normalize_sensors(payload), time.time()
-
-    def latest(self) -> dict:
-        return self.values if time.time() - self.t <= self.max_age_s else {}

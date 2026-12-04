@@ -7,7 +7,6 @@ ditemani label teks; seri grafik biasa memakai warna kategorikal.
 from datetime import datetime
 
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
 STATUS = {"good": "#0ca30c", "warning": "#fab219", "serious": "#ec835a", "critical": "#d03b3b", "neutral": "#898781"}
 SERIES = {"compliance": "#2a78d6", "helmet": "#2a78d6", "vest": "#eb6834"}
@@ -16,7 +15,7 @@ INK, MUTED, GRID, AXIS, SURFACE = "#0b0b0b", "#898781", "#e1e0d9", "#c3c2b7", "#
 
 ITEM_LABEL = {"helmet": "Helm", "vest": "Rompi"}
 
-# Kelas classifier -> (label tampilan, kategori status). Alias KURANG_* / BAHAYA ikut dikenali.
+# Kelas classifier -> (label tampilan, kategori status). Alias KURANG_* ikut dikenali.
 CLASS_VIEW = {
     "PATUH": ("Patuh", "good"),
     "TANPA_HELM": ("Tanpa Helm", "serious"),
@@ -25,20 +24,9 @@ CLASS_VIEW = {
     "KOSONG": ("Kosong", "neutral"),
     "KURANG_HELM": ("Tanpa Helm", "serious"),
     "KURANG_ROMPI": ("Tanpa Rompi", "warning"),
-    "BAHAYA": ("Bahaya", "critical"),
 }
 CLASS_ORDER = ["PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD", "KOSONG"]
 
-# Sensor fisik ESP32: nama field -> (label, satuan)
-SENSOR_VIEW = {
-    "temp_c": ("Suhu", "°C"),
-    "hum": ("Kelembapan", "%"),
-    "light_pct": ("Cahaya", "%"),
-    "ldr": ("LDR mentah", ""),
-    "pir": ("Gerak (PIR)", ""),
-    "ir": ("Halangan (IR)", ""),
-}
-TREND_SENSORS = ["temp_c", "hum", "light_pct"]  # yang digambar sebagai garis tren
 
 
 def class_view(cls):
@@ -118,29 +106,19 @@ def violations_figure(events, now, window_s, bin_s):
     return fig if total else empty_note(fig, "Belum ada pelanggaran (event ditolak/alarm)")
 
 
-def sensors_figure(sensors, now, window_s, nodes):
-    """Tren sensor fisik: satu panel per besaran (suhu, kelembapan, cahaya), satu garis per node."""
-    keys = [k for k in TREND_SENSORS if any(k in v for _t, _n, v in sensors)] or TREND_SENSORS
-    fig = make_subplots(rows=len(keys), cols=1, shared_xaxes=True, vertical_spacing=0.08,
-                        subplot_titles=[f"{SENSOR_VIEW[k][0]} ({SENSOR_VIEW[k][1]})" for k in keys])
-    seen = set()
+def brightness_figure(brightness, now, window_s, nodes):
+    """Tren kecerahan frame kamera per node (0-100%). Cahaya diukur dari gambar kamera, bukan sensor terpisah."""
+    fig = go.Figure()
     for node in nodes:
-        rows = [(t, v) for t, n, v in sensors if n == node and t >= now - window_s]
-        for i, key in enumerate(keys, start=1):
-            pts = [(_ts(t), v[key]) for t, v in rows if key in v]
-            if not pts:
-                continue
-            label, unit = SENSOR_VIEW[key]
+        pts = [(_ts(t), v * 100) for t, n, v in brightness if n == node and t >= now - window_s]
+        if pts:
             fig.add_trace(go.Scatter(x=[p[0] for p in pts], y=[p[1] for p in pts], mode="lines", name=node,
-                                     legendgroup=node, showlegend=node not in seen,
                                      line=dict(color=NODE_COLOR.get(node, MUTED), width=2),
-                                     hovertemplate=f"%{{x|%H:%M:%S}}<br>{node} · {label} %{{y:.1f}}{unit}"
-                                                   "<extra></extra>"), row=i, col=1)
-            seen.add(node)
-    base_layout(fig, "", now, window_s, height=150 * len(keys) + 60)
-    fig.update_annotations(font=dict(color=MUTED, size=12), x=0, xanchor="left")
-    fig.update_layout(margin=dict(t=64), legend=dict(y=1.0, yanchor="bottom", x=1, xanchor="right"))
-    return fig if seen else empty_note(fig, "Menunggu data sensor dari ESP32 (topic …/sensors)…")
+                                     hovertemplate=f"%{{x|%H:%M:%S}}<br>{node} · cahaya %{{y:.0f}}%<extra></extra>"))
+    base_layout(fig, "% kecerahan frame", now, window_s)
+    fig.update_yaxes(range=[0, 100])
+    fig.update_layout(hovermode="x")
+    return fig if fig.data else empty_note(fig, "Menunggu data dari server vision (detection.frame_brightness)…")
 
 
 def prediction_figure(predictions, now, window_s, nodes):

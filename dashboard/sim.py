@@ -3,7 +3,8 @@
 Isinya meniru payload asli (docs/design.md bagian 5) untuk dua node:
   gate1 : orang datang ke gerbang -> GRANTED / DENIED / IDLE
   zoneA : pekerja di zona -> NORMAL -> WARNING (3 s) -> ALARM (8 s) -> cleared
-Ditambah heartbeat server, sensor fisik (suhu, kelembapan, cahaya, gerak, halangan), dan prediksi classifier\n(detection.prediction).
+Ditambah heartbeat server, prediksi classifier (detection.prediction), dan kecerahan frame kamera
+(detection.frame_brightness).
 Label & ambang sama dengan firmware/src/config.h supaya tampilan simulasi = tampilan asli.
 """
 
@@ -79,16 +80,16 @@ class Simulator:
         last_slow = 0.0
         while not self._stop.is_set():
             now = time.time()
-            slow = now - last_slow >= 1.0  # heartbeat + sensor 1 Hz
+            slow = now - last_slow >= 1.0  # heartbeat 1 Hz
             if slow:
                 self.store.ingest("server", "heartbeat", {"ts": now, "fps": round(random.uniform(26, 31), 1),
                                                           "source": "sim"})
                 last_slow = now
             for node in SCRIPT:
-                self._step(node, now, slow)
+                self._step(node, now)
             self._stop.wait(1 / self.rate)
 
-    def _step(self, node, now, slow):
+    def _step(self, node, now):
         people = self.people_at(node, now)
         miss = missing_of(people)
         if miss:
@@ -106,9 +107,8 @@ class Simulator:
             "ts": now, "person_count": len(persons), "persons": persons,
             "violators": [p["id"] for p in persons if not (p["helmet"] and p["vest"])],
             "prediction": {"cls": label, "conf": probs[label], "model": "sim", "violation_s": violation_s,
-                           "probs": probs}})
-        if slow:
-            self.store.ingest(node, "sensors", self._sensors(node, now, people))
+                           "probs": probs},
+            "frame_brightness": self._brightness(node, now)})
 
         # state machine sederhana (versi Python dari firmware) -> status + event
         if node.startswith("gate"):
@@ -144,16 +144,10 @@ class Simulator:
         return probs
 
     @staticmethod
-    def _sensors(node, now, people):
-        off = 0.0 if node.startswith("gate") else 1.0  # node zona sedikit lebih panas & redup
-        drift = math.sin(now / 60)
-        light = round(max(0, min(100, 62 - 18 * off + 15 * math.sin(now / 45) + random.uniform(-0.6, 0.6))), 1)
-        return {"ts": now, "node": node,
-                "temp_c": round(30.5 + off + 1.5 * drift + random.uniform(-0.05, 0.05), 1),
-                "hum": round(68 + 3 * off - 4 * drift + random.uniform(-0.15, 0.15), 1),
-                "light_pct": light, "ldr": int(light / 100 * 4095),
-                "pir": 1 if people else 0,
-                "ir": 1 if people and node.startswith("gate") else 0}
+    def _brightness(node, now):
+        """Kecerahan frame kamera contoh (0..1): zona sedikit lebih redup, naik-turun pelan seperti awan/lampu."""
+        base = 0.55 if node.startswith("gate") else 0.40
+        return round(max(0.0, min(1.0, base + 0.12 * math.sin(now / 45) + random.uniform(-0.01, 0.01))), 3)
 
     def send_reset(self, node):
         self.violation_since[node] = None

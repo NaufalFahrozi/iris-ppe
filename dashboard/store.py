@@ -8,8 +8,7 @@ Topic (docs/design.md bagian 5), semua di bawah <prefix>/<node>/...:
   status, event, detection   -> dari stage 2 (ESP32 + server vision)
   detection.prediction       -> stage 3: hasil classifier sklearn {"cls","conf","model","violation_s"(,"probs")}
                                 cls: PATUH | TANPA_HELM | TANPA_ROMPI | TANPA_APD | KOSONG
-  sensors                    -> stage 3: sensor fisik ESP32 tiap 2 s {"ldr","light_pct","pir","ir","temp_c","hum"}
-                                (field boleh tidak ada; ts ESP32 bisa 0 sebelum NTP, jadi dipakai waktu terima)
+  detection.frame_brightness -> stage 3: kecerahan frame kamera 0..1 (kondisi cahaya dari kamera itu sendiri)
   <prefix>/server/heartbeat  -> server vision hidup
 """
 
@@ -32,9 +31,7 @@ import iris_mqtt  # noqa: E402  (konfigurasi broker & prefix dari .env)
 DATA_DIR = Path(__file__).resolve().parent / "data"
 EVENT_CSV = DATA_DIR / "events.csv"
 HISTORY_S = 30 * 60  # data yang disimpan di memori
-LEAVES = ("status", "event", "detection", "sensors", "prediction")  # "prediction": cadangan bila hasil ML dipisah
-# nama field alternatif -> nama baku (jaga-jaga kalau firmware/classifier memakai ejaan lain)
-SENSOR_ALIAS = {"humidity": "hum", "light_raw": "ldr", "motion": "pir", "obstacle": "ir"}
+LEAVES = ("status", "event", "detection", "prediction")  # "prediction": cadangan bila hasil ML dipisah
 
 
 def normalize_prediction(p: dict) -> dict | None:
@@ -55,10 +52,10 @@ class Store:
         self.heartbeat: dict | None = None       # heartbeat server terakhir (+ "_rx")
         self.detections: deque = deque()         # (t, node, person_count, compliant_count)
         self.events: deque = deque()             # event dict (+ "_rx", "node")
-        self.sensors: deque = deque()            # (t, node, {nama: nilai})
+        self.brightness: deque = deque()         # (t, node, kecerahan frame kamera 0..1)
         self.predictions: deque = deque()        # (t, node, {"cls","conf","model",...})
-        self.latest_sensors: dict[str, dict] = {}     # node -> sensor terakhir (+ "_rx")
-        self.latest_prediction: dict[str, dict] = {}  # node -> prediksi terakhir (+ "_rx")
+        self.latest_brightness: dict[str, tuple] = {}  # node -> (waktu terima, kecerahan)
+        self.latest_prediction: dict[str, dict] = {}   # node -> prediksi terakhir (+ "_rx")
 
     # ---- Masukan data (dipanggil MQTT atau simulator) ----
     def ingest(self, node: str, leaf: str, data: dict, retained: bool = False, now: float | None = None):
@@ -75,6 +72,10 @@ class Store:
                 self.detections.append((now, node, len(persons), compliant))
                 if isinstance(data.get("prediction"), dict):
                     self._add_prediction(node, data["prediction"], now)
+                light = data.get("frame_brightness")
+                if isinstance(light, (int, float)) and not isinstance(light, bool):
+                    self.brightness.append((now, node, float(light)))
+                    self.latest_brightness[node] = (now, float(light))
             elif leaf == "prediction" and not retained:
                 self._add_prediction(node, data, now)
             elif leaf == "event" and not retained:
@@ -82,11 +83,6 @@ class Store:
                 self.events.append(event)
                 if self.log_csv:
                     self._log_event(event)
-            elif leaf == "sensors" and not retained:
-                values = {SENSOR_ALIAS.get(k, k): float(v) for k, v in data.items()
-                          if k not in ("ts", "node") and isinstance(v, (int, float))}  # bool ikut jadi 0/1
-                self.sensors.append((now, node, values))
-                self.latest_sensors[node] = {**values, "_rx": now}
             self._trim(now)
 
     def _add_prediction(self, node, raw, now):
@@ -97,7 +93,7 @@ class Store:
             self.latest_prediction[node] = pred
 
     def _trim(self, now):
-        for q, t_of in ((self.detections, lambda x: x[0]), (self.sensors, lambda x: x[0]),
+        for q, t_of in ((self.detections, lambda x: x[0]), (self.brightness, lambda x: x[0]),
                         (self.predictions, lambda x: x[0]), (self.events, lambda x: x["_rx"])):
             while q and now - t_of(q[0]) > HISTORY_S:
                 q.popleft()
@@ -120,9 +116,9 @@ class Store:
                 "heartbeat": dict(self.heartbeat) if self.heartbeat else None,
                 "detections": list(self.detections),
                 "events": list(self.events),
-                "sensors": list(self.sensors),
+                "brightness": list(self.brightness),
                 "predictions": list(self.predictions),
-                "latest_sensors": {k: dict(v) for k, v in self.latest_sensors.items()},
+                "latest_brightness": dict(self.latest_brightness),
                 "latest_prediction": {k: dict(v) for k, v in self.latest_prediction.items()},
                 "started": self.started,
             }

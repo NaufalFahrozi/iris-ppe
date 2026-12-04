@@ -1,4 +1,4 @@
-"""Dashboard IRIS (Streamlit): status node, hasil classifier, sensor fisik, grafik riwayat, dan event.
+"""Dashboard IRIS (Streamlit): status node, hasil classifier, cahaya kamera, grafik riwayat, dan event.
 
 Jalankan dari root repo:
     .venv\\Scripts\\streamlit run dashboard/app.py               # data asli dari MQTT (HiveMQ)
@@ -31,8 +31,7 @@ CLASSIFIER_DIR = ROOT / "docs" / "assets" / "classifier"  # keluaran training cl
 NODES = ["gate1", "zoneA"]  # sama dengan firmware/src/config.h
 NODE_TITLE = {"gate1": "Gerbang masuk", "zoneA": "Zona kerja A"}
 BIN_S = 30           # lebar bin grafik (detik)
-STALE_S = 15         # status node lebih tua dari ini dianggap offline
-SENSOR_STALE_S = 10
+STALE_S = 15         # status node / data kamera lebih tua dari ini dianggap offline
 HEARTBEAT_STALE_S = 5
 MODES = {"live": "Live · MQTT", "sim": "Simulasi"}
 
@@ -103,10 +102,6 @@ html, body, [class*="css"] { font-family: "Inter", system-ui, -apple-system, "Se
 .pred .bar { flex:1; height:8px; background:#e9e8e3; border-radius:99px; overflow:hidden; min-width:60px; }
 .pred .bar > div { height:100%; border-radius:99px; }
 .pred .pct { font-variant-numeric: tabular-nums; color:var(--ink2); font-size:14px; min-width:44px; text-align:right; }
-.sensors { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:10px; }
-.sensor { border:1px solid var(--border); border-radius:10px; padding:8px 10px; background:var(--surface); }
-.sensor .k { font-size:12px; color:var(--muted); } .sensor .v { font-size:19px; font-weight:600; font-variant-numeric: tabular-nums; }
-.sensor .v small { font-size:12px; color:var(--muted); font-weight:500; }
 .kv { width:100%; border-collapse:collapse; font-size:14px; } .kv td { padding:3px 0; border:none; } .kv td.k { color:var(--muted); width:46%; }
 .caption { color:var(--muted); font-size:13px; margin:-4px 0 4px; }
 div[data-testid="stMetric"] { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px; }
@@ -141,25 +136,14 @@ def prediction_html(pred, now):
             f'<div class="cls">{escape(label)}</div></div>{bar}</div>')
 
 
-def sensors_html(values, now):
-    if not values or now - values["_rx"] > SENSOR_STALE_S:
-        return '<p class="caption">Sensor fisik belum mengirim data.</p>'
-    cells = []
-    for key, (label, unit) in charts.SENSOR_VIEW.items():
-        if key not in values:
-            continue
-        v = values[key]
-        if key in ("pir", "ir"):
-            text = "ada" if v else "tidak"
-        elif key == "ldr":
-            text = f"{v:.0f}"
-        else:
-            text = f"{v:.1f}<small> {unit}</small>"
-        cells.append(f'<div class="sensor"><div class="k">{escape(label)}</div><div class="v">{text}</div></div>')
-    return f'<div class="sensors">{"".join(cells)}</div>'
+def light_text(light, now):
+    """Kecerahan frame kamera terakhir (dari server vision), mis. "42%"."""
+    if not light or now - light[0] > STALE_S:
+        return "–"
+    return f"{light[1] * 100:.0f}%"
 
 
-def details_html(s, age):
+def details_html(s, age, light_now):
     missing = ", ".join(charts.ITEM_LABEL.get(m, m) for m in s.get("missing", [])) or "–"
     rows = [("Mode", f"{s.get('mode', '-')} · sumber {s.get('source', '-')}"
                      + (f" · kendali {s['driver']}" if s.get("driver") else "")),
@@ -167,6 +151,7 @@ def details_html(s, age):
             ("Durasi pelanggaran", f"{s.get('violation_s', 0)} s"),
             ("Orang terdeteksi", str(s.get("person_count", "-"))),
             ("APD kurang", missing),
+            ("Cahaya kamera", light_now),
             ("Update terakhir", f"{age:.0f} s lalu" if age < 3600 else "data lama (retained)")]
     return '<table class="kv">' + "".join(f'<tr><td class="k">{escape(k)}</td><td>{escape(v)}</td></tr>'
                                           for k, v in rows) + "</table>"
@@ -178,9 +163,10 @@ def build_context(snap, now):
     for node in NODES:
         s = snap["nodes"].get(node, {})
         p = snap["latest_prediction"].get(node, {})
-        v = {k: x for k, x in snap["latest_sensors"].get(node, {}).items() if k != "_rx"}
+        light = snap["latest_brightness"].get(node)
         lines.append(f"{node}: state={s.get('state', 'OFFLINE')} missing={s.get('missing', [])} "
-                     f"orang={s.get('person_count', 0)} prediksi={p.get('cls')} conf={p.get('conf')} sensor={v}")
+                     f"orang={s.get('person_count', 0)} prediksi={p.get('cls')} conf={p.get('conf')} "
+                     f"cahaya_kamera={round(light[1], 2) if light else None}")
     events = snap["events"][-10:]
     lines += [f"event {datetime.fromtimestamp(e['_rx']):%H:%M:%S} {e['node']} {e.get('type')} {e.get('missing', [])}"
               for e in events]
@@ -257,15 +243,15 @@ def live_view():
                          icon="✅" if ok else "⚠️")
             st.markdown(state_html(state), unsafe_allow_html=True)
             st.markdown(prediction_html(snap["latest_prediction"].get(node), now), unsafe_allow_html=True)
-            st.markdown(sensors_html(snap["latest_sensors"].get(node), now), unsafe_allow_html=True)
             if "mode" in s:
-                st.markdown(details_html(s, age), unsafe_allow_html=True)
+                st.markdown(details_html(s, age, light_text(snap["latest_brightness"].get(node), now)),
+                            unsafe_allow_html=True)
             else:  # belum ada status, atau pesan Last Will "OFFLINE"
                 st.caption("Belum ada status dari node ini sejak dashboard dibuka.")
 
     # ---- Grafik riwayat ----
     cfg = {"displayModeBar": False}
-    tabs = st.tabs(["Kepatuhan", "Pelanggaran", "Prediksi model", "Sensor fisik"])
+    tabs = st.tabs(["Kepatuhan", "Pelanggaran", "Prediksi model", "Cahaya kamera"])
     with tabs[0]:
         st.markdown(f'<p class="caption">Persentase orang terdeteksi yang memakai helm dan rompi, per {BIN_S} detik</p>',
                     unsafe_allow_html=True)
@@ -293,10 +279,11 @@ def live_view():
             else:
                 st.caption("Classifier belum mengirim peluang per kelas (`probs`).")
     with tabs[3]:
-        st.markdown('<p class="caption">Sensor fisik ESP32 (DHT11 dan LDR), satu garis per node</p>',
+        st.markdown('<p class="caption">Rata-rata kecerahan frame kamera per node. Cahaya diukur dari gambar kamera '
+                    'itu sendiri, jadi kelihatan kapan ruangan terlalu gelap untuk dipercaya.</p>',
                     unsafe_allow_html=True)
-        st.plotly_chart(charts.sensors_figure(snap["sensors"], now, WINDOW_S, NODES), config=cfg, theme=None,
-                        key="g-sensors", width="stretch")
+        st.plotly_chart(charts.brightness_figure(snap["brightness"], now, WINDOW_S, NODES), config=cfg, theme=None,
+                        key="g-light", width="stretch")
 
     # ---- Event terbaru ----
     st.markdown("#### Event terbaru")
