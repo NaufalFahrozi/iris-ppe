@@ -1,8 +1,8 @@
 // IRIS — firmware node ESP32 (gerbang & zona).
 // Sumber: LIVE (prediksi classifier ML via MQTT) atau TEST (tombol). Rancangan: docs/design.md
-// Aktuator dipicu oleh KELAS prediksi lewat tabel CLASS_TABLE, bukan aturan if-else per sensor.
+// Aktuator dipicu oleh KELAS prediksi lewat tabel CLASS_TABLE, bukan aturan kepatuhan if-else di ESP32.
+// Satu-satunya "sensor" IRIS adalah kamera di server vision; input fisik ESP32 hanya tombol dan jumper mode.
 #include <Arduino.h>
-#include <DHT.h>
 #include <Wire.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -31,21 +31,19 @@ struct ClassRule {
   const char* name;     // nama kelas (huruf kecil)
   GateAct gate;
   ZoneAct zone;
-  bool siren;           // relay sirene ikut menyala saat DENIED
   bool missingHelmet;   // untuk teks OLED/status
   bool missingVest;
 };
 
 const ClassRule CLASS_TABLE[] = {
-    {"kosong", GateAct::IDLE, ZoneAct::NORMAL, false, false, false},
-    {"patuh", GateAct::GRANT, ZoneAct::NORMAL, false, false, false},
-    {"tanpa_helm", GateAct::DENY, ZoneAct::ESCALATE, false, true, false},
-    {"tanpa_rompi", GateAct::DENY, ZoneAct::ESCALATE, false, false, true},
-    {"tanpa_apd", GateAct::DENY, ZoneAct::ALARM, true, true, true},
-    {"bahaya", GateAct::DENY, ZoneAct::ALARM, true, false, false},
+    {"kosong", GateAct::IDLE, ZoneAct::NORMAL, false, false},
+    {"patuh", GateAct::GRANT, ZoneAct::NORMAL, false, false},
+    {"tanpa_helm", GateAct::DENY, ZoneAct::ESCALATE, true, false},
+    {"tanpa_rompi", GateAct::DENY, ZoneAct::ESCALATE, false, true},
+    {"tanpa_apd", GateAct::DENY, ZoneAct::ALARM, true, true},
 };
 // Kelas tak dikenal -> respons terkuat (fail-safe)
-const ClassRule UNKNOWN_RULE = {"?", GateAct::DENY, ZoneAct::ALARM, true, false, false};
+const ClassRule UNKNOWN_RULE = {"?", GateAct::DENY, ZoneAct::ALARM, false, false};
 
 // Hasil prediksi terakhir (dari MQTT atau dari tombol uji)
 struct Snapshot {
@@ -96,15 +94,6 @@ Source source;
 State state = State::FAULT;
 unsigned long stateSince = 0;
 Snapshot snap;
-DHT dht(PIN_DHT, DHT11);
-
-// Bacaan sensor terakhir (NAN / -1 = tidak tersedia)
-struct Sensors {
-  float tempC = NAN, hum = NAN;
-  int ldrRaw = -1, lightPct = -1;
-  int pir = -1, ir = -1;
-} sensors;
-unsigned long lastSensorMs = 0, lastSensorLogMs = 0;
 
 bool testPerson = false, testHelmet = false, testVest = false;  // nilai simulasi (mode TEST)
 unsigned long violationStartMs = 0;  // timer lokal pelanggaran zona
@@ -192,7 +181,6 @@ String missingText() {  // untuk OLED (Bahasa Indonesia)
   if (r.missingHelmet && r.missingVest) return "HELM + ROMPI";
   if (r.missingHelmet) return "HELM";
   if (r.missingVest) return "ROMPI";
-  if (snap.cls == "bahaya") return "AREA BAHAYA";
   return snap.cls.length() ? "kelas " + snap.cls : "-";
 }
 
@@ -241,17 +229,6 @@ void buzzerTone(bool on) {
   last = on;
   if (BUZZER_ACTIVE) digitalWrite(PIN_BUZZER, on ? HIGH : LOW);
   else ledcWriteTone(PIN_BUZZER, on ? BUZZER_FREQ_HZ : 0);
-}
-
-// Relay sirene (opsional): nyala saat ALARM, atau DENIED untuk kelas yang ditandai siren; mati bila di-ack
-void updateRelay() {
-  if (!USE_RELAY) return;
-  static int last = -1;
-  bool on = !alarmAcked && (state == State::ALARM || (state == State::DENIED && currentRule().siren));
-  if (on == last) return;
-  last = on;
-  digitalWrite(PIN_RELAY, on != RELAY_ACTIVE_LOW ? HIGH : LOW);
-  Serial.printf("[ACT] relay=%s\n", on ? "ON" : "OFF");
 }
 
 // Pola buzzer: bip singkat saat GRANTED, bip berulang saat DENIED/ALARM (kecuali di-ack)
@@ -547,61 +524,6 @@ void handlePrediction(JsonDocument& doc) {
   commitSnapshot(s);
 }
 
-// ---------- Sensor lingkungan (Stage 3): dibaca berkala, dikirim ke server sebagai fitur/data dashboard ----------
-void readSensors() {
-  if (USE_DHT) {
-    float t = dht.readTemperature(), h = dht.readHumidity();
-    sensors.tempC = t;  // NAN bila gagal baca
-    sensors.hum = h;
-  }
-  if (USE_LDR) {
-    sensors.ldrRaw = analogRead(PIN_LDR);
-    int bright = LDR_DARK_IS_HIGH ? 4095 - sensors.ldrRaw : sensors.ldrRaw;
-    sensors.lightPct = (int)roundf(bright * 100.0f / 4095.0f);
-  }
-  if (USE_PIR) sensors.pir = digitalRead(PIN_PIR) == HIGH;
-  if (USE_IR) sensors.ir = digitalRead(PIN_IR) == LOW;  // modul IR: LOW = ada halangan
-}
-
-// sensors: {"ts":..,"node":"gate1","ldr":2710,"light_pct":34,"pir":1,"ir":0,"temp_c":29.0,"hum":71}
-void publishSensors() {
-  JsonDocument doc;
-  doc["ts"] = nowTs();
-  doc["node"] = nodeName();
-  if (sensors.ldrRaw >= 0) {
-    doc["ldr"] = sensors.ldrRaw;
-    doc["light_pct"] = sensors.lightPct;
-  }
-  if (sensors.pir >= 0) doc["pir"] = sensors.pir;
-  if (sensors.ir >= 0) doc["ir"] = sensors.ir;
-  if (!isnan(sensors.tempC)) doc["temp_c"] = serialized(String(sensors.tempC, 1));
-  if (!isnan(sensors.hum)) doc["hum"] = serialized(String(sensors.hum, 0));
-  publishJson(topicFor("sensors"), doc, false);
-
-  if (millis() - lastSensorLogMs >= 10000 || lastSensorLogMs == 0) {  // Serial cukup tiap 10 s
-    lastSensorLogMs = millis();
-    String line;
-    serializeJson(doc, line);
-    Serial.printf("[SENSOR] %s\n", line.c_str());
-  }
-}
-
-void sensorLoop() {
-  if (!(USE_DHT || USE_LDR || USE_PIR || USE_IR)) return;
-  static int lastPir = -1;
-  bool pirChanged = false;
-  if (USE_PIR) {  // gerakan dikirim langsung, tidak menunggu periode
-    int pir = digitalRead(PIN_PIR) == HIGH;
-    pirChanged = lastPir >= 0 && pir != lastPir;
-    lastPir = pir;
-  }
-  if (pirChanged || lastSensorMs == 0 || millis() - lastSensorMs >= SENSOR_PERIOD_MS) {
-    lastSensorMs = millis();
-    readSensors();
-    publishSensors();
-  }
-}
-
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   String t(topic);
   if (t == heartbeatTopic()) {
@@ -689,12 +611,6 @@ void setup() {
   if (BUZZER_ACTIVE) pinMode(PIN_BUZZER, OUTPUT);
   else ledcAttach(PIN_BUZZER, BUZZER_FREQ_HZ, 8);
   buzzerTone(false);
-  if (USE_RELAY) pinMode(PIN_RELAY, OUTPUT);
-  updateRelay();  // relay mati saat boot
-  if (USE_PIR) pinMode(PIN_PIR, INPUT);
-  if (USE_IR) pinMode(PIN_IR, INPUT);
-  if (USE_LDR) analogSetPinAttenuation(PIN_LDR, ADC_11db);  // rentang penuh 0..3,3 V
-  if (USE_DHT) dht.begin();
 
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(400000);  // I2C fast mode: gambar OLED lebih cepat
@@ -735,8 +651,6 @@ void loop() {
 
   updateLeds();
   updateBuzzer();
-  updateRelay();
-  sensorLoop();
   if (millis() - lastDisplayMs > 500) {  // perbarui durasi di OLED (hanya digambar jika berubah)
     lastDisplayMs = millis();
     drawDisplay();
