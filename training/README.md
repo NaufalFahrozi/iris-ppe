@@ -60,9 +60,12 @@ Hasil di `runs/train/<name>/` (tidak di-commit). Metrik untuk laporan disalin ke
 Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
 
 ```
-.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi01.csv
-.venv\Scripts\python training/train_classifier.py
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi01.csv
+.venv\Scripts\python training/dataset_stats.py --segments          # daftar segmen, cari yang salah label
+.venv\Scripts\python training/train_classifier.py --drop-segments gate1-20261210-100000-07   # opsional
 ```
+
+Segmen di bawah 20 baris (±5 detik, salah pencet yang langsung dikoreksi) otomatis dibuang.
 
 Output: `data/ppe-clf/dataset_clean.csv`, `models/ppe-clf.joblib` (tidak di-commit), dan `docs/assets/classifier/`
 (metrics.md/json, confusion matrix tiap model + aturan stage 2, feature importance, sebaran label). Rancangan fitur &
