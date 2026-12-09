@@ -74,7 +74,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
     <h1>Sesi rekam dataset APD</h1>
     <p class="lead">Checklist buat kita berempat. Buka di HP, centang sambil jalan. Pulang-pulang kita bawa CSV berlabel buat melatih model scikit-learn IRIS.</p>
     <div class="facts">
-      <div><b>±45 mnt</b>total sesi</div>
+      <div><b>±1 jam</b>total sesi</div>
       <div><b>32 segmen</b>8 per kelas</div>
       <div><b>±3.000</b>baris data</div>
       <div><b>2 helm+ · 2 rompi</b>bisa 1 rompi</div>
@@ -103,7 +103,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
       <h2>Perlengkapan</h2>
       <ul class="list" data-k="alat">
         <li><label><input type="checkbox"><div><b>Helm 2–4, warna beda-beda</b><small>Tiap orang pakai warna lain, biar model nggak cuma kenal satu helm.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Rompi 2</b><small>Beli 1 lagi worth it, pilih warna/model beda dari yang ada (oranye vs hijau stabilo, atau jaring vs kain). 3 nggak perlu.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Rompi 2</b><small>Beli 1 lagi worth it, pilih warna beda dari yang ada (oranye vs hijau stabilo). Ambil model rompi proyek yang umum (kain + strip reflektif), itu yang paling dikenal YOLO. 3 nggak perlu.</small></div></label></li>
         <li><label><input type="checkbox"><div><b>Topi biasa / kupluk</b><small>"Bukan helm" yang mirip helm. Penting buat babak 2.</small></div></label></li>
         <li><label><input type="checkbox"><div><b>Baju oranye/kuning (kalau ada)</b><small>"Bukan rompi" yang mirip rompi.</small></div></label></li>
         <li><label><input type="checkbox"><div><b>Laptop + charger nyolok</b><small>Restart dulu kalau habis sleep.</small></div></label></li>
@@ -126,14 +126,14 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
 
 <section class="band sec" id="prep">
   <div class="in">
-    <h2>Persiapan · 10 menit</h2>
+    <h2>Persiapan · ±13 menit</h2>
     <ul class="list" data-k="prep">
-      <li><label><input type="checkbox"><div><b>Webcam setinggi dada (±1,3–1,5 m)</b>, agak nunduk dikit<small>Orang berdiri 2,5–4 m dari kamera. Seluruh badan kepala sampai kaki harus kelihatan.</small></div></label></li>
+      <li><label><input type="checkbox"><div><b>Webcam di tempat yang sama dengan demo gerbang</b>, setinggi dada (±1,3–1,5 m), agak nunduk dikit<small>Sudut rekam = sudut demo, karena model belajar posisi helm &amp; rompi dari sudut ini. Orang berdiri 2,5–4 m, seluruh badan kepala sampai kaki kelihatan.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Cahaya dari depan/samping</b><small>Jangan membelakangi jendela, nanti jadi siluet.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Update kode &amp; library</b></div></label><div class="cmd"><pre>git pull
 uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 1</b><small>Rakitan ESP32 nggak perlu nyala. Webcam eksternal nggak kebaca? Ganti <code>--source 1</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Tes 10 detik</b><small>Berdiri di depan kamera: kotak muncul di badan, pojok kiri bawah tulisan JEDA. Belum usah pencet angka.</small></div></label></li>
+      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 1</b><small>Rakitan ESP32 nggak perlu nyala. <code>--source 1</code> = webcam USB. Layar hitam? Coba <code>--source 0</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv</pre><button class="ghost cp">Salin</button></div></li>
+      <li><label><input type="checkbox"><div><b>Tes APD dulu, wajib (±3 menit)</b><small>Pakai helm + rompi lengkap: harus muncul kotak tipis <b>helm</b> dan <b>rompi</b>, kotak badan <b>hijau</b>. Ulangi buat setiap helm &amp; rompi. Barang yang nggak pernah dapat kotak, jangan dipakai. Pojok kiri bawah tetap JEDA, belum pencet angka.</small></div></label></li>
     </ul>
   </div>
 </section>
@@ -143,7 +143,7 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
     <h2>Babak 1 · terang, gerak natural · ±13 menit</h2>
     <p>Tiap segmen <b>30 detik</b>. Gerak natural: maju 2 langkah, mundur, nengok kiri-kanan, berhenti sebentar, badan miring dikit. Tiap orang helm warna beda.</p>
     <label class="switch"><input type="checkbox" id="onevest"> Rompi kita cuma 1</label>
-    <p id="vestnote" class="note" hidden>Urutannya tetap 1 → 2 → 3 → 4. Habis segmen 2 (TANPA_HELM), <b>lepas rompi dan oper ke orang berikutnya</b> di luar frame. Dia pakai selama kamu rekam segmen 3 dan 4. Nambah ±5 menit.</p>
+    <p id="vestnote" class="note" hidden>Urutannya tetap 1 → 2 → 3 → 4. Habis segmen 2 (TANPA_HELM), <b>lepas rompi dan oper ke orang berikutnya</b> di luar frame. Dia pakai selama kamu rekam segmen 3 dan 4. Di babak 2 trik ini nggak jalan (semua variasi butuh rompi), jadi oper setelah segmen 4. Nambah ±5–8 menit.</p>
     <div id="g1"></div>
     <p>Selesai 4 orang: pencet <b>q</b>. Terminal nulis <code>[DATA] N baris ditulis</code>.</p>
   </div>
@@ -164,7 +164,7 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
       <li><label><input type="checkbox"><div><b>Ubah cahaya</b><small>Matiin sebagian lampu / tutup tirai, atau pindah lokasi (koridor, teras). Cahaya diukur dari gambar kamera (lihat <code>cahaya N%</code> di pojok layar), jadi laporan bisa bandingin akurasi redup vs terang.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Geser kamera</b><small>Sedikit lebih tinggi atau lebih ke samping.</small></div></label></li>
       <li><label><input type="checkbox"><div><b>Tukar helm &amp; rompi antar orang</b></div></label></li>
-      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 2</b></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv</pre><button class="ghost cp">Salin</button></div></li>
+      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 2</b></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv</pre><button class="ghost cp">Salin</button></div></li>
     </ul>
     <div id="g2"></div>
     <div class="note">Variasi babak 2 itu yang bikin aturan lama Stage 2 sering salah. Kalau model kita benar di sini, itu poin kuat buat laporan.</div>
@@ -176,8 +176,8 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
     <h2>Cek, tambal, latih · ±7 menit</h2>
     <ul class="list" data-k="latih">
       <li><label><input type="checkbox"><div><b>Cek lagi, target semua kelas OK</b><small>≥5 segmen dan ≥300 baris per kelas. Kurang? Rekam 1–2 segmen kelas itu aja ke <code>tambahan.csv</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/dataset_stats.py</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Latih model (±1 menit)</b><small>Muncul skor Decision Tree, Random Forest, Logistic Regression + aturan lama. Grafik di <code>docs/assets/classifier/metrics.md</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/train_classifier.py</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Uji live</b><small>Model baru otomatis kepakai. Satu orang coba 4 kondisi, label di atas kotak ikut berubah (mis. <code>#1 TANPA_HELM 0.93</code>).</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt</pre><button class="ghost cp">Salin</button></div></li>
+      <li><label><input type="checkbox"><div><b>Latih model (±1 menit)</b><small>Muncul skor Decision Tree, Random Forest, Logistic Regression + aturan lama. Grafik di <code>docs/assets/classifier/metrics.md</code>. Ada segmen salah label? Tambah <code>--drop-segments NAMA</code>. Cek <code>feature_importance.png</code>: kalau <code>brightness</code> paling atas, kabari dulu.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/train_classifier.py</pre><button class="ghost cp">Salin</button></div></li>
+      <li><label><input type="checkbox"><div><b>Uji live</b><small>Model baru otomatis kepakai. Satu orang coba 4 kondisi, label di atas kotak ikut berubah (mis. <code>#1 TANPA_HELM 0.93</code>).</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt</pre><button class="ghost cp">Salin</button></div></li>
       <li><label><input type="checkbox"><div><b>Commit (author Delima)</b><small><code>data/ppe-clf/</code> dan <code>docs/assets/classifier/</code>. File model nggak di-commit.</small></div></label></li>
     </ul>
   </div>
@@ -197,8 +197,9 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
     <div>
       <h2>Kalau ada yang salah</h2>
       <ul class="list">
-        <li><label><div><b>Salah pencet label</b><small>Pencet 0, terus pencet label yang benar. Catat jamnya dan bilang ke Delima, biar segmen itu dibuang.</small></div></label></li>
+        <li><label><div><b>Salah pencet label</b><small>Langsung dikoreksi (pencet 0, lalu label benar)? Aman, segmen di bawah 5 detik dibuang otomatis. Baru sadar belakangan? Catat jamnya; Delima cari namanya pakai <code>dataset_stats.py --segments</code>.</small></div></label></li>
         <li><label><div><b>Kotak nggak muncul / FPS rendah</b><small>Cek charger nyolok, restart laptop. Orang terlalu jauh? Maju ke 2,5 m.</small></div></label></li>
+        <li><label><div><b>Kotak rompi/helm hilang-hilang</b><small>Berhenti dulu (pencet 0). Cek cahaya dan jarak; kalau barangnya memang susah kebaca, ganti barang.</small></div></label></li>
         <li><label><div><b>Orang lain masuk frame</b><small>Santai, frame itu otomatis dilewati.</small></div></label></li>
       </ul>
       <div class="prog" aria-hidden="true"><div></div></div>
@@ -215,7 +216,7 @@ const CL={PATUH:["1","Patuh","var(--c1)"],TANPA_HELM:["2","Tanpa Helm","var(--c2
 const PEOPLE=["Nopal","Chris","Kalingga","Delima"];
 const B1={PATUH:"helm + rompi dipakai rapi, menghadap kamera",TANPA_HELM:"rompi dipakai, helm dipegang di tangan / ditenteng di pinggang",TANPA_ROMPI:"helm dipakai, rompi dilepas (baju biasa)",TANPA_APD:"nggak pakai apa-apa (boleh topi biasa)"};
 const B2={PATUH:"jalan menyamping, badan miring, sesekali menjauh ke 4 m",TANPA_HELM:"pakai topi biasa/kupluk, atau helm dikepit di ketiak",TANPA_ROMPI:"rompi disampirkan di bahu / dipegang; baju oranye kalau ada",TANPA_APD:"helm + rompi ditenteng, nggak dipakai"};
-const STRIP=[["prep","Persiapan",10],["b1","Babak 1",13],["cek","Cek",2],["b2","Babak 2",13],["latih","Latih & uji",7]];
+const STRIP=[["prep","Persiapan",13],["b1","Babak 1",13],["cek","Cek",2],["b2","Babak 2",13],["latih","Latih & uji",7]];
 let st={};try{st=JSON.parse(localStorage.getItem("iris-rekam")||"{}")}catch(e){}
 const save=()=>{try{localStorage.setItem("iris-rekam",JSON.stringify(st))}catch(e){}};
 document.getElementById("strip").innerHTML=STRIP.map(([id,n,m],i)=>`<a href="#${id}" class="${i%2?"alt":""}" style="flex:${m}"><b>${n}</b><i>${m} mnt</i></a>`).join("");

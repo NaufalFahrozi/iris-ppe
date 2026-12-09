@@ -1,6 +1,6 @@
 # Panduan rekam dataset classifier APD (buat tim)
 
-Santai aja, kalau kita berempat kumpul ini kelar sekitar 45 menit. Hasilnya file CSV berlabel buat melatih model
+Santai aja, kalau kita berempat kumpul ini kelar sekitar 1 jam (45 menit kalau semuanya lancar). Hasilnya file CSV berlabel buat melatih model
 scikit-learn, yang memang jadi syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP
 ada di `docs/sesi-rekam-dataset.html` (versi online: https://claude.ai/artifact/4GvMCzXWxguGH65c5pdQaQ).
 
@@ -26,7 +26,7 @@ label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "h
 | Barang | Butuh | Catatan |
 |---|---|---|
 | Helm | **2–4, warna beda-beda** | Helm kalian banyak, pakai semua warnanya. Model jadi nggak cuma kenal "helm putih" |
-| Rompi | **2** (minimal 1) | Beli 1 lagi worth it, **pilih warna/model beda** dari yang ada (misal kalau punya oranye, beli hijau stabilo; atau model jaring vs kain). Biar model kenal lebih dari satu jenis rompi, plus adegan gerbang berdua patuh jadi bisa direkam. **3 nggak perlu** |
+| Rompi | **2** (minimal 1) | Beli 1 lagi worth it, **pilih warna/model beda** dari yang ada (misal kalau punya oranye, beli hijau stabilo; atau model jaring vs kain). Biar model kenal lebih dari satu jenis rompi, plus adegan gerbang berdua patuh jadi bisa direkam. Pilih model rompi proyek yang umum (stabilo/oranye + strip reflektif): itu yang paling sering dilihat YOLO waktu dilatih. **3 nggak perlu** |
 | Topi biasa / kupluk | 1 | "Bukan helm" yang mirip helm, biar model nggak ketipu |
 | Baju oranye/kuning/stabilo | kalau ada | "Bukan rompi" yang mirip rompi |
 | Laptop RTX 4050 + charger | 1 | Charger wajib nyolok (pelajaran Stage 2) |
@@ -44,10 +44,12 @@ label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "h
   lagi nggak giliran.
 - Delima juga ikut jadi pekerja; pas gilirannya, Nopal yang pegang laptop.
 
-## Persiapan (10 menit)
+## Persiapan (±13 menit)
 
 1. Laptop colok charger, restart dulu kalau habis sleep (GPU suka hilang).
-2. Webcam setinggi **dada (±1,3–1,5 m)**, agak nunduk dikit. Orang berdiri **2,5–4 m** dari kamera, dan **seluruh badan
+2. Pasang webcam **di tempat dan posisi yang sama dengan demo gerbang nanti** (babak 1). Model belajar posisi helm
+   & rompi relatif ke badan dari sudut kamera ini, jadi sudut rekam = sudut demo. Webcam setinggi **dada (±1,3–1,5 m)**,
+   agak nunduk dikit. Orang berdiri **2,5–4 m** dari kamera, dan **seluruh badan
    dari kepala sampai kaki kelihatan**. Fiturnya dihitung relatif ke kotak badan, jadi kalau badannya kepotong, datanya ikut jelek.
 3. Cahaya dari depan/samping. **Jangan membelakangi jendela** (orangnya jadi siluet).
 4. Background sebisa mungkin nggak ada orang lain lewat. Yang nggak lagi giliran, tunggu **di luar frame**.
@@ -61,13 +63,17 @@ label yang benar. Dari situ model belajar sendiri bedanya "helm dipakai" sama "h
 6. Jalankan perekam (babak 1):
 
    ```
-   .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv
+   .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv
    ```
 
    Rakitan ESP32 nggak dibutuhkan buat merekam. Tingkat cahaya diukur langsung dari gambar kamera dan otomatis
-   masuk kolom `frame_brightness`. Kalau webcam eksternal nggak kebaca, coba `--source 1`.
-7. Tes 10 detik: berdiri di depan kamera, cek ada kotak di badan dan label muncul. Tulisan pojok kiri bawah **JEDA**
-   (belum merekam). Belum usah pencet angka.
+   masuk kolom `frame_brightness`. `--source 1` = webcam USB (kamera bawaan laptop di indeks 0 cuma ngasih layar
+   hitam). Kalau layar tetap hitam, coba `--source 0`.
+7. **Tes APD dulu (wajib, ±3 menit), sebelum pencet angka apa pun.** Satu orang pakai helm + rompi lengkap, berdiri di
+   2,5–4 m. Harus muncul kotak tipis bertulisan **helm** dan **rompi**, dan kotak badannya **hijau**. Ulangi buat
+   **setiap** helm dan rompi yang mau dipakai. Kalau satu barang nggak pernah dapat kotak (misal rompi jaring tipis),
+   jangan dipakai di sesi ini: tanpa kotak itu, model nggak punya petunjuk buat bedain PATUH dan TANPA_ROMPI.
+   Tulisan pojok kiri bawah harus **JEDA** (belum merekam).
 8. Klik jendela "IRIS vision" sekali, biar tombol keyboard masuk ke situ.
 
 ## Babak 1: terang, gerak natural (±13 menit)
@@ -108,7 +114,7 @@ Bikin kondisinya beda biar model tahan banting:
 - **Tukar helm & rompi** antar orang (warna beda dari babak 1).
 
 ```
-.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv
 ```
 
 | # | Tombol | Kondisi | Variasi babak 2 |
@@ -133,10 +139,12 @@ ML kita kelihatan unggul di laporan.
 
    Terminal nunjukin skor tiap model (Decision Tree, Random Forest, Logistic Regression) + aturan lama. Grafik dan tabel
    lengkapnya di `docs/assets/classifier/metrics.md`. Model tersimpan di `models/ppe-clf.joblib`.
+   Cek juga `feature_importance.png`: yang paling atas harusnya fitur helm/rompi/kepala. Kalau `brightness` (kecerahan
+   badan) nangkring di atas, modelnya mungkin cuma belajar "baju terang = rompi". Kasih tahu dulu sebelum dipakai demo.
 3. Uji live (pakai model baru, otomatis kepakai):
 
    ```
-   .venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt
+   .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt
    ```
 
    Satu orang coba keempat kondisi. Label di atas kotak harus ikut berubah (`#1 TANPA_HELM 0.93`). Terminal nulis
@@ -150,7 +158,8 @@ Urutan per orang diubah biar rompi bisa langsung dioper:
 1. PATUH → 2. TANPA_HELM (dua-duanya butuh rompi) → **lepas rompi, oper ke orang berikutnya** → 3. TANPA_ROMPI →
 4. TANPA_APD. Orang berikutnya pakai rompi selama 60 detik itu, di luar frame.
 
-Babak 2 jalan seperti biasa. Kekurangannya cuma satu: model baru kenal satu jenis rompi. Itu nanti kita tulis jujur di
+Di babak 2 triknya nggak jalan, karena keempat variasinya butuh rompi (dipakai, disampirkan, ditenteng). Jadi rompi
+baru dioper setelah orang itu selesai segmen 4; tambah ±1 menit per orang. Kekurangannya cuma satu: model baru kenal satu jenis rompi. Itu nanti kita tulis jujur di
 bagian keterbatasan laporan.
 
 ## Footage buat video (Kalingga)
@@ -168,7 +177,9 @@ Sesi ini sekalian dipakai buat adegan di rencana video:
 ## Aturan penting (biar labelnya bener)
 
 - **Cuma satu orang di frame** selama merekam. Frame berisi dua orang otomatis dilewati (nggak masuk CSV).
-- Label harus sesuai kondisi beneran. Salah pencet? Pencet `0`, terus pencet label yang benar. Catat jam
-  segmen yang salah, bilang ke Delima, nanti segmen itu dibuang dari CSV.
+- Label harus sesuai kondisi beneran. Salah pencet lalu langsung dikoreksi (pencet `0`, lalu label yang benar)?
+  Aman: segmen di bawah 5 detik (20 baris) otomatis dibuang. Baru sadar salah label setelah lama? Catat jamnya.
+  Delima cari nama segmennya pakai `training/dataset_stats.py --segments`, lalu buang saat training:
+  `training/train_classifier.py --drop-segments NAMA_SEGMEN`.
 - Jangan pencet angka sebelum orangnya siap. Ragu? Pencet `0`.
 - CSV cuma isi angka (nggak ada gambar/wajah), aman di-commit.
