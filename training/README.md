@@ -61,7 +61,7 @@ Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
 
 ```
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi01.csv
-.venv\Scripts\python training/dataset_stats.py --segments          # daftar segmen, cari yang salah label
+.venv\Scripts\python training/dataset_stats.py --segments   # daftar segmen, cari yang salah label
 .venv\Scripts\python training/train_classifier.py --drop-segments gate1-20261210-100000-07   # opsional
 ```
 
