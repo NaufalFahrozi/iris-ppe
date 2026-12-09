@@ -29,6 +29,13 @@ FEATURES = [
     "head_conf", "head_top", "head_hel_iou",
 ]
 
+# Fitur konteks orang (ukuran, posisi di frame, kecerahan kotak) tetap dicatat di CSV, tapi tidak dipakai model.
+# Dengan data rekaman tim, nilai-nilai ini lebih banyak menandai *segmen rekaman* (siapa, berdiri di mana, lampu apa)
+# daripada APD-nya, sehingga model menghafal segmen. Uji leave-one-segment-out 2026-12-09: macro F1 Logistic Regression
+# 0,751 dengan semua fitur vs 0,780 tanpa fitur konteks (Random Forest 0,664 vs 0,747).
+CONTEXT_FEATURES = ["p_conf", "p_w", "p_h", "p_aspect", "p_bottom", "brightness"]
+MODEL_FEATURES = [f for f in FEATURES if f not in CONTEXT_FEATURES]
+
 
 def cls_from_ppe(helmet: bool, vest: bool) -> str:
     if helmet and vest:

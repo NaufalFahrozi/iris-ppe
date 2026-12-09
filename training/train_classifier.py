@@ -40,7 +40,7 @@ from sklearn.tree import DecisionTreeClassifier  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "vision"))
-from features import CLASSES, FEATURES  # noqa: E402
+from features import CLASSES, FEATURES, MODEL_FEATURES  # noqa: E402
 
 MIN_SEGMENT_ROWS = 20  # segmen < 20 baris (~5 detik) = salah pencet yang langsung dikoreksi, bukan rekaman sungguhan
 
@@ -143,7 +143,7 @@ def plot_cm(cm, title: str, path: Path) -> None:
 
 
 def plot_importance(model, path: Path) -> list:
-    imp = sorted(zip(FEATURES, model.feature_importances_), key=lambda x: x[1], reverse=True)
+    imp = sorted(zip(MODEL_FEATURES, model.feature_importances_), key=lambda x: x[1], reverse=True)
     fig, ax = plt.subplots(figsize=(6, 6))
     ax.barh([f for f, _ in imp][::-1], [v for _, v in imp][::-1], color="#2f6db5")
     ax.set_title("Pentingnya fitur (Random Forest)")
@@ -257,7 +257,7 @@ def main() -> None:
     print(f"[SPLIT] {split_desc}: train {len(train)} baris ({train['segment'].nunique()} segmen), "
           f"test {len(test)} baris ({test['segment'].nunique()} segmen)")
     # .to_numpy(dtype=object): pandas 3 menyimpan teks sebagai array Arrow yang tidak bisa diindeks scikit-learn
-    Xtr, Xte = train[FEATURES].to_numpy(dtype=float), test[FEATURES].to_numpy(dtype=float)
+    Xtr, Xte = train[MODEL_FEATURES].to_numpy(dtype=float), test[MODEL_FEATURES].to_numpy(dtype=float)
     ytr, yte = train["label"].to_numpy(dtype=object), test["label"].to_numpy(dtype=object)
 
     # Pemilihan model: cross-validation per segmen di data TRAIN saja (data test tidak dipakai untuk memilih)
@@ -295,7 +295,7 @@ def main() -> None:
 
     # Simpan
     args.out_model.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": best, "features": FEATURES, "classes": CLASSES, "name": best_name,
+    joblib.dump({"model": best, "features": MODEL_FEATURES, "classes": CLASSES, "name": best_name,
                  "trained_at": datetime.now().isoformat(timespec="seconds"), "n_train": len(train)}, args.out_model)
     out = args.out_dir
     out.mkdir(parents=True, exist_ok=True)

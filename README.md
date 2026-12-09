@@ -157,7 +157,7 @@ switch <code>ROLE</code>. Switch <code>SOURCE</code> memilih data dari kamera (l
 ## Di balik layar
 
 <div align="center">
-<img src="docs/assets/readme/architecture.svg" alt="Arsitektur IRIS: webcam ke server vision (YOLO26m, ByteTrack, 23 fitur, classifier scikit-learn), lewat broker MQTT HiveMQ TLS ke ESP32 gerbang, ESP32 zona, dan dashboard Streamlit" width="100%">
+<img src="docs/assets/readme/architecture.svg" alt="Arsitektur IRIS: webcam ke server vision (YOLO26m, ByteTrack, 17 fitur, classifier scikit-learn), lewat broker MQTT HiveMQ TLS ke ESP32 gerbang, ESP32 zona, dan dashboard Streamlit" width="100%">
 </div>
 
 Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
@@ -165,7 +165,7 @@ Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
 1. **Kamera melihat.** YOLO26m mencari empat hal di setiap frame: orang, kepala, helm, dan rompi. Modelnya kami
    *fine-tune* dari bobot COCO memakai lima dataset publik. ByteTrack lalu memberi nomor ke setiap orang, supaya kami
    tahu sudah berapa lama orang itu melanggar.
-2. **Classifier menimbang.** Posisi dan keyakinan kotak-kotak tadi diringkas menjadi 23 angka per orang. Dari situ,
+2. **Classifier menimbang.** Posisi dan keyakinan kotak-kotak tadi diringkas menjadi 17 angka per orang. Dari situ,
    classifier scikit-learn menjawab satu pertanyaan: helm dan rompinya benar-benar *dipakai*, atau cuma dibawa? Ada
    tiga kandidat (Decision Tree, Random Forest, dan Logistic Regression), dan yang menang di *cross-validation* yang
    kami pakai.

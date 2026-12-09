@@ -196,12 +196,16 @@ Kamera zona ────┼─► Server vision terpusat (laptop, GPU RTX 4050)
 - **Broker MQTT (diputuskan 2026-10-29):** pakai **HiveMQ public broker** `broker.hivemq.com` port **8883 (TLS)**, tanpa username/password. Alasan: paket gratis HiveMQ Cloud Serverless sudah tidak bisa dibuat pengguna baru (dipensiunkan 31 Des 2026); Starter hanya trial 15 hari dan meminta kartu, sehingga link Wokwi dan bukti laporan bisa mati setelah trial. Konsekuensi yang ditulis di laporan: broker publik tanpa autentikasi (siapa pun yang tahu topic bisa membaca/mengirim pesan), tanpa SLA. Topic memakai prefix unik untuk menghindari tabrakan, bukan sebagai pengaman. Host, port, kredensial, dan prefix dibaca dari konfigurasi (`.env`) agar bisa pindah ke HiveMQ Cloud ber-autentikasi tanpa ubah logika.
 - **Privasi:** tanpa face recognition, tanpa menyimpan video. Hanya event dan angka yang dikirim.
 - **Stage 3 – classifier scikit-learn (diputuskan agent 2026-12-03, Nopal memberi kendali penuh):** YOLO tetap
-  pendeteksi utama; keputusan per orang dibuat classifier sklearn dari 23 fitur deteksi YOLO (posisi/keyakinan
+  pendeteksi utama; keputusan per orang dibuat classifier sklearn dari 17 fitur deteksi YOLO (posisi/keyakinan
   helm, rompi, kepala relatif badan). Kelas `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (+ `KOSONG` dari
   pipeline). Data = rekaman webcam tim (`docs/panduan-rekam-dataset.md`), split per segmen rekaman, model terpilih dari
   DT/RF/LogReg dengan CV-F1. Kelas AMAN/WASPADA/BAHAYA dari sensor lingkungan ditolak: labelnya akan ditentukan ambang
   buatan sendiri (rule-based terselubung). Hasil dikirim di `detection.prediction`; ESP32 memetakan `cls` ke aktuator. Rincian
   `docs/design.md` bagian 5 & 7.
+- **Stage 3 – fitur model 17, bukan 23 (2026-12-09):** 6 fitur konteks orang (`p_conf`, `p_w`, `p_h`, `p_aspect`,
+  `p_bottom`, `brightness`) tetap dicatat di CSV tapi tidak masuk model (`MODEL_FEATURES` di `vision/features.py`),
+  karena dengan 2 aktor nilai itu menandai segmen rekaman. Leave-one-segment-out: LogReg 0,751 → 0,780 macro F1
+  (aturan stage 2: 0,785). Dataset sesi 1–2: 2 aktor, 28 segmen, 3.242 baris (`data/ppe-clf/raw/`).
 - **Stage 3 – firmware rakitan fisik (2026-12-03):** aktuator dipicu `cls` lewat tabel `CLASS_TABLE` di
   `firmware/src/main.cpp` (`driver` ml/rule/test tercatat di status). WiFi hotspot dari `firmware/src/secrets.h`
   (gitignore, contoh `secrets.example.h`); tanpa file itu / env `wokwi` → `Wokwi-GUEST` ch 6. Buzzer aktif
@@ -442,5 +446,5 @@ Catat untuk setiap tes: Test Case, Input/Condition, Expected Result, Actual Resu
 - Stage 3: [x] firmware rakitan fisik (secrets WiFi, aktuator dari kelas ML, hardware = set stage 2; compile lulus
   esp32dev & wokwi 2026-12-04, belum diuji di board)
 - Stage 3: [x] sensor tambahan dicabut, cahaya dari kamera (`frame_brightness`) + analisis akurasi vs cahaya
-- Stage 3: [x] pipeline classifier sklearn (logger CSV, training+evaluasi, inferensi live, MQTT) · [ ] rekam dataset
-  tim · [ ] latih & masukkan metrik ke laporan
+- Stage 3: [x] pipeline classifier sklearn (logger CSV, training+evaluasi, inferensi live, MQTT) · [x] rekam dataset
+  tim (2026-12-09, 2 aktor) · [x] latih (LogReg F1 0,79 vs aturan 0,82 di test) · [ ] masukkan metrik ke laporan

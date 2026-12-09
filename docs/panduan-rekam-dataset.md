@@ -7,7 +7,7 @@ syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi chec
 ## Kenapa kita rekam data sendiri?
 
 YOLO cuma bilang "ada helm di sini", belum tentu helmnya **dipakai**. Di Stage 2 itu ditentukan aturan geometri buatan
-sendiri. Sekarang tiap orang di frame diubah jadi 23 angka (posisi & keyakinan helm/rompi/kepala relatif ke badan),
+sendiri. Sekarang tiap orang di frame diubah jadi 17 angka (posisi & keyakinan helm/rompi/kepala relatif ke badan),
 kita kasih label yang benar, dan model belajar sendiri bedanya "helm dipakai" sama "helm ditenteng".
 
 | Tombol | Label | Artinya |
