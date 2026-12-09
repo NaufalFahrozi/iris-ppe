@@ -42,6 +42,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "vision"))
 from features import CLASSES, FEATURES  # noqa: E402
 
+MIN_SEGMENT_ROWS = 20  # segmen < 20 baris (~5 detik) = salah pencet yang langsung dikoreksi, bukan rekaman sungguhan
+
 LABELS_ID = {"PATUH": "Patuh", "TANPA_HELM": "Tanpa Helm", "TANPA_ROMPI": "Tanpa Rompi", "TANPA_APD": "Tanpa APD"}
 
 
@@ -58,11 +60,22 @@ def load(pattern: str) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def clean(df: pd.DataFrame, min_person_conf: float) -> tuple[pd.DataFrame, dict]:
+def clean(df: pd.DataFrame, min_person_conf: float, drop_segments: list[str] | None = None,
+          min_segment_rows: int = MIN_SEGMENT_ROWS) -> tuple[pd.DataFrame, dict]:
     """Buang baris tak berlabel/rusak/duplikat dan deteksi orang yang terlalu ragu. Kembalikan juga catatan."""
     notes = {"raw": len(df)}
     df = df[df["label"].isin(CLASSES)]
     notes["after_label_filter"] = len(df)
+    # segmen yang salah label (dicatat saat sesi rekam, lihat dataset_stats.py --segments) dibuang utuh
+    if drop_segments:
+        unknown = sorted(set(drop_segments) - set(df["segment"]))
+        if unknown:
+            print(f"[DATA] PERINGATAN: segmen tidak ditemukan: {unknown}")
+        df = df[~df["segment"].isin(drop_segments)]
+    notes["after_drop_segments"] = len(df)
+    sizes = df.groupby("segment")["segment"].transform("size")
+    df = df[sizes >= min_segment_rows]
+    notes["after_min_segment_rows"] = len(df)
     df = df.dropna(subset=FEATURES)
     notes["after_dropna"] = len(df)
     df = df.drop_duplicates(subset=["segment", "track_id"] + FEATURES)
@@ -219,13 +232,18 @@ def main() -> None:
     ap.add_argument("--data", default="data/ppe-clf/raw/*.csv", help="glob CSV mentah (relatif root repo)")
     ap.add_argument("--test-size", type=float, default=0.2)
     ap.add_argument("--min-person-conf", type=float, default=0.4)
+    ap.add_argument("--drop-segments", default="", help="segmen salah label yang dibuang, pisahkan dengan koma "
+                    "(nama dari dataset_stats.py --segments)")
+    ap.add_argument("--min-segment-rows", type=int, default=MIN_SEGMENT_ROWS,
+                    help="segmen lebih pendek dari ini dianggap salah pencet dan dibuang")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-model", type=Path, default=ROOT / "models" / "ppe-clf.joblib")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "docs" / "assets" / "classifier")
     ap.add_argument("--clean-csv", type=Path, default=ROOT / "data" / "ppe-clf" / "dataset_clean.csv")
     args = ap.parse_args()
 
-    df, notes = clean(load(args.data), args.min_person_conf)
+    drop = [x.strip() for x in args.drop_segments.split(",") if x.strip()]
+    df, notes = clean(load(args.data), args.min_person_conf, drop, args.min_segment_rows)
     counts = df["label"].value_counts().reindex(CLASSES, fill_value=0)
     print(f"[DATA] bersih: {len(df)} baris | " + ", ".join(f"{c}={n}" for c, n in counts.items()))
     if (counts == 0).any():
@@ -314,7 +332,8 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
         f"Dibuat {s['generated_at']} oleh `training/train_classifier.py`.", "",
         "## Dataset", "",
         f"- Baris mentah {s['cleaning']['raw']}, setelah dibersihkan **{s['rows']['clean']}** "
-        f"(tanpa label/rusak/duplikat dibuang, deteksi orang conf < batas dan orang terpotong dibuang).",
+        f"(tanpa label/rusak/duplikat dibuang, segmen salah label & segmen < {MIN_SEGMENT_ROWS} baris dibuang, "
+        "deteksi orang conf < batas dan orang terpotong dibuang).",
         f"- Split: {s['split']}. Train {s['rows']['train']} baris ({s['segments']['train']} segmen), "
         f"test {s['rows']['test']} baris ({s['segments']['test']} segmen).", "",
         "| Kelas | Train | Test |", "|---|---|---|",

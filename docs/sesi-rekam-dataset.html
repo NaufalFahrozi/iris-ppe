@@ -5,7 +5,7 @@
 <style>
 /* VOICE everyday, buat tim, santai
    IDEA call sheet syuting di papan klip proyek: urutan babak, giliran orang, aba-aba
-   PICTURE pita waktu 45 menit + papan giliran 4 orang x 4 kelas yang bisa dicentang
+   PICTURE pita waktu 20 menit + papan giliran 4 orang x 4 kelas yang bisa dicentang
    COLOUR putih hangat, tinta arang, oranye rompi, hijau patuh; malam arang gelap
    TYPE Archivo 800 (rambu proyek) + Inter
    LAYOUT judul + pita waktu di atas, tombol & timer, lalu babak berurutan satu kolom; HP = satu kolom penuh */
@@ -74,10 +74,10 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
     <h1>Sesi rekam dataset APD</h1>
     <p class="lead">Checklist buat kita berempat. Buka di HP, centang sambil jalan. Pulang-pulang kita bawa CSV berlabel buat melatih model scikit-learn IRIS.</p>
     <div class="facts">
-      <div><b>±45 mnt</b>total sesi</div>
-      <div><b>32 segmen</b>8 per kelas</div>
-      <div><b>±3.000</b>baris data</div>
-      <div><b>2 helm+ · 2 rompi</b>bisa 1 rompi</div>
+      <div><b>±20 mnt</b>total sesi</div>
+      <div><b>32 segmen</b>8 per kelas, @15 detik</div>
+      <div><b>±1.800</b>baris data</div>
+      <div><b>2 helm · 2 rompi</b>itu aja</div>
     </div>
     <nav class="strip" id="strip" aria-label="Urutan sesi"></nav>
   </div>
@@ -86,125 +86,75 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
 <section class="band">
   <div class="in">
     <h2>Tombol di jendela "IRIS vision"</h2>
-    <p>Klik jendelanya sekali dulu, baru pencet. Pojok kiri bawah jendela nunjukin <b>REC &lt;label&gt;</b> (merah) atau <b>JEDA</b>.</p>
+    <p>Klik jendelanya sekali dulu, baru pencet. Pojok kiri bawah nunjukin <b>REC &lt;label&gt;</b> (merah) atau <b>JEDA</b>.</p>
     <div class="keys" id="keys"></div>
     <div class="timer">
-      <output id="t">30</output>
-      <div style="flex:1 1 160px"><b>Timer segmen</b><p class="note" style="margin:2px 0;border:0;padding:0;background:none">Delima pencet angka, Nopal pencet Mulai. Pas bunyi bip di detik 0, Delima pencet <b>0</b>.</p></div>
-      <button id="go">Mulai 30 detik</button>
+      <output id="t">15</output>
+      <div style="flex:1 1 160px"><b>Timer segmen</b><p class="note" style="margin:2px 0;border:0;padding:0;background:none">Delima pencet angka, Nopal pencet Mulai. Bunyi bip di detik 0, Delima pencet <b>0</b>, orangnya ganti APD.</p></div>
+      <button id="go">Mulai 15 detik</button>
       <button id="stop" class="ghost">Reset</button>
     </div>
   </div>
 </section>
 
-<section class="band sec" id="alat">
+<section class="band sec" id="prep">
   <div class="in two">
     <div>
-      <h2>Perlengkapan</h2>
-      <ul class="list" data-k="alat">
-        <li><label><input type="checkbox"><div><b>Helm 2–4, warna beda-beda</b><small>Tiap orang pakai warna lain, biar model nggak cuma kenal satu helm.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Rompi 2</b><small>Beli 1 lagi worth it, pilih warna/model beda dari yang ada (oranye vs hijau stabilo, atau jaring vs kain). 3 nggak perlu.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Topi biasa / kupluk</b><small>"Bukan helm" yang mirip helm. Penting buat babak 2.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Baju oranye/kuning (kalau ada)</b><small>"Bukan rompi" yang mirip rompi.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Laptop + charger nyolok</b><small>Restart dulu kalau habis sleep.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Webcam + tripod/tumpukan buku</b></div></label></li>
-        <li><label><input type="checkbox"><div><b>HP + tripod buat footage</b><small>Kalingga.</small></div></label></li>
+      <h2>Persiapan · ±4 menit</h2>
+      <ul class="list" data-k="prep">
+        <li><label><input type="checkbox"><div><b>Webcam di tempat demo gerbang</b>, setinggi dada, agak nunduk<small>Orang berdiri 2,5–4 m, kelihatan dari kepala sampai kaki.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Laptop nyolok charger, jalankan perekam</b><small>Program ini jalan terus sampai ronde 2 selesai. Layar hitam? Ganti <code>--source 0</code>.</small></div></label><div class="cmd"><pre>git pull
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi1.csv</pre><button class="ghost cp">Salin</button></div></li>
+        <li><label><input type="checkbox"><div><b>Tes APD · 1 menit</b><small>Pakai helm + rompi: harus muncul kotak tipis <b>helm</b> dan <b>rompi</b>, kotak badan hijau. Coba rompi satunya juga. Yang nggak dapat kotak, jangan dipakai.</small></div></label></li>
       </ul>
     </div>
     <div>
       <h2>Siapa ngapain</h2>
       <ul class="list">
-        <li><label><div><b>Delima: operator laptop</b><small>Pencet tombol label, cek jumlah data. Duduk di samping/belakang kamera, jangan masuk frame.</small></div></label></li>
-        <li><label><div><b>Nopal: sutradara</b><small>Pegang HP ini, kasih aba-aba "siap… mulai!", jalankan timer.</small></div></label></li>
-        <li><label><div><b>Semua: gantian jadi pekerja</b><small>Pas giliran Delima, Nopal pegang laptop.</small></div></label></li>
-        <li><label><div><b>Kalingga: footage</b><small>Rekam pakai HP pas lagi nggak giliran (lihat bagian Footage).</small></div></label></li>
+        <li><label><div><b>Delima: pencet tombol</b><small>Duduk di samping kamera, jangan masuk frame. Pas gilirannya, Nopal gantiin.</small></div></label></li>
+        <li><label><div><b>Nopal: aba-aba + timer</b><small>Pegang HP ini.</small></div></label></li>
+        <li><label><div><b>Semua: gantian jadi pekerja</b><small>Nopal → Chris → Kalingga → Delima. Yang berikutnya pakai set APD kedua di luar frame.</small></div></label></li>
       </ul>
-      <div class="note"><b>Cuma satu orang di frame.</b> Frame dengan dua orang otomatis nggak masuk CSV. Yang nunggu giliran, berdiri di luar jangkauan kamera.</div>
     </div>
   </div>
 </section>
 
-<section class="band sec" id="prep">
+<section class="band sec" id="r1">
   <div class="in">
-    <h2>Persiapan · 10 menit</h2>
-    <ul class="list" data-k="prep">
-      <li><label><input type="checkbox"><div><b>Webcam setinggi dada (±1,3–1,5 m)</b>, agak nunduk dikit<small>Orang berdiri 2,5–4 m dari kamera. Seluruh badan kepala sampai kaki harus kelihatan.</small></div></label></li>
-      <li><label><input type="checkbox"><div><b>Cahaya dari depan/samping</b><small>Jangan membelakangi jendela, nanti jadi siluet.</small></div></label></li>
-      <li><label><input type="checkbox"><div><b>Update kode &amp; library</b></div></label><div class="cmd"><pre>git pull
-uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 1</b><small>Rakitan ESP32 nggak perlu nyala. Webcam eksternal nggak kebaca? Ganti <code>--source 1</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak1.csv</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Tes 10 detik</b><small>Berdiri di depan kamera: kotak muncul di badan, pojok kiri bawah tulisan JEDA. Belum usah pencet angka.</small></div></label></li>
-    </ul>
-  </div>
-</section>
-
-<section class="band sec" id="b1">
-  <div class="in">
-    <h2>Babak 1 · terang, gerak natural · ±13 menit</h2>
-    <p>Tiap segmen <b>30 detik</b>. Gerak natural: maju 2 langkah, mundur, nengok kiri-kanan, berhenti sebentar, badan miring dikit. Tiap orang helm warna beda.</p>
-    <label class="switch"><input type="checkbox" id="onevest"> Rompi kita cuma 1</label>
-    <p id="vestnote" class="note" hidden>Urutannya tetap 1 → 2 → 3 → 4. Habis segmen 2 (TANPA_HELM), <b>lepas rompi dan oper ke orang berikutnya</b> di luar frame. Dia pakai selama kamu rekam segmen 3 dan 4. Nambah ±5 menit.</p>
+    <h2>Ronde 1 · lampu nyala · ±7 menit</h2>
+    <p>Tiap orang 4 segmen × <b>15 detik</b>, tombol <b>1 → 2 → 3 → 4</b>. Di antara segmen pencet 0, ganti APD. Gerak natural: maju-mundur selangkah, nengok, badan miring dikit.</p>
     <div id="g1"></div>
-    <p>Selesai 4 orang: pencet <b>q</b>. Terminal nulis <code>[DATA] N baris ditulis</code>.</p>
   </div>
 </section>
 
-<section class="band sec" id="cek">
+<section class="band sec" id="r2">
   <div class="in">
-    <h2>Cek data · 1 menit</h2>
-    <p>Nanti keluar tabel baris &amp; segmen per kelas. Habis babak 1 wajar kalau masih "kurang 1 segmen".</p>
-    <div class="cmd"><pre>.venv\Scripts\python training/dataset_stats.py</pre><button class="ghost cp">Salin</button></div>
-  </div>
-</section>
-
-<section class="band sec" id="b2">
-  <div class="in">
-    <h2>Babak 2 · variasi · ±13 menit</h2>
-    <ul class="list" data-k="b2prep">
-      <li><label><input type="checkbox"><div><b>Ubah cahaya</b><small>Matiin sebagian lampu / tutup tirai, atau pindah lokasi (koridor, teras). Cahaya diukur dari gambar kamera (lihat <code>cahaya N%</code> di pojok layar), jadi laporan bisa bandingin akurasi redup vs terang.</small></div></label></li>
-      <li><label><input type="checkbox"><div><b>Geser kamera</b><small>Sedikit lebih tinggi atau lebih ke samping.</small></div></label></li>
-      <li><label><input type="checkbox"><div><b>Tukar helm &amp; rompi antar orang</b></div></label></li>
-      <li><label><input type="checkbox"><div><b>Jalankan perekam babak 2</b></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/babak2.csv</pre><button class="ghost cp">Salin</button></div></li>
-    </ul>
+    <h2>Ronde 2 · lampu sebagian mati · ±7 menit</h2>
+    <p><b>Program jangan ditutup.</b> Matikan sebagian lampu, terus ulangi persis sama. Bedanya cuma cara pegang:</p>
     <div id="g2"></div>
-    <div class="note">Variasi babak 2 itu yang bikin aturan lama Stage 2 sering salah. Kalau model kita benar di sini, itu poin kuat buat laporan.</div>
+    <p>Selesai: pencet <b>q</b>. Terminal nulis <code>[DATA] N baris ditulis</code>, harusnya ±1.500–2.000.</p>
   </div>
 </section>
 
 <section class="band sec" id="latih">
-  <div class="in">
-    <h2>Cek, tambal, latih · ±7 menit</h2>
-    <ul class="list" data-k="latih">
-      <li><label><input type="checkbox"><div><b>Cek lagi, target semua kelas OK</b><small>≥5 segmen dan ≥300 baris per kelas. Kurang? Rekam 1–2 segmen kelas itu aja ke <code>tambahan.csv</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/dataset_stats.py</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Latih model (±1 menit)</b><small>Muncul skor Decision Tree, Random Forest, Logistic Regression + aturan lama. Grafik di <code>docs/assets/classifier/metrics.md</code>.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/train_classifier.py</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Uji live</b><small>Model baru otomatis kepakai. Satu orang coba 4 kondisi, label di atas kotak ikut berubah (mis. <code>#1 TANPA_HELM 0.93</code>).</small></div></label><div class="cmd"><pre>.venv\Scripts\python vision/run_vision.py --source 0 --node gate1 --show --no-mqtt</pre><button class="ghost cp">Salin</button></div></li>
-      <li><label><input type="checkbox"><div><b>Commit (author Delima)</b><small><code>data/ppe-clf/</code> dan <code>docs/assets/classifier/</code>. File model nggak di-commit.</small></div></label></li>
-    </ul>
-  </div>
-</section>
-
-<section class="band sec" id="footage">
   <div class="in two">
     <div>
-      <h2>Footage buat video</h2>
-      <ul class="list" data-k="foot">
-        <li><label><input type="checkbox"><div><b>"Data &amp; model"</b><small>HP dari belakang bahu Delima: layar REC + orang di depan kamera + jari pencet angka. 2–3 klip @10 detik. Sekalian screen record (Win+Alt+R).</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>B-roll "Masalahnya apa?"</b><small>Pekerja PATUH jalan masuk frame dari samping (babak 1).</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Hasil training</b><small>Screen record terminal + buka confusion matrix.</small></div></label></li>
-        <li><label><input type="checkbox"><div><b>Gladi "Demo: 4 kelas"</b><small>Uji live di atas, rekam sekalian.</small></div></label></li>
+      <h2>Cek &amp; latih · ±2 menit</h2>
+      <ul class="list" data-k="latih">
+        <li><label><input type="checkbox"><div><b>Cek data</b><small>Harus nulis "Semua kelas aman".</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/dataset_stats.py</pre><button class="ghost cp">Salin</button></div></li>
+        <li><label><input type="checkbox"><div><b>Latih model</b><small>Hasil di <code>docs/assets/classifier/</code>. Commit (author Delima) atau kabari aja biar dibantu cek.</small></div></label><div class="cmd"><pre>.venv\Scripts\python training/train_classifier.py</pre><button class="ghost cp">Salin</button></div></li>
       </ul>
     </div>
     <div>
       <h2>Kalau ada yang salah</h2>
       <ul class="list">
-        <li><label><div><b>Salah pencet label</b><small>Pencet 0, terus pencet label yang benar. Catat jamnya dan bilang ke Delima, biar segmen itu dibuang.</small></div></label></li>
-        <li><label><div><b>Kotak nggak muncul / FPS rendah</b><small>Cek charger nyolok, restart laptop. Orang terlalu jauh? Maju ke 2,5 m.</small></div></label></li>
-        <li><label><div><b>Orang lain masuk frame</b><small>Santai, frame itu otomatis dilewati.</small></div></label></li>
+        <li><label><div><b>Salah pencet</b><small>Pencet 0, lalu label yang benar. Potongan di bawah 5 detik dibuang otomatis.</small></div></label></li>
+        <li><label><div><b>Orang lain masuk frame</b><small>Santai, frame dua orang otomatis nggak direkam.</small></div></label></li>
       </ul>
       <div class="prog" aria-hidden="true"><div></div></div>
       <p id="count" style="color:var(--mute);font-size:14px"></p>
       <button class="ghost" id="reset">Hapus semua centang</button>
-      <p style="color:var(--mute);font-size:14px">Centangnya cuma kesimpan di HP masing-masing, jadi santai aja kalau beda sama HP teman.</p>
+      <p style="color:var(--mute);font-size:14px">Centangnya cuma kesimpan di HP masing-masing.</p>
     </div>
   </div>
 </section>
@@ -213,27 +163,25 @@ uv pip install --python .venv -r requirements.txt</pre><button class="ghost cp">
 {
 const CL={PATUH:["1","Patuh","var(--c1)"],TANPA_HELM:["2","Tanpa Helm","var(--c2)"],TANPA_ROMPI:["3","Tanpa Rompi","var(--c3)"],TANPA_APD:["4","Tanpa APD","var(--c4)"]};
 const PEOPLE=["Nopal","Chris","Kalingga","Delima"];
-const B1={PATUH:"helm + rompi dipakai rapi, menghadap kamera",TANPA_HELM:"rompi dipakai, helm dipegang di tangan / ditenteng di pinggang",TANPA_ROMPI:"helm dipakai, rompi dilepas (baju biasa)",TANPA_APD:"nggak pakai apa-apa (boleh topi biasa)"};
-const B2={PATUH:"jalan menyamping, badan miring, sesekali menjauh ke 4 m",TANPA_HELM:"pakai topi biasa/kupluk, atau helm dikepit di ketiak",TANPA_ROMPI:"rompi disampirkan di bahu / dipegang; baju oranye kalau ada",TANPA_APD:"helm + rompi ditenteng, nggak dipakai"};
-const STRIP=[["prep","Persiapan",10],["b1","Babak 1",13],["cek","Cek",2],["b2","Babak 2",13],["latih","Latih & uji",7]];
-let st={};try{st=JSON.parse(localStorage.getItem("iris-rekam")||"{}")}catch(e){}
-const save=()=>{try{localStorage.setItem("iris-rekam",JSON.stringify(st))}catch(e){}};
+const R1={PATUH:"helm + rompi dipakai",TANPA_HELM:"lepas helm, pegang di tangan",TANPA_ROMPI:"helm dipakai lagi, rompi dilepas dan dipegang",TANPA_APD:"lepas helm juga, dua-duanya dipegang"};
+const R2={PATUH:"helm + rompi dipakai",TANPA_HELM:"helm dikepit di ketiak",TANPA_ROMPI:"rompi disampirkan di bahu",TANPA_APD:"helm dikepit, rompi disampirkan"};
+const STRIP=[["prep","Persiapan",4],["r1","Ronde 1",7],["r2","Ronde 2",7],["latih","Cek & latih",2]];
+let st={};try{st=JSON.parse(localStorage.getItem("iris-rekam-v2")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("iris-rekam-v2",JSON.stringify(st))}catch(e){}};
 document.getElementById("strip").innerHTML=STRIP.map(([id,n,m],i)=>`<a href="#${id}" class="${i%2?"alt":""}" style="flex:${m}"><b>${n}</b><i>${m} mnt</i></a>`).join("");
 document.getElementById("keys").innerHTML=Object.entries(CL).map(([k,[n,l,c]])=>`<div class="key"><b>${n}</b><span>${l}</span><i style="background:${c}"></i></div>`).join("")+`<div class="key"><b>0</b><span>Jeda</span><i style="background:var(--line)"></i></div><div class="key"><b>q</b><span>Selesai &amp; simpan</span><i style="background:var(--line)"></i></div>`;
 const grid=(id,V)=>{document.getElementById(id).innerHTML=Object.entries(CL).map(([k,[n,l,c]])=>`<div class="row"><div><span class="tag"><i style="background:${c}"></i>${n} · ${l}</span><div class="var">${V[k]}</div></div><div class="who">${PEOPLE.map(p=>`<label><input type="checkbox" data-id="${id}-${k}-${p}">${p}</label>`).join("")}</div></div>`).join("")};
-grid("g1",B1);grid("g2",B2);
+grid("g1",R1);grid("g2",R2);
 document.querySelectorAll(".list[data-k]").forEach(ul=>ul.querySelectorAll("input[type=checkbox]").forEach((b,i)=>b.dataset.id=ul.dataset.k+"-"+i));
 const boxes=[...document.querySelectorAll("input[data-id]")];
 const prog=()=>{const d=boxes.filter(b=>b.checked).length;document.querySelector(".prog div").style.width=(100*d/boxes.length)+"%";document.getElementById("count").textContent=`${d} dari ${boxes.length} langkah dicentang`};
 boxes.forEach(b=>{b.checked=!!st[b.dataset.id];b.addEventListener("change",()=>{st[b.dataset.id]=b.checked;save();prog()})});
 prog();
-const ov=document.getElementById("onevest"),vn=document.getElementById("vestnote");
-ov.checked=!!st.onevest;vn.hidden=!ov.checked;ov.addEventListener("change",()=>{st.onevest=ov.checked;vn.hidden=!ov.checked;save()});
-document.getElementById("reset").addEventListener("click",()=>{st={};save();boxes.forEach(b=>b.checked=false);ov.checked=false;vn.hidden=true;prog()});
+document.getElementById("reset").addEventListener("click",()=>{st={};save();boxes.forEach(b=>b.checked=false);prog()});
 document.querySelectorAll(".cp").forEach(b=>b.addEventListener("click",async()=>{const t=b.previousElementSibling.textContent;try{await navigator.clipboard.writeText(t);b.textContent="Tersalin"}catch(e){b.textContent="Salin manual"}setTimeout(()=>b.textContent="Salin",1500)}));
-const out=document.getElementById("t");let tm=null,left=30,ac=null;
+const SEG=15,out=document.getElementById("t");let tm=null,left=SEG,ac=null;
 const beep=()=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)}catch(e){}};
-const reset=()=>{clearInterval(tm);tm=null;left=30;out.textContent=left};
+const reset=()=>{clearInterval(tm);tm=null;left=SEG;out.textContent=left};
 document.getElementById("go").addEventListener("click",()=>{reset();try{ac=ac||new AudioContext()}catch(e){}tm=setInterval(()=>{left--;out.textContent=left;if(left<=0){clearInterval(tm);tm=null;beep();out.textContent="0"}},1000)});
 document.getElementById("stop").addEventListener("click",reset);
 }
