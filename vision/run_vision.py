@@ -42,8 +42,11 @@ def parse_roi(text: str | None):
 LABEL_KEYS = {ord(str(i + 1)): c for i, c in enumerate(CLASSES)}  # tombol 1-4 -> label, 0 -> jeda
 
 
-def draw(frame, persons, states, inside, roi, fps, rec=None, light=None):
+def draw(frame, persons, states, inside, roi, fps, rec=None, light=None, items=()):
     h, w = frame.shape[:2]
+    for name, box, color in items:  # kotak helm/rompi tipis: cek cepat apakah YOLO mengenali APD yang dipakai
+        cv2.rectangle(frame, (int(box.x1), int(box.y1)), (int(box.x2), int(box.y2)), color, 1)
+        cv2.putText(frame, name, (int(box.x1), int(box.y2) + 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1)
     if roi:
         pts = [(int(x * w), int(y * h)) for x, y in roi]
         cv2.polylines(frame, [np.array(pts, dtype=np.int32)], True, (255, 200, 0), 2)
@@ -189,7 +192,8 @@ def main() -> None:
             if ok and tid >= 0:
                 summary[tid] = st
         if args.show or (args.debug_dir and frames % args.debug_every == 0):
-            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light)
+            items = [("helm", b, (0, 220, 255)) for b in helmets] + [("rompi", b, (255, 160, 0)) for b in vests]
+            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light, items)
             if args.debug_dir:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)
