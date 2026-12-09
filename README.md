@@ -36,8 +36,10 @@
 > **For English readers.** IRIS is a PPE compliance gate we built for Samsung Innovation Campus Batch 8. A webcam
 > feeds a fine-tuned YOLO26m detector, a small scikit-learn classifier decides whether each person is actually
 > *wearing* their helmet and vest (not just carrying them), and the verdict travels over MQTT (TLS) to an ESP32 that
-> moves a servo barrier, LEDs, a buzzer and an OLED screen. Our Stage 2 (IoT) entry placed #2 of 88 teams, and Stage 3
-> (AI) is in progress. The rest of this page is in Indonesian, but the pictures should carry you through.
+> moves a servo barrier, LEDs, a buzzer and an OLED screen. Our Stage 2 (IoT) entry placed #2 of 88 teams. In Stage 3
+> (AI) we trained the classifier on 3,235 rows we recorded ourselves: it scores a macro F1 of 0.79, while our old
+> hand-written Stage 2 rule scores 0.82 on the same test set. So it matches the rule, it doesn't beat it yet, and we
+> say so. The rest of this page is in Indonesian, but the pictures should carry you through.
 
 ---
 
@@ -106,11 +108,12 @@ Kami hanya menulis angka yang sudah kami ukur sendiri, lengkap dengan sumbernya.
 <tr>
 <td align="center"><h3>6 dari 6</h3>skenario uji utama lulus<br><sub>webcam, helm, dan rompi asli</sub></td>
 <td align="center"><h3>&lt; 1,2 s</h3>dari data deteksi dikirim sampai ESP32 bereaksi<br><sub>uji end-to-end T1–T5: 0,78–1,12 s</sub></td>
-<td align="center"><h3>⏳</h3>akurasi classifier Stage 3<br><sub>menunggu dataset yang sedang kami rekam</sub></td>
+<td align="center"><h3>0,79 vs 0,82</h3>F1 classifier Stage 3 vs aturan Stage 2<br><sub>segmen rekaman yang tidak pernah dilihat model</sub></td>
 </tr>
 </table>
 
-<sub>Sumber: <a href="docs/assets/model/metrics.md">metrik model</a> dan <a href="docs/testing-log.md">log pengujian</a>.
+<sub>Sumber: <a href="docs/assets/model/metrics.md">metrik YOLO</a>, <a href="docs/assets/classifier/metrics.md">metrik
+classifier</a>, dan <a href="docs/testing-log.md">log pengujian</a>.
 Angka FPS di atas khusus untuk <code>model.track</code>, tanpa tampilan dan MQTT. Dengan pipeline lengkap, angkanya
 sekitar 75 FPS (uji V9).</sub>
 
@@ -151,8 +154,8 @@ switch <code>ROLE</code>. Switch <code>SOURCE</code> memilih data dari kamera (l
 
 </div>
 
-> **Belum ada:** cuplikan rakitan fisik Stage 3, dengan webcam dan palang servo sungguhan. Menyusul setelah videonya
-> kami rekam.
+> **Rakitan fisiknya sudah jalan** (hasil ujinya ada di bagian [Hardware](#hardware)). Foto dan cuplikannya menyusul
+> bareng video demo Stage 3.
 
 ## Di balik layar
 
@@ -168,7 +171,7 @@ Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
 2. **Classifier menimbang.** Posisi dan keyakinan kotak-kotak tadi diringkas menjadi 17 angka per orang. Dari situ,
    classifier scikit-learn menjawab satu pertanyaan: helm dan rompinya benar-benar *dipakai*, atau cuma dibawa? Ada
    tiga kandidat (Decision Tree, Random Forest, dan Logistic Regression), dan yang menang di *cross-validation* yang
-   kami pakai.
+   kami pakai. Saat ini yang menang Logistic Regression.
 3. **Hasilnya dikirim** lewat MQTT dengan TLS sebagai `detection.prediction`, bersama *heartbeat* setiap detik.
 4. **ESP32 bertindak.** Di firmware tidak ada tumpukan `if-else` soal APD. ESP32 cukup mencari kelas yang diterima
    di tabel `CLASS_TABLE`, lalu menjalankan baris yang cocok:
@@ -188,8 +191,9 @@ Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
 > **Kenapa repot-repot pakai classifier?** Di Stage 2, kami menentukan "helm dipakai" dengan aturan buatan sendiri:
 > tepi atas helm harus berada di 20% teratas kotak orang. Angka 20% itu kami tetapkan sendiri setelah beberapa kali
 > uji. Di Stage 3, batasnya dipelajari classifier dari rekaman nyata, termasuk orang yang menenteng helm atau
-> menyampirkan rompi di bahu. Selama file modelnya belum ada, pipeline kembali ke aturan lama (`model = "rule"`), jadi
-> sistemnya tetap jalan.
+> menyampirkan rompi di bahu. Hasilnya belum lebih baik dari aturan lama, tapi juga tidak kalah jauh (lihat
+> [Hasil Stage 3](#hasil-stage-3)). Selama file modelnya belum ada, pipeline kembali ke aturan lama
+> (`model = "rule"`), jadi sistemnya tetap jalan.
 
 <details>
 <summary><b>State machine ESP32</b></summary>
@@ -255,7 +259,7 @@ Contoh isi `prediction` di dalam payload `detection`:
 
 ```json
 "prediction": {
-  "cls": "TANPA_HELM", "conf": 0.91, "model": "random_forest", "violation_s": 3.5,
+  "cls": "TANPA_HELM", "conf": 0.91, "model": "logistic_regression", "violation_s": 3.5,
   "probs": {"PATUH": 0.05, "TANPA_APD": 0.03, "TANPA_HELM": 0.91, "TANPA_ROMPI": 0.01}
 }
 ```
@@ -263,6 +267,68 @@ Contoh isi `prediction` di dalam payload `detection`:
 Format semua payload ada di [docs/design.md](docs/design.md) bagian 5.
 
 </details>
+
+## Hasil Stage 3
+
+Datanya kami rekam sendiri pada 9 Desember 2026, di titik yang sama dengan kamera gerbang. Dua anggota bergantian
+jadi aktor, yang lain memegang laptop dan menekan tombol label. Helm yang tidak dipakai sengaja ditenteng atau
+dikepit, rompinya disampirkan di bahu, karena kasus seperti itulah yang bisa menipu aturan Stage 2.
+
+| | |
+|---|---|
+| Data bersih | **3.235 baris** dari 28 segmen rekaman (mentah 3.242) |
+| Per kelas | PATUH 999 · TANPA_HELM 808 · TANPA_ROMPI 748 · TANPA_APD 680 |
+| Kondisi | 2 aktor, 2 set helm dan rompi (warna rompi beda), 1 ruangan, 2 kondisi cahaya: lampu nyala dan sebagian dimatikan |
+| Split | per segmen, bukan per baris: 21 segmen (2.521 baris) untuk train, 7 segmen (714 baris) untuk test |
+| Fitur | 17 angka per orang dari hasil YOLO (posisi dan keyakinan helm, rompi, kepala, relatif terhadap badan) |
+
+Kenapa split per segmen? Frame yang berurutan dari satu klip hampir kembar. Kalau dibagi acak, model seperti melihat
+bocoran soal ujian. Dengan split per segmen, satu klip utuh selalu ada di train atau di test, tidak pernah di keduanya.
+
+| Model (data test) | F1 macro | Akurasi |
+|---|---|---|
+| Decision Tree | 0,582 | 0,587 |
+| Random Forest | 0,725 | 0,738 |
+| **Logistic Regression** (dipakai) | **0,790** | **0,808** |
+| Aturan geometri Stage 2 (pembanding) | 0,822 | 0,839 |
+
+Model dipilih dari skor *cross-validation* di data train (0,756), bukan dari skor test. Sebagai cek kedua, kami
+menjalankan uji *leave-one-segment-out*: setiap segmen bergiliran jadi data uji, jadi seluruh 3.235 baris pernah
+diuji. Hasilnya model 0,780, aturan 0,785. Kesimpulan jujurnya: **dengan data ini, model setara dengan aturan buatan
+tangan, belum lebih baik.** Bedanya, model sampai ke angka itu tanpa satu pun ambang yang kami tulis sendiri.
+
+<div align="center">
+<img src="docs/assets/classifier/confusion_matrix.png" width="49%" alt="Confusion matrix Logistic Regression di data test">
+<img src="docs/assets/classifier/confusion_matrix_rule.png" width="49%" alt="Confusion matrix aturan geometri Stage 2 di data test yang sama">
+
+<sub>Kiri: Logistic Regression. Kanan: aturan Stage 2 di data test yang sama. Titik lemah model ada di baris bawah:
+dari 146 baris TANPA_APD, cuma 74 yang benar, 40 dikira TANPA_HELM (recall 0,51).</sub>
+</div>
+
+<br>
+
+**Kenapa cuma 17 fitur, padahal yang dicatat 23?** Enam fitur sisanya menggambarkan orangnya, bukan APD-nya: ukuran
+badan, posisi kaki di frame, keyakinan deteksi orang, dan kecerahan area badan. Dengan hanya dua aktor, angka-angka
+itu lebih menandai siapa berdiri di mana dan di bawah lampu apa. Modelnya jadi menghafal segmen. Setelah enam fitur
+itu dibuang, F1 *leave-one-segment-out* naik dari 0,751 ke 0,780, dan F1 di data test dari 0,649 ke 0,790. Keenamnya
+tetap dicatat di CSV ([`vision/features.py`](vision/features.py), `MODEL_FEATURES`).
+
+**Pengaruh cahaya.** Cahaya kami ukur dari gambar kamera (`frame_brightness`), bukan dari sensor. Data test dibagi
+tiga kelompok sama besar menurut kecerahannya:
+
+| Cahaya kamera | Akurasi model | Akurasi aturan Stage 2 |
+|---|---|---|
+| redup (9–57%) | 0,731 | 0,765 |
+| sedang (57–59%) | 0,903 | 0,933 |
+| terang (59–64%) | 0,790 | 0,819 |
+
+Saat lampu sebagian dimatikan, model dan aturan turun dengan pola yang sama. Kelompok sedang dan terang sama-sama
+lampu nyala dan cuma beda beberapa persen kecerahan, jadi selisih di antara keduanya lebih mungkin karena segmennya,
+bukan cahayanya.
+
+Semua angka, grafik, dan perbandingan ketiga model ada di
+[docs/assets/classifier/metrics.md](docs/assets/classifier/metrics.md). Data rekamannya (CSV, tanpa gambar dan
+wajah) ada di [data/ppe-clf/](data/ppe-clf/), jadi angkanya bisa kamu hitung ulang sendiri.
 
 ## Yang kami pelajari dengan cara susah
 
@@ -285,6 +351,13 @@ tercatat di [log pengujian](docs/testing-log.md).
   ([metrik model](docs/assets/model/metrics.md))
 - **Laptopnya mati mendadak.** Percobaan training dengan batch 8 membuat laptop mati total di tengah validasi. Kami
   turun ke batch 4, mencatat suhu dan daya GPU selama training, dan memastikan charger tercolok dengan kencang.
+- **Modelnya menghafal orang, bukan APD.** Model pertama di Stage 3 memakai 23 fitur dan skornya di data test cuma
+  0,649. Ternyata ukuran badan dan posisi berdiri sudah cukup untuk menebak segmen mana yang sedang dilihat. Enam
+  fitur itu kami keluarkan dari model. (lihat [Hasil Stage 3](#hasil-stage-3))
+- **ESP32 tidak mau masuk hotspot.** Hotspot HP ternyata di 5 GHz dengan WPA3, sedangkan ESP32 cuma bisa 2,4 GHz.
+  Setelah hotspot dipindah ke 2,4 GHz WPA2, ESP32 langsung tersambung.
+- **Programnya membuka kamera yang salah.** Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor
+  webcam bergeser dan vision malah membuka kamera HP. Sekarang nomor `--source` kami cek dulu sebelum mulai.
 
 ## Hardware
 
@@ -309,6 +382,19 @@ bukan alasan yang bagus. Cahaya, yang memang memengaruhi akurasi, kami ukur lang
 (`frame_brightness`), jadi pengaruhnya tetap bisa dianalisis tanpa sensor tambahan. Servo SG90 justru tidak ada di
 kit, jadi kami beli sendiri. Panduan merakitnya, lengkap dengan sketch untuk mengetes komponen satu per satu, ada di
 [`stage3-hardware/`](stage3-hardware/).
+
+**Yang sudah kami uji di board asli** (5 dan 9 Desember 2026, webcam USB, helm dan rompi sungguhan):
+
+- **Patuh, palang naik.** Orang dengan helm dan rompi dikenali `PATUH` lewat kamera, servo membuka palang, LED hijau
+  menyala, lalu palang menutup sendiri setelah 5 detik.
+- **Helm cuma dipegang, ditolak.** Palang tetap tertutup, buzzer berbunyi, dan OLED menulis APD yang kurang: helm.
+- **Server dimatikan, gerbang terkunci.** Sekitar 8 detik kemudian ESP32 masuk `FAULT`, palang terkunci, OLED menulis
+  `OFFLINE`. Begitu server hidup lagi, ESP32 pulih sendiri.
+- **Servo tidak bikin ESP32 restart.** Servo dapat 5 V dari pin `VIN`, dan selama pengujian ESP32 tidak pernah
+  reset saat palang bergerak.
+
+Mode zona sudah ada di firmware dan lulus di simulasi Wokwi Stage 2, tapi belum kami uji di board asli. Ujinya
+dijadwalkan 10 Desember 2026.
 
 ## Coba sendiri
 
@@ -359,12 +445,13 @@ Mode simulasi membuat data contohnya sendiri, jadi tidak butuh internet, ESP32, 
 .venv\Scripts\streamlit run dashboard/app.py
 
 # 2. Server vision: webcam, YOLO, classifier, lalu kirim ke MQTT
-#    --source = nomor kamera (0 = kamera bawaan; di laptop tim, webcam USB = 1)
+#    --source = nomor kamera (0 = kamera bawaan; di laptop tim, webcam USB = 1).
+#    Nomornya bisa bergeser kalau ada kamera lain yang tersambung, misalnya HP jadi webcam (di laptop tim jadi 2).
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
 
 # 3. ESP32: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.
 #    Untuk rakitan fisik (dari folder firmware/): salin src/secrets.example.h jadi src/secrets.h,
-#    isi nama dan password WiFi, lalu:
+#    isi nama dan password WiFi (harus 2,4 GHz dan WPA2; ESP32 tidak bisa 5 GHz), lalu:
 pio run -e esp32dev -t upload
 pio device monitor
 ```
@@ -430,7 +517,12 @@ diperbaiki, kami catat di [docs/testing-log.md](docs/testing-log.md).
 <sub>Enam skenario di atas diuji resmi di Stage 2 memakai webcam, helm, dan rompi asli. Buktinya ada di video demo
 dan <code>docs/assets/demo/events-rekaman.csv</code>. Di luar itu masih ada 8 uji logika di Wokwi, 10 uji end-to-end
 MQTT, 13 uji pipeline vision, 5 uji dashboard, dan 21 unit test. Firmware di-build untuk dua target,
-<code>esp32dev</code> dan <code>wokwi</code>. Uji di board asli menyusul setelah rakitan Stage 3 selesai.</sub>
+<code>esp32dev</code> dan <code>wokwi</code>.</sub>
+
+Di Stage 3, skenarionya kami ulang di rakitan fisik dengan classifier yang sudah dilatih. Sampai 9 Desember:
+`PATUH` membuka palang, orang tanpa helm ditolak, dan fail-safe lulus. Skenario dua orang sudah lulus dengan aturan
+cadangan. Sisanya, termasuk mode zona, "rompi disampirkan", dan "pelanggar masuk saat palang terbuka", diuji
+10 Desember. Hasil lengkapnya masuk ke laporan Stage 3.
 
 ## Sampai mana sekarang
 
@@ -440,14 +532,15 @@ MQTT, 13 uji pipeline vision, 5 uji dashboard, dan 21 unit test. Firmware di-bui
 - [x] YOLO26m dilatih dengan 5 dataset publik, dirilis sebagai [`model-v1`](https://github.com/NaufalFahrozi/iris-ppe/releases/tag/model-v1)
 - [x] Simulasi Wokwi, dashboard, laporan, dan video demo
 
-**Stage 3 · AI: Crafting Thoughts for Machine.** Sedang kami kerjakan.
+**Stage 3 · AI: Crafting Thoughts for Machine.** Sedang kami kerjakan, tenggat 11 Desember 2026.
 - [x] Pipeline classifier scikit-learn: fitur, perekam dataset, training dan evaluasi, inferensi live
 - [x] Firmware untuk rakitan fisik: aktuator mengikuti kelas dari model, hardware tetap set Stage 2
 - [x] Cahaya diukur dari gambar kamera, lengkap dengan analisis akurasi per tingkat cahaya
 - [x] Dashboard pindah ke Streamlit, lengkap dengan mode simulasi
-- [ ] Merakit hardware fisik dan mengujinya di board asli
-- [ ] Merekam dataset tim, melatih classifier, dan memasukkan metriknya ke laporan
-- [ ] Video demo Stage 3
+- [x] Merekam dataset tim (3.235 baris) dan melatih classifier (F1 0,79, setara aturan Stage 2)
+- [x] Rakitan fisik: gerbang dan fail-safe lulus di board asli
+- [ ] Uji mode zona dan skenario sisanya di board asli (10 Desember)
+- [ ] Laporan dan video demo Stage 3
 
 ## Isi repo
 
@@ -484,6 +577,11 @@ Batch 8**. Hampir semuanya dikerjakan bareng di satu laptop. Rincian siapa menge
 - Akurasinya masih dipengaruhi cahaya, sudut kamera, orang yang saling menutupi, dan kerumunan. Pengaruh cahaya kami
   ukur dari kecerahan gambar kamera dan kami laporkan per tingkat cahaya. Orang yang ikut masuk
   menempel di belakang orang lain (*tailgating*) juga belum sepenuhnya tertangkap.
+- Classifier-nya baru belajar dari dua orang di satu ruangan, dalam satu malam rekaman. Segmen di data test memang
+  belum pernah dilihat model, tapi orangnya tetap dua orang yang sama, jadi kinerjanya untuk orang dan tempat lain
+  belum teruji. Topi biasa dan baju oranye juga belum direkam, jadi model belum kenal dua kasus itu.
+- Orang tanpa helm dan tanpa rompi masih sering dibaca `TANPA_HELM` atau `TANPA_ROMPI`. Gerbangnya tetap menolak,
+  tapi OLED hanya menyebut satu APD yang kurang.
 - Kapasitas satu GPU terbatas. Server vision yang terpusat juga berarti kalau server itu mati, semua titik ikut
   berhenti. Karena itulah ada fail-safe.
 - Broker MQTT yang kami pakai bersifat publik: tanpa autentikasi dan tanpa jaminan layanan. Host, port, kredensial,
@@ -511,5 +609,5 @@ Kode di repo ini dirilis di bawah [GNU AGPL-3.0](LICENSE), mengikuti Ultralytics
 
 <div align="center">
 <br>
-<sub>Dikerjakan dengan banyak kopi, satu-satunya rompi yang kami punya, dan laptop yang pernah mati mendadak di tengah training. 🦺</sub>
+<sub>Dikerjakan dengan banyak kopi, rompi yang dulu cuma satu, dan laptop yang pernah mati mendadak di tengah training. 🦺</sub>
 </div>
