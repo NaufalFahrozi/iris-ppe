@@ -26,7 +26,18 @@ from store import EVENT_CSV, MqttSource, Store  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 CLASSIFIER_DIR = ROOT / "docs" / "assets" / "classifier"  # keluaran training classifier (metrics.md, png)
 
-NODES = ["gate1", "zoneA"]  # sama dengan firmware/src/config.h
+ALL_NODES = ["gate1", "zoneA"]  # sama dengan firmware/src/config.h
+
+
+def shown_nodes() -> list[str]:
+    """Node yang ditampilkan. Contoh hanya gerbang: streamlit run dashboard/app.py -- --nodes gate1"""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--nodes", default=",".join(ALL_NODES))
+    args, _ = ap.parse_known_args(sys.argv[1:])
+    return [n for n in args.nodes.split(",") if n in ALL_NODES] or ALL_NODES
+
+
+NODES = shown_nodes()
 NODE_TITLE = {"gate1": "Gerbang masuk", "zoneA": "Zona kerja A"}
 BIN_S = 30           # lebar bin grafik (detik)
 STALE_S = 15         # status node / data kamera lebih tua dari ini dianggap offline
