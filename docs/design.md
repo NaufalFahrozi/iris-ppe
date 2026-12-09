@@ -315,7 +315,6 @@ dari rekaman webcam tim.
 | Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
 
 **Cahaya:** IRIS tidak memakai sensor cahaya. Kecerahan diukur dari gambar kamera dengan dua cara: kecerahan area
-orang (`brightness`) adalah salah satu dari 23 fitur, sedangkan kecerahan seluruh frame (`frame_brightness`) hanya
-dicatat di CSV dan dikirim ke dashboard. Nilai kedua ini sengaja **bukan** fitur, supaya model tidak menghafal kondisi
-ruangan saat rekaman; gunanya untuk analisis "akurasi vs cahaya" di laporan (`accuracy_vs_brightness.png`).
+orang (`brightness`) dan kecerahan seluruh frame (`frame_brightness`) sama-sama hanya dicatat di CSV (yang kedua juga
+dikirim ke dashboard). Keduanya sengaja **bukan** input model, supaya model tidak menghafal kondisi ruangan saat rekaman; gunanya untuk analisis "akurasi vs cahaya" di laporan (`accuracy_vs_brightness.png`).
 
