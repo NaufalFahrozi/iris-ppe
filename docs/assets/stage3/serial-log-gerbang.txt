@@ -1,0 +1,106 @@
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822340,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=34.6
+[STATUS] {"ts":1796822340,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":34.6,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822341,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_helm conf=0.67 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_helm missing=helmet persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_helm missing=helmet persons=1 duration_s=1.5
+[STATUS] {"ts":1796822343,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":1,"violation_s":1.5,"cls":"tanpa_helm","conf":0.67,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822344,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=1.1
+[STATUS] {"ts":1796822345,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":1.1,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATUS] {"ts":1796822350,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":6.5,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[STATUS] {"ts":1796822355,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":11.2,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822355,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=12.5
+[STATUS] {"ts":1796822356,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":12.5,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.69 model=logistic_regression driver=ml persons=1
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822360,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=16.5
+[STATUS] {"ts":1796822360,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":16.5,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822362,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=18.7
+[STATUS] {"ts":1796822362,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":18.7,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822363,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.76 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=19.3
+[STATUS] {"ts":1796822363,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":19.3,"cls":"tanpa_apd","conf":0.76,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.74 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_helm conf=0.27 model=logistic_regression driver=ml persons=1
+[STATE] DENIED cls=tanpa_helm missing=helmet
+[STATUS] {"ts":1796822365,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":1,"violation_s":11.3,"cls":"tanpa_helm","conf":0.27,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.73 model=logistic_regression driver=ml persons=2
+[STATE] DENIED cls=tanpa_apd missing=helmet,vest
+[STATUS] {"ts":1796822365,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":2,"violation_s":22.2,"cls":"tanpa_apd","conf":0.73,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.72 model=logistic_regression driver=ml persons=1
+[STATUS] {"ts":1796822368,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":23.8,"cls":"tanpa_apd","conf":0.72,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.73 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.71 model=logistic_regression driver=ml persons=1
+[STATUS] {"ts":1796822373,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":29.9,"cls":"tanpa_apd","conf":0.71,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.73 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.59 model=logistic_regression driver=ml persons=1
+[ML] cls=tanpa_apd conf=0.58 model=logistic_regression driver=ml persons=2
+[ML] cls=tanpa_apd conf=0.57 model=logistic_regression driver=ml persons=1
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822376,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.70 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=1 duration_s=32.4
+[STATUS] {"ts":1796822376,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":1,"violation_s":32.4,"cls":"tanpa_apd","conf":0.70,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822376,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.66 model=logistic_regression driver=ml persons=2
+[STATE] IDLE -> DENIED cls=tanpa_apd missing=helmet,vest persons=2
+[EVENT] node=gate1 type=denied cls=tanpa_apd missing=helmet,vest persons=2 duration_s=32.8
+[STATUS] {"ts":1796822376,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":2,"violation_s":32.8,"cls":"tanpa_apd","conf":0.66,"driver":"ml"}
+[ML] cls=tanpa_helm conf=0.87 model=logistic_regression driver=ml persons=1
+[STATE] DENIED cls=tanpa_helm missing=helmet
+[STATUS] {"ts":1796822376,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":1,"violation_s":5.7,"cls":"tanpa_helm","conf":0.87,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.68 model=logistic_regression driver=ml persons=2
+[STATE] DENIED cls=tanpa_apd missing=helmet,vest
+[STATUS] {"ts":1796822377,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet","vest"],"person_count":2,"violation_s":33.5,"cls":"tanpa_apd","conf":0.68,"driver":"ml"}
+[ML] cls=tanpa_apd conf=0.69 model=logistic_regression driver=ml persons=1
+[ML] cls=tanpa_helm conf=0.87 model=logistic_regression driver=ml persons=1
+[STATE] DENIED cls=tanpa_helm missing=helmet
+[STATUS] {"ts":1796822377,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":1,"violation_s":6.6,"cls":"tanpa_helm","conf":0.87,"driver":"ml"}
+[ML] cls=kosong conf=1.00 model=logistic_regression driver=ml persons=0
+[STATE] DENIED -> IDLE cls=kosong missing=- persons=0
+[STATUS] {"ts":1796822378,"node":"gate1","mode":"gate","source":"live","state":"IDLE","gate":"closed","missing":[],"person_count":0,"violation_s":0.0,"cls":"kosong","conf":1.00,"driver":"ml"}
+[ML] cls=tanpa_helm conf=0.75 model=logistic_regression driver=ml persons=1
+[STATE] IDLE -> DENIED cls=tanpa_helm missing=helmet persons=1
+[EVENT] node=gate1 type=denied cls=tanpa_helm missing=helmet persons=1 duration_s=7.1
+[STATUS] {"ts":1796822378,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":1,"violation_s":7.1,"cls":"tanpa_helm","conf":0.75,"driver":"ml"}

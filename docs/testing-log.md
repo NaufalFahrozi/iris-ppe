@@ -147,3 +147,49 @@ ESP32 wokwi.com → dashboard berjalan end-to-end. Rompi belum tersedia, jadi di
 asli (2 buah). Teramati: gerbang GRANTED saat semua orang di frame berhelm dan DENIED saat ada yang tanpa helm (palang
 buka/tutup), zona NORMAL → WARNING → ALARM untuk orang tanpa helm, dashboard menampilkan status dan compliance rate.
 Uji resmi T1–T6 dengan helm + rompi dijadwalkan Jumat siang bersama rekaman video demo.
+
+## Stage 3 — Rakitan fisik dengan classifier (S1–S11)
+
+Semua skenario memakai rakitan fisik (ESP32 DevKit di breadboard), webcam USB, classifier `logistic_regression` hasil
+training 9 Desember, serta helm dan rompi sungguhan. Server vision berjalan dengan webcam, ESP32 di mode LIVE, dan
+dashboard Streamlit di mode Live. Aktor A = Christian (patuh), aktor B = Kalingga (sengaja melanggar). Uji gerbang dan
+fail-safe dilakukan 5 dan 9 Desember 2026, uji zona 10 Desember 2026 pukul 18.03–18.18 WITA, semuanya di area luar
+Perpustakaan Universitas Mulawarman, Samarinda. Lokasi dan kameranya sama dengan sesi rekam dataset, jadi hasil ini
+membuktikan sistem bekerja di kondisi kami, belum membuktikan model bekerja untuk orang dan tempat lain.
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
+|---|---|---|---|---|---|---|
+| S1 | Respons model: area kosong | Tidak ada orang di area | `KOSONG`, palang tertutup, OLED "SIAP" | Sesuai (9 Des). LED tidak tertangkap kamera | Lulus | Video demo |
+| S2 | Respons model: patuh | A memakai helm + rompi | `PATUH`, palang buka 5 s, LED hijau | `PATUH` 74%, palang buka lalu menutup sendiri, OLED "MASUK" | Lulus | Video demo; `docs/assets/readme/rakitan-respons.jpg` |
+| S3 | Respons model: tanpa helm | A tanpa helm; diulang dengan helm ditenteng dan topi biasa | `TANPA_HELM` di semua variasi | Helm dipegang: `TANPA_HELM`, ditolak, OLED "Kurang: HELM". Topi biasa belum diuji | Sebagian | Video demo; `docs/assets/stage3/serial-log-gerbang.txt` |
+| S4 | Respons model: tanpa rompi | A tanpa rompi; diulang dengan rompi disampirkan | `TANPA_ROMPI` | Rompi dipegang: `TANPA_ROMPI`, ditolak. Rompi disampirkan belum diuji | Sebagian | Video demo |
+| S5 | Respons model: tanpa APD | A tanpa helm dan rompi | `TANPA_APD` | `TANPA_APD`, ditolak, OLED "HELM + ROMPI" | Lulus | Video demo; `serial-log-gerbang.txt` |
+| S6 | Respons aktuator: patuh jadi melanggar | `PATUH` berubah ke `TANPA_ROMPI` | Palang menutup, LED merah, buzzer, OLED "Kurang: ROMPI" | `GRANTED -> DENIED` dalam 2 s (22.13.08 → 22.13.10) | Lulus | `docs/assets/stage3/events-rekaman-utama.csv` |
+| S7 | Gerbang: satu dan dua orang | A sendirian / A + B (B tanpa rompi) / B masuk saat palang terbuka | Buka / tetap tertutup / menutup + alarm | Ketiganya sesuai. B masuk: `DENIED` dalam 1 s (22.18.37 → 22.18.38, 2 orang) | Lulus | `events-rekaman-utama.csv`; video demo |
+| S8 | Zona: helm dilepas makin lama | A melepas helm dengan durasi berbeda, lalu memakainya lagi | < 3 s diabaikan, ≥ 3 s LED kuning, ≥ 8 s LED merah + buzzer, `NORMAL` saat patuh | `WARNING` 3,0–3,2 s, `ALARM` 8,0–8,1 s, 10 pelanggaran < 3 s diabaikan | Lulus | `stage3-hardware/uji-zona/` |
+| S9 | Perubahan cahaya | Lampu sebagian dimatikan | Angka cahaya turun, akurasi di kondisi redup tercatat | Sesi rekam 9 Des: cahaya ±0,58 → ±0,10; akurasi redup 0,731 (sedang 0,903). Belum diuji live | Sebagian | `docs/assets/classifier/metrics.md` |
+| S10 | Dashboard | Mode Live, lalu internet diputus dan pindah ke Simulasi | Data real-time; Simulasi tetap jalan | Live ±11 menit (9 Des) dan ±15 menit (10 Des); Simulasi jalan. Putus internet belum diuji | Sebagian | Video demo |
+| S11 | Fail-safe | Server vision dihentikan (Ctrl+C), lalu dinyalakan lagi | ≤ 8 s `FAULT`, palang terkunci, OLED "OFFLINE", pulih sendiri | `FAULT` ±8 s, OLED "OFFLINE", pulih sendiri; juga pulih saat ESP32 sempat putus ±20 s di uji zona. LED kuning tidak jelas di rekaman | Lulus | `events-rekaman-utama.csv` (`fault`, `recovered`); `rakitan-respons.jpg` |
+
+Ringkasnya 7 lulus penuh, 4 sebagian (variasi yang belum sempat diuji), dan tidak ada yang gagal.
+
+**Uji mode zona (S8), angka lengkap.** Skrip, data MQTT mentah (5.107 pesan), dan ringkasannya ada di
+`stage3-hardware/uji-zona/`. FPS server vision rata-rata 21,2 (median 19,8) dengan classifier, OBS, dan dashboard di
+laptop yang sama. Waktu dari pesan server sampai status ESP32 terbaca lagi median 423 ms (p90 592 ms, terlama 1,27 s),
+sudah termasuk bolak-balik lewat broker publik. Pesan `detection` ±4,3 per detik. Dua kelemahan dicatat: 29 dari 43
+event `cleared` terjadi karena orang sesaat tidak terdeteksi (`KOSONG`), dan alarm `TANPA_APD` tanpa ambang (16 dari 21
+selesai dalam 2 s). Firmware belum diubah untuk keduanya.
+
+**Log event selama syuting (9 Des 22.12–22.23 WITA).** 88 event gerbang: 44 `granted`, 41 `denied`, 1 `fault`, 2
+`recovered` (`docs/assets/stage3/`). Event tidak membawa label benar, jadi angka ini membuktikan rantai kamera → model
+→ MQTT → ESP32 → dashboard berjalan terus, bukan akurasi model. Akurasi classifier: `docs/assets/classifier/metrics.md`
+(Logistic Regression F1 macro 0,790, aturan Stage 2 0,822 di data test yang sama).
+
+Temuan saat merakit dan menguji (5–10 Desember):
+
+- ESP32 gagal masuk hotspot HP karena hotspot di 5 GHz dengan WPA3. Setelah dipindah ke 2,4 GHz WPA2, WiFi dan MQTT
+  langsung tersambung.
+- OLED sama sekali tidak merespons. Penyebabnya satu kabel jumper rusak; setelah diganti, OLED langsung jalan (5 Des).
+- Servo SG90 mendapat 5 V dari pin `VIN`, dengan elko 16 V di jalur 5 V dekat servo. Selama uji 5 dan 9 Des, servo
+  bergerak tanpa membuat ESP32 restart.
+- Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor webcam bergeser (webcam USB jadi indeks 2).

@@ -1,11 +1,11 @@
 # Kontribusi Anggota — IRIS
 
-Sumber untuk bab "Pembagian Peran Anggota" di laporan.
+Sumber untuk bab "Pembagian Peran Anggota" di laporan Stage 2 dan Stage 3.
 
 ## Cara kerja tim
 
 - Tim bekerja bersama dalam sesi kerja di satu laptop (laptop ketua, GPU RTX 4050), sehingga sebagian besar pekerjaan
-  dilakukan berdampingan, bukan terpisah per orang.
+  dilakukan berdampingan, bukan terpisah per orang. Di Stage 3 hal yang sama berlaku untuk perakitan, rekam data, dan uji.
 - Implementasi kode, training, dan draf dokumen dibantu **AI coding agent (Claude Code)** yang diorkestrasi oleh ketua.
   Tim menentukan konsep, aturan, dan keputusan teknis; agent menulis kode dan menjalankan pengujian; hasilnya ditinjau
   dan diuji bersama. Hal ini dinyatakan terbuka agar tidak ada klaim yang menyesatkan.
@@ -14,7 +14,51 @@ Sumber untuk bab "Pembagian Peran Anggota" di laporan.
 - Author commit di GitHub mengikuti bidang yang disentuh (kebijakan tim, lihat `CLAUDE.md` bagian 10), bukan jumlah jam
   kerja seseorang.
 
-## Pembagian per anggota
+## Stage 3 — AI: Crafting Thoughts for Machines
+
+Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 2; yang berubah isi pekerjaannya.
+
+### Muhammad Naufal Fahrozi — Project Lead & System Integrator
+
+- Arah proyek dan arsitektur Stage 3: kamera tetap satu-satunya sensor (sensor kit yang tidak cocok dicabut), dan
+  keputusan kepatuhan diserahkan ke classifier per orang dengan empat kelas.
+- Integrasi vision → classifier → MQTT → ESP32 → dashboard di rakitan fisik.
+- Koordinasi uji gerbang dan fail-safe (5 dan 9 Desember) serta uji mode zona (10 Desember).
+- Laporan Stage 3 bersama Delima.
+- Bukti: `README.md`, `CLAUDE.md`, `docs/testing-log.md` (bagian Stage 3), `stage3-hardware/uji-zona/`.
+
+### Christian Mahatma Bima Alpindo — Hardware & Embedded Engineer
+
+- Perakitan dan wiring rangkaian di breadboard, termasuk menyolder OLED.
+- Firmware penerima prediksi: aktuator mengikuti kelas dari model lewat tabel `CLASS_TABLE`.
+- Pengujian perangkat; aktor A saat rekam dataset dan uji.
+- Bukti: `stage3-hardware/`, `firmware/src/main.cpp`, `docs/assets/stage3/serial-log-gerbang.txt`.
+
+### Tua Delima Sitompul — AI & Backend Engineer
+
+- Perekaman dan pelabelan dataset classifier (9 Desember, 3.242 baris mentah, 28 segmen).
+- Fitur dari hasil YOLO, training dan evaluasi classifier (Decision Tree, Random Forest, Logistic Regression)
+  dibandingkan dengan aturan Stage 2, termasuk analisis akurasi per tingkat cahaya.
+- Server inferensi live dan dashboard Streamlit.
+- Laporan Stage 3 bersama Naufal.
+- Bukti: `vision/features.py`, `vision/ppe_classifier.py`, `training/train_classifier.py`, `data/ppe-clf/`,
+  `docs/assets/classifier/`, `dashboard/`.
+
+### Kalingga Dwindra Putraka — Product & Visual Designer
+
+- Identitas visual dan logo, desain grafis dan diagram.
+- Konsep dan editing video demo Stage 3.
+- Aktor B saat rekam dataset dan uji.
+- Bukti: `docs/iris-logo.PNG`, `docs/assets/readme/`, video demo Stage 3.
+
+| Anggota | Peran | Yang dikerjakan di Stage 3 |
+|---|---|---|
+| Muhammad Naufal Fahrozi | Project Lead & System Integrator | Arah proyek, arsitektur, integrasi, koordinasi uji gerbang dan zona, laporan |
+| Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | Perakitan dan wiring, solder OLED, firmware penerima prediksi, uji perangkat, aktor A |
+| Tua Delima Sitompul | AI & Backend Engineer | Rekam dan label dataset, fitur, training dan evaluasi classifier, server inferensi, dashboard, laporan |
+| Kalingga Dwindra Putraka | Product & Visual Designer | Logo, desain grafis dan diagram, konsep dan editing video demo, aktor B |
+
+## Stage 2 — IoT: Device & Hardware Discovery
 
 ### Muhammad Naufal Fahrozi — Project Lead & System Integrator
 
@@ -56,12 +100,12 @@ Sumber untuk bab "Pembagian Peran Anggota" di laporan.
 - Bagian laporan: cover, semua diagram/visual, screenshot & tata letak, video demo.
 - Bukti: `docs/iris-logo.PNG`, `docs/assets/`, laporan .docx di `docs/`, video demo.
 
-## Pengujian
+### Pengujian Stage 2
 
 Semua anggota ikut dalam pengujian skenario T1–T6 dan uji langsung di depan webcam dengan helm dan rompi
 (`docs/testing-log.md`, `docs/demo-runbook.md`).
 
-## Ringkasan untuk laporan (bab 13)
+### Ringkasan Stage 2 (laporan Stage 2, bab 13)
 
 | Anggota | Peran | Tanggung jawab utama |
 |---|---|---|

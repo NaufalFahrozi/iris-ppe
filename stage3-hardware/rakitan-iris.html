@@ -68,6 +68,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 <section class="band"><div class="wrap">
   <h1>Rakitan IRIS Stage 3</h1>
   <p class="lead">Chris, ini contekan buat ngerakit. Intinya gini: <b>breadboard itu papan colokan</b>, tempat nancepin LED, tombol, buzzer, sama OLED. <b>ESP32-nya ditaruh di samping</b>, bukan ditancep, terus disambung pakai kabel jumper. Gambar di bawah ini posisi semuanya.</p>
+  <div class="buy"><b>Status 10 Desember 2026:</b> rakitan ini udah jadi dan dipakai buat semua uji Stage 3 (gerbang dan fail-safe 5 &amp; 9 Des, mode zona 10 Des). Elko yang akhirnya kepasang 16 V, di jalur 5V dekat servo. Hasil ujinya ada di <code>docs/testing-log.md</code>, data uji zona di <code>stage3-hardware/uji-zona/</code>.</div>
   <div class="diagram scroll"><svg id="bb" viewBox="0 0 1000 420" role="img" aria-label="Gambar breadboard dengan posisi tiap komponen"></svg></div>
   <div class="legend"><span><b style="background:var(--sig)"></b>colok kabel dari ESP32 di sini</span><span><i style="background:var(--gnd)"></i>kabel ke GND</span><span><i style="background:var(--v33)"></i>kabel ke 3V3</span><span><i style="background:var(--v5)"></i>rail 5V</span></div>
   <p class="hint">Di HP, geser gambarnya ke samping. Cara baca breadboard: angka 1–63 itu kolom (memanjang), huruf a–j itu baris. 5 lubang dalam satu kolom (a–e) nyambung satu sama lain, begitu juga f–j. Celah tengah misahin keduanya. Rail panjang di pinggir nyambung dari ujung ke ujung.</p>
@@ -131,7 +132,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <details><summary>Sketch tes hardware (buka kalau mau lihat kodenya)</summary>
-    <p style="margin-top:10px">Ini kode tes, bukan firmware IRIS. Gunanya ngecek semua komponen satu-satu lewat Serial Monitor (115200) dan OLED. File aslinya ada di <code>stage3-hardware/iris_hw_test/</code>. Kodenya udah lulus compile (ESP32 core 3.x), tinggal dicoba di board. Kalau ada yang aneh, kasih tau Nopal/Delima.</p>
+    <p style="margin-top:10px">Ini kode tes, bukan firmware IRIS. Gunanya ngecek semua komponen satu-satu lewat Serial Monitor (115200) dan OLED. File aslinya ada di <code>stage3-hardware/iris_hw_test/</code>. Kodenya lulus compile (ESP32 core 3.x) dan udah dipakai ngecek rakitan ini di board. Kalau ada yang aneh, kasih tau Nopal/Delima.</p>
     <p><button id="copy" type="button">Salin kode</button> <span id="copied" class="mute" hidden>Udah kesalin.</span></p>
     <pre id="code">// IRIS - tes hardware rakitan fisik Stage 3 (tanpa WiFi/MQTT).
 // Upload, buka Serial Monitor 115200, lalu cek komponen satu per satu.
@@ -234,7 +235,7 @@ void loop() {
     <li><b>ESP32-CAM</b>: nggak dirakit di sini. Kamera utama tetep webcam ke laptop.</li>
   </ul></div>
   <div class="card"><h3>Buat Nopal & Delima (urusan kode)</h3><ul>
-    <li>Firmware udah disesuaikan sama rakitan ini: buzzer aktif pakai <code>digitalWrite</code>, pin sama persis kayak Stage 2. Kode sensor (PIR, LDR, DHT11, IR, relay) udah dicabut, dan firmware lulus compile.</li>
+    <li>Firmware udah disesuaikan sama rakitan ini: buzzer aktif pakai <code>digitalWrite</code>, pin sama persis kayak Stage 2. Kode sensor (PIR, LDR, DHT11, IR, relay) udah dicabut, dan firmware udah jalan di rakitan ini.</li>
     <li>WiFi hotspot: salin <code>firmware/src/secrets.example.h</code> jadi <code>secrets.h</code>, isi SSID &amp; password. File itu di-gitignore, jadi aman nggak ke-commit. Upload pakai <code>pio run -e esp32dev -t upload</code>.</li>
     <li>Slide switch nggak ada di kit, jadi ROLE/SOURCE diganti kabel jumper ke GND. Logikanya tetep sama.</li>
   </ul></div>

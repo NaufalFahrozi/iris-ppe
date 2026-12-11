@@ -6,7 +6,7 @@
 
 <p>
 <img src="https://img.shields.io/badge/SIC%20Batch%208-Stage%202%20%C2%B7%20%232%20dari%2088%20tim-f59e0b?style=for-the-badge" alt="SIC Batch 8 Stage 2: peringkat 2 dari 88 tim">
-<img src="https://img.shields.io/badge/Stage%203-sedang%20dikerjakan-38bdf8?style=for-the-badge" alt="Stage 3 sedang dikerjakan">
+<img src="https://img.shields.io/badge/Stage%203-classifier%20%2B%20rakitan%20fisik-38bdf8?style=for-the-badge" alt="Stage 3: classifier dan rakitan fisik">
 </p>
 
 <p>
@@ -37,9 +37,10 @@
 > feeds a fine-tuned YOLO26m detector, a small scikit-learn classifier decides whether each person is actually
 > *wearing* their helmet and vest (not just carrying them), and the verdict travels over MQTT (TLS) to an ESP32 that
 > moves a servo barrier, LEDs, a buzzer and an OLED screen. Our Stage 2 (IoT) entry placed #2 of 88 teams. In Stage 3
-> (AI) we trained the classifier on 3,235 rows we recorded ourselves: it scores a macro F1 of 0.79, while our old
-> hand-written Stage 2 rule scores 0.82 on the same test set. So it matches the rule, it doesn't beat it yet, and we
-> say so. The rest of this page is in Indonesian, but the pictures should carry you through.
+> (AI) we built it on a real breadboard and trained the classifier on 3,235 rows we recorded ourselves: it scores a
+> macro F1 of 0.79, while our old hand-written Stage 2 rule scores 0.82 on the same test set. So it matches the rule,
+> it doesn't beat it yet, and we say so. The rest of this page is in Indonesian, but the pictures should carry you
+> through.
 
 ---
 
@@ -106,20 +107,35 @@ Kami hanya menulis angka yang sudah kami ukur sendiri, lengkap dengan sumbernya.
 <td align="center"><h3>~78 FPS</h3>YOLO26m + ByteTrack di 640 px<br><sub>laptop tim, RTX 4050</sub></td>
 </tr>
 <tr>
-<td align="center"><h3>6 dari 6</h3>skenario uji utama lulus<br><sub>webcam, helm, dan rompi asli</sub></td>
-<td align="center"><h3>&lt; 1,2 s</h3>dari data deteksi dikirim sampai ESP32 bereaksi<br><sub>uji end-to-end T1–T5: 0,78–1,12 s</sub></td>
+<td align="center"><h3>7 + 4 dari 11</h3>skenario Stage 3 lulus penuh + sebagian<br><sub>rakitan fisik, webcam, helm dan rompi asli; tidak ada yang gagal</sub></td>
+<td align="center"><h3>0,42 s</h3>median dari pesan server sampai ESP32 berganti state<br><sub>uji zona 10 Des, sudah termasuk bolak-balik broker publik</sub></td>
 <td align="center"><h3>0,79 vs 0,82</h3>F1 classifier Stage 3 vs aturan Stage 2<br><sub>segmen rekaman yang tidak pernah dilihat model</sub></td>
 </tr>
 </table>
 
 <sub>Sumber: <a href="docs/assets/model/metrics.md">metrik YOLO</a>, <a href="docs/assets/classifier/metrics.md">metrik
-classifier</a>, dan <a href="docs/testing-log.md">log pengujian</a>.
-Angka FPS di atas khusus untuk <code>model.track</code>, tanpa tampilan dan MQTT. Dengan pipeline lengkap, angkanya
-sekitar 75 FPS (uji V9).</sub>
+classifier</a>, <a href="docs/testing-log.md">log pengujian</a>, dan <a href="stage3-hardware/uji-zona/">data uji
+zona</a>. Angka FPS di atas khusus untuk <code>model.track</code>, tanpa tampilan dan MQTT. Pipeline Stage 2 lengkap
+sekitar 75 FPS (uji V9). Saat uji zona Stage 3, dengan classifier, jendela anotasi, OBS, dan dashboard di laptop yang
+sama, server vision jalan rata-rata 21 FPS. Itu masih cukup, karena keputusan dirata-rata per 1 detik.</sub>
 
 ## Wujudnya
 
 <div align="center">
+
+<img src="docs/assets/readme/rakitan-respons.jpg" alt="Rakitan fisik IRIS: palang servo naik dan OLED menulis MASUK, palang turun dan OLED menulis DITOLAK kurang helm, lalu OLED menulis OFFLINE saat server mati" width="100%">
+
+<sub><b>Rakitan fisiknya, 9 Desember 2026.</b> Dari kiri: helm dan rompi lengkap, palang naik dan OLED menulis
+<code>MASUK</code>. Helm cuma dipegang, palang tetap turun dan OLED menulis <code>DITOLAK, Kurang: HELM</code>. Server
+vision dimatikan, gerbang terkunci dan OLED menulis <code>OFFLINE</code>. Baris kedua OLED selalu menunjukkan kelas dan
+keyakinan dari model.</sub>
+
+<img src="docs/assets/readme/rakitan.jpg" alt="Rakitan IRIS di breadboard dengan label: OLED, buzzer, LED merah hijau kuning, tombol RESET PERSON HELMET VEST, servo SG90, dan kabel ke ESP32" width="80%">
+
+<sub><b>Isi breadboard-nya.</b> ESP32 ada di luar bingkai, disambung kabel jumper. Pinnya sama persis dengan simulasi
+Wokwi Stage 2, jadi firmware yang sudah teruji langsung bisa dipakai.</sub>
+
+<br><br>
 
 <img src="docs/assets/readme/dashboard-sim.png" alt="Dashboard Streamlit IRIS dalam mode simulasi: kartu gerbang dan zona, prediksi model, cahaya kamera, grafik kepatuhan" width="100%">
 
@@ -141,7 +157,7 @@ hasil lapangan.</sub>
 <img src="docs/assets/readme/oled-zone-alarm.png" width="19%" alt="OLED: ALARM, kurang helm, durasi 8 detik">
 <img src="docs/assets/readme/oled-gate-fault.png" width="19%" alt="OLED: OFFLINE, gerbang terkunci">
 
-<sub><b>Layar OLED di ESP32</b>, ditangkap dari simulasi Wokwi Stage 2. Dari kiri: boleh masuk, ditolak, peringatan
+<sub><b>Layar OLED di simulasi Wokwi Stage 2</b>, tampilan yang sama dengan rakitan fisik. Dari kiri: boleh masuk, ditolak, peringatan
 di detik ke-3, alarm di detik ke-8, dan server mati.</sub>
 
 <br><br>
@@ -153,9 +169,6 @@ switch <code>ROLE</code>. Switch <code>SOURCE</code> memilih data dari kamera (l
 <a href="https://wokwi.com/projects/479194485722835969">Bisa kamu jalankan langsung di browser.</a></sub>
 
 </div>
-
-> **Rakitan fisiknya sudah jalan** (hasil ujinya ada di bagian [Hardware](#hardware)). Foto dan cuplikannya menyusul
-> bareng video demo Stage 3.
 
 ## Di balik layar
 
@@ -270,15 +283,15 @@ Format semua payload ada di [docs/design.md](docs/design.md) bagian 5.
 
 ## Hasil Stage 3
 
-Datanya kami rekam sendiri pada 9 Desember 2026, di titik yang sama dengan kamera gerbang. Dua anggota bergantian
-jadi aktor, yang lain memegang laptop dan menekan tombol label. Helm yang tidak dipakai sengaja ditenteng atau
+Datanya kami rekam sendiri pada 9 Desember 2026 di area luar Perpustakaan Universitas Mulawarman, di titik yang sama
+dengan kamera gerbang. Christian dan Kalingga bergantian jadi aktor, yang lain memegang laptop dan menekan tombol label. Helm yang tidak dipakai sengaja ditenteng atau
 dikepit, rompinya disampirkan di bahu, karena kasus seperti itulah yang bisa menipu aturan Stage 2.
 
 | | |
 |---|---|
 | Data bersih | **3.235 baris** dari 28 segmen rekaman (mentah 3.242) |
 | Per kelas | PATUH 999 · TANPA_HELM 808 · TANPA_ROMPI 748 · TANPA_APD 680 |
-| Kondisi | 2 aktor, 2 set helm dan rompi (warna rompi beda), 1 ruangan, 2 kondisi cahaya: lampu nyala dan sebagian dimatikan |
+| Kondisi | 2 aktor, 2 set helm dan rompi (warna rompi beda), 1 lokasi, 2 kondisi cahaya: lampu nyala dan sebagian dimatikan |
 | Split | per segmen, bukan per baris: 21 segmen (2.521 baris) untuk train, 7 segmen (714 baris) untuk test |
 | Fitur | 17 angka per orang dari hasil YOLO (posisi dan keyakinan helm, rompi, kepala, relatif terhadap badan) |
 
@@ -356,6 +369,11 @@ tercatat di [log pengujian](docs/testing-log.md).
   fitur itu kami keluarkan dari model. (lihat [Hasil Stage 3](#hasil-stage-3))
 - **ESP32 tidak mau masuk hotspot.** Hotspot HP ternyata di 5 GHz dengan WPA3, sedangkan ESP32 cuma bisa 2,4 GHz.
   Setelah hotspot dipindah ke 2,4 GHz WPA2, ESP32 langsung tersambung.
+- **OLED-nya diam total.** Penyebabnya ternyata bukan modulnya, tapi satu kabel jumper yang rusak. Setelah kabelnya
+  diganti, OLED langsung jalan.
+- **Alarm zona putus-sambung.** Di uji zona, orang yang sesaat hilang dari deteksi dianggap sudah selesai melanggar.
+  29 dari 43 event `cleared` ternyata karena itu, bukan karena orangnya patuh lagi. Belum kami ubah di firmware, tapi
+  kami catat apa adanya (lihat [Hardware](#hardware)).
 - **Programnya membuka kamera yang salah.** Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor
   webcam bergeser dan vision malah membuka kamera HP. Sekarang nomor `--source` kami cek dulu sebelum mulai.
 
@@ -374,27 +392,43 @@ mengurus apa yang dilihat dan didengar orang di gerbang. Nomor pin di bawah sama
 | OLED SSD1306 128×64 (I2C) | status dan APD yang kurang | SDA 22, SCL 21 |
 | Push button ×4 | tombol uji `PERSON`, `HELMET`, `VEST`, dan `RESET` untuk supervisor | GPIO 25, 26, 27, 14 |
 | Slide switch ×2 | `ROLE` (gerbang/zona) dan `SOURCE` (live/uji); di rakitan fisik cukup kabel jumper ke GND | GPIO 32, 33 |
+| Elko 16 V | menahan lonjakan arus saat servo bergerak (rakitan fisik saja) | jalur 5 V (VIN) dekat servo |
 | Webcam USB | mata IRIS: sumber gambar untuk server vision | – |
 
 Kit dari Samsung sebenarnya punya PIR, LDR, DHT11, dan relay. Sempat masuk rancangan, lalu kami cabut lagi. Tidak ada satu
 pun yang membantu menjawab pertanyaan "APD-nya dipakai atau tidak?", dan memasang komponen cuma karena ada di kit
 bukan alasan yang bagus. Cahaya, yang memang memengaruhi akurasi, kami ukur langsung dari gambar kamera
 (`frame_brightness`), jadi pengaruhnya tetap bisa dianalisis tanpa sensor tambahan. Servo SG90 justru tidak ada di
-kit, jadi kami beli sendiri. Panduan merakitnya, lengkap dengan sketch untuk mengetes komponen satu per satu, ada di
-[`stage3-hardware/`](stage3-hardware/).
+kit, jadi kami beli sendiri. Total biaya di luar kit Rp102.000: servo, kabel jumper, dua rompi, dan elko. Panduan
+merakitnya, lengkap dengan sketch untuk mengetes komponen satu per satu, ada di [`stage3-hardware/`](stage3-hardware/).
 
-**Yang sudah kami uji di board asli** (5 dan 9 Desember 2026, webcam USB, helm dan rompi sungguhan):
+**Yang sudah kami uji di board asli** (5, 9, dan 10 Desember 2026, webcam USB, helm dan rompi sungguhan):
 
 - **Patuh, palang naik.** Orang dengan helm dan rompi dikenali `PATUH` lewat kamera, servo membuka palang, LED hijau
   menyala, lalu palang menutup sendiri setelah 5 detik.
 - **Helm cuma dipegang, ditolak.** Palang tetap tertutup, buzzer berbunyi, dan OLED menulis APD yang kurang: helm.
 - **Server dimatikan, gerbang terkunci.** Sekitar 8 detik kemudian ESP32 masuk `FAULT`, palang terkunci, OLED menulis
   `OFFLINE`. Begitu server hidup lagi, ESP32 pulih sendiri.
-- **Servo tidak bikin ESP32 restart.** Servo dapat 5 V dari pin `VIN`, dan selama pengujian ESP32 tidak pernah
-  reset saat palang bergerak.
+- **Dua orang, satu tanpa rompi.** Palang tetap tertutup. Kalau orang kedua masuk saat palang sedang terbuka, palang
+  turun dalam 1 detik.
+- **Servo tidak bikin ESP32 restart.** Servo dapat 5 V dari pin `VIN` dengan elko 16 V di dekatnya, dan selama
+  pengujian ESP32 tidak pernah reset saat palang bergerak.
+- **Mode zona.** Helm dilepas, LED kuning menyala di detik ke-3,0–3,2, lalu LED merah dan buzzer di detik ke-8,0–8,1.
+  Helm dipakai lagi, kembali `NORMAL`. Pelanggaran di bawah 3 detik diabaikan.
 
-Mode zona sudah ada di firmware dan lulus di simulasi Wokwi Stage 2, tapi belum kami uji di board asli. Ujinya
-dijadwalkan 10 Desember 2026.
+<div align="center">
+<img src="docs/assets/readme/uji-zona.jpg" alt="Uji mode zona 10 Desember 2026: kartu zona di dashboard dan LED di rakitan berubah dari NORMAL (hijau) ke WARNING di 3,0 detik (kuning) lalu ALARM di 8,0 detik (merah)" width="90%">
+
+<sub><b>Uji mode zona, 10 Desember 2026.</b> Kartu zona di dashboard (atas) dan LED di rakitan (bawah) saat helm
+dilepas. Semua 5.107 pesan MQTT selama ±15 menit uji kami simpan di
+<a href="stage3-hardware/uji-zona/">stage3-hardware/uji-zona/</a>, lengkap dengan skrip untuk menghitung ulang
+angkanya.</sub>
+</div>
+
+Uji zona juga menunjukkan kelemahannya. Karena posisi kamera, orang beberapa kali hilang sesaat dari deteksi, dan ESP32
+menganggap area yang terbaca `KOSONG` sebagai tanda pelanggaran selesai. Selain itu, `TANPA_APD` langsung memicu alarm
+tanpa ambang, jadi orang yang baru masuk frame (helm dan rompinya belum terlihat) sempat membunyikan alarm sesaat.
+Keduanya belum kami ubah di firmware; idenya ada di [log pengujian](docs/testing-log.md).
 
 ## Coba sendiri
 
@@ -409,9 +443,10 @@ Klik dua kali **`start-iris.bat`**, lalu pilih nomornya:
 | 4 | Dashboard saja (data live dari MQTT) |
 | 5 | Dashboard mode simulasi (tanpa internet, ESP32, maupun kamera) |
 
-Launcher akan mengecek venv, model, dan GPU, menyalakan dashboard, membuka dashboard dan proyek Wokwi di browser, lalu
-menjalankan vision di jendela terpisah. Di Wokwi, kamu tetap perlu menekan ▶ dan menggeser switch sesuai petunjuk di
-layar launcher: `SOURCE` ke kiri untuk LIVE, `ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
+Launcher akan mengecek venv, model, dan GPU, menyalakan dashboard, lalu menjalankan vision di jendela terpisah. Ia juga
+menanyakan ESP32-nya rakitan fisik atau simulasi Wokwi, lalu menampilkan langkahnya. Di rakitan fisik: kabel `SOURCE`
+(D33) ke GND untuk LIVE, kabel `ROLE` (D32) ke GND untuk gerbang atau dilepas untuk zona. Di Wokwi, tekan ▶ lalu geser
+switch `SOURCE` ke kiri untuk LIVE dan `ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
 
 ### Pasang dari nol
 
@@ -519,10 +554,21 @@ dan <code>docs/assets/demo/events-rekaman.csv</code>. Di luar itu masih ada 8 uj
 MQTT, 13 uji pipeline vision, 5 uji dashboard, dan 21 unit test. Firmware di-build untuk dua target,
 <code>esp32dev</code> dan <code>wokwi</code>.</sub>
 
-Di Stage 3, skenarionya kami ulang di rakitan fisik dengan classifier yang sudah dilatih. Sampai 9 Desember:
-`PATUH` membuka palang, orang tanpa helm ditolak, dan fail-safe lulus. Skenario dua orang sudah lulus dengan aturan
-cadangan. Sisanya, termasuk mode zona, "rompi disampirkan", dan "pelanggar masuk saat palang terbuka", diuji
-10 Desember. Hasil lengkapnya masuk ke laporan Stage 3.
+Di Stage 3, skenarionya kami ulang di rakitan fisik dengan classifier yang sudah dilatih (5, 9, dan 10 Desember):
+
+| ID | Skenario | Hasil |
+|---|---|---|
+| S1–S2 | Area kosong, lalu satu orang dengan APD lengkap | ✅ `KOSONG` palang tertutup; `PATUH` palang naik 5 detik |
+| S3–S4 | Helm dipegang / rompi dipegang | 🟡 ditolak dengan APD yang benar di OLED; topi biasa dan rompi disampirkan belum diuji |
+| S5 | Helm dan rompi sama-sama dilepas | ✅ `TANPA_APD`, ditolak |
+| S6–S7 | Patuh lalu melepas rompi; dua orang; pelanggar masuk saat palang terbuka | ✅ palang tetap tertutup atau langsung menutup (1–2 detik) |
+| S8 | Mode zona, helm dilepas makin lama | ✅ `WARNING` di 3,0–3,2 s, `ALARM` di 8,0–8,1 s |
+| S9 | Lampu sebagian dimatikan | 🟡 akurasi redup 0,731 dari data rekaman; belum diuji live |
+| S10 | Dashboard mode Live dan Simulasi | 🟡 keduanya jalan; skenario internet diputus belum diuji |
+| S11 | Server vision dimatikan | ✅ `FAULT` ±8 detik, OLED `OFFLINE`, pulih sendiri |
+
+<sub>Totalnya 7 lulus penuh, 4 sebagian, tidak ada yang gagal. Detail, bukti, dan log event ada di
+<a href="docs/testing-log.md">docs/testing-log.md</a> dan <a href="docs/assets/stage3/">docs/assets/stage3/</a>.</sub>
 
 ## Sampai mana sekarang
 
@@ -532,15 +578,14 @@ cadangan. Sisanya, termasuk mode zona, "rompi disampirkan", dan "pelanggar masuk
 - [x] YOLO26m dilatih dengan 5 dataset publik, dirilis sebagai [`model-v1`](https://github.com/NaufalFahrozi/iris-ppe/releases/tag/model-v1)
 - [x] Simulasi Wokwi, dashboard, laporan, dan video demo
 
-**Stage 3 · AI: Crafting Thoughts for Machine.** Sedang kami kerjakan, tenggat 11 Desember 2026.
+**Stage 3 · AI: Crafting Thoughts for Machines.** Tenggat pengumpulan 11 Desember 2026.
 - [x] Pipeline classifier scikit-learn: fitur, perekam dataset, training dan evaluasi, inferensi live
 - [x] Firmware untuk rakitan fisik: aktuator mengikuti kelas dari model, hardware tetap set Stage 2
 - [x] Cahaya diukur dari gambar kamera, lengkap dengan analisis akurasi per tingkat cahaya
 - [x] Dashboard pindah ke Streamlit, lengkap dengan mode simulasi
 - [x] Merekam dataset tim (3.235 baris) dan melatih classifier (F1 0,79, setara aturan Stage 2)
-- [x] Rakitan fisik: gerbang dan fail-safe lulus di board asli
-- [ ] Uji mode zona dan skenario sisanya di board asli (10 Desember)
-- [ ] Laporan dan video demo Stage 3
+- [x] Rakitan fisik: gerbang, fail-safe, dan mode zona lulus di board asli (11 skenario: 7 lulus, 4 sebagian)
+- [ ] Laporan dan video demo Stage 3 (sedang difinalkan)
 
 ## Isi repo
 
@@ -550,7 +595,7 @@ iris-ppe/
 ├── training/        # training dan evaluasi YOLO, serta training classifier sklearn
 ├── firmware/        # firmware ESP32 (PlatformIO), rangkaian Wokwi, dan uji otomatis
 ├── dashboard/       # dashboard Streamlit + Plotly, mode live dan simulasi
-├── stage3-hardware/ # panduan rakit fisik dan sketch tes komponen
+├── stage3-hardware/ # panduan rakit fisik, sketch tes komponen, dan uji mode zona (skrip + data)
 ├── data/ppe-clf/    # tempat CSV rekaman dataset classifier (tanpa gambar atau wajah)
 ├── docs/            # desain, log uji, kontribusi, dan aset laporan
 └── start-iris.bat   # launcher menu untuk Windows
@@ -561,9 +606,9 @@ iris-ppe/
 <table>
 <tr>
 <td align="center" width="25%" valign="top"><a href="https://github.com/NaufalFahrozi"><img src="https://github.com/NaufalFahrozi.png?size=200" width="96" alt="Foto profil GitHub Muhammad Naufal Fahrozi"><br><b>Muhammad Naufal Fahrozi</b></a><br><sub>Project Lead &amp; System Integrator</sub><br><br><sub>Merancang arsitektur dan menyambungkan semuanya, dari kamera sampai palang.</sub></td>
-<td align="center" width="25%" valign="top"><a href="https://github.com/ChristianMahatma"><img src="https://github.com/ChristianMahatma.png?size=200" width="96" alt="Foto profil GitHub Christian Mahatma Bima Alpindo"><br><b>Christian Mahatma Bima Alpindo</b></a><br><sub>Hardware &amp; Embedded Engineer</sub><br><br><sub>Rangkaian, pemetaan GPIO, dan firmware ESP32. Di Stage 3 kebagian merakit hardware fisiknya.</sub></td>
-<td align="center" width="25%" valign="top"><a href="https://github.com/delima-sitompul"><img src="https://github.com/delima-sitompul.png?size=200" width="96" alt="Foto profil GitHub Tua Delima Sitompul"><br><b>Tua Delima Sitompul</b></a><br><sub>AI &amp; Backend Engineer</sub><br><br><sub>Dataset, training YOLO, pipeline vision, dan sisi data dashboard.</sub></td>
-<td align="center" width="25%" valign="top"><a href="https://github.com/whateverkmeans"><img src="https://github.com/whateverkmeans.png?size=200" width="96" alt="Foto profil GitHub Kalingga Dwindra Putraka"><br><b>Kalingga Dwindra Putraka</b></a><br><sub>Product &amp; Visual Designer</sub><br><br><sub>Logo IRIS, diagram, tata letak laporan, dan video demo.</sub></td>
+<td align="center" width="25%" valign="top"><a href="https://github.com/ChristianMahatma"><img src="https://github.com/ChristianMahatma.png?size=200" width="96" alt="Foto profil GitHub Christian Mahatma Bima Alpindo"><br><b>Christian Mahatma Bima Alpindo</b></a><br><sub>Hardware &amp; Embedded Engineer</sub><br><br><sub>Rangkaian, pemetaan GPIO, dan firmware ESP32. Di Stage 3 merakit dan menyolder hardware fisiknya, sekaligus jadi aktor A.</sub></td>
+<td align="center" width="25%" valign="top"><a href="https://github.com/delima-sitompul"><img src="https://github.com/delima-sitompul.png?size=200" width="96" alt="Foto profil GitHub Tua Delima Sitompul"><br><b>Tua Delima Sitompul</b></a><br><sub>AI &amp; Backend Engineer</sub><br><br><sub>Dataset, training YOLO, pipeline vision, dan dashboard. Di Stage 3 merekam dataset dan melatih classifier-nya.</sub></td>
+<td align="center" width="25%" valign="top"><a href="https://github.com/whateverkmeans"><img src="https://github.com/whateverkmeans.png?size=200" width="96" alt="Foto profil GitHub Kalingga Dwindra Putraka"><br><b>Kalingga Dwindra Putraka</b></a><br><sub>Product &amp; Visual Designer</sub><br><br><sub>Logo IRIS, diagram, tata letak laporan, dan video demo. Di Stage 3 juga jadi aktor B.</sub></td>
 </tr>
 </table>
 
@@ -577,11 +622,13 @@ Batch 8**. Hampir semuanya dikerjakan bareng di satu laptop. Rincian siapa menge
 - Akurasinya masih dipengaruhi cahaya, sudut kamera, orang yang saling menutupi, dan kerumunan. Pengaruh cahaya kami
   ukur dari kecerahan gambar kamera dan kami laporkan per tingkat cahaya. Orang yang ikut masuk
   menempel di belakang orang lain (*tailgating*) juga belum sepenuhnya tertangkap.
-- Classifier-nya baru belajar dari dua orang di satu ruangan, dalam satu malam rekaman. Segmen di data test memang
+- Classifier-nya baru belajar dari dua orang di satu lokasi, dalam satu malam rekaman. Segmen di data test memang
   belum pernah dilihat model, tapi orangnya tetap dua orang yang sama, jadi kinerjanya untuk orang dan tempat lain
   belum teruji. Topi biasa dan baju oranye juga belum direkam, jadi model belum kenal dua kasus itu.
 - Orang tanpa helm dan tanpa rompi masih sering dibaca `TANPA_HELM` atau `TANPA_ROMPI`. Gerbangnya tetap menolak,
   tapi OLED hanya menyebut satu APD yang kurang.
+- Di mode zona, orang yang sesaat hilang dari deteksi masih membuat alarm putus-sambung, dan `TANPA_APD` langsung
+  alarm tanpa ambang. Keduanya terlihat di uji 10 Desember dan belum diperbaiki di firmware.
 - Kapasitas satu GPU terbatas. Server vision yang terpusat juga berarti kalau server itu mati, semua titik ikut
   berhenti. Karena itulah ada fail-safe.
 - Broker MQTT yang kami pakai bersifat publik: tanpa autentikasi dan tanpa jaminan layanan. Host, port, kredensial,
