@@ -22,7 +22,8 @@
 </p>
 
 <b>
-<a href="https://drive.google.com/file/d/1giYchnkk2TzmtZAvprm3sBxQMqTbNg5-/view?usp=drive_link">Tonton demo Stage 2</a> ·
+<a href="https://drive.google.com/file/d/1b7XKcLJlHQsM3S8D23MWgRGnH6Ael_TL/view?usp=sharing">Tonton demo Stage 3</a> ·
+<a href="https://drive.google.com/file/d/1giYchnkk2TzmtZAvprm3sBxQMqTbNg5-/view?usp=drive_link">Demo Stage 2</a> ·
 <a href="https://wokwi.com/projects/479194485722835969">Jalankan di Wokwi</a> ·
 <a href="https://github.com/NaufalFahrozi/iris-ppe/releases/tag/model-v1">Unduh model</a> ·
 <a href="#coba-sendiri">Coba sendiri</a> ·
@@ -585,7 +586,7 @@ Di Stage 3, skenarionya kami ulang di rakitan fisik dengan classifier yang sudah
 - [x] Dashboard pindah ke Streamlit, lengkap dengan mode simulasi
 - [x] Merekam dataset tim (3.235 baris) dan melatih classifier (F1 0,79, setara aturan Stage 2)
 - [x] Rakitan fisik: gerbang, fail-safe, dan mode zona lulus di board asli (11 skenario: 7 lulus, 4 sebagian)
-- [ ] Laporan dan video demo Stage 3 (sedang difinalkan)
+- [x] Laporan dan [video demo Stage 3](https://drive.google.com/file/d/1b7XKcLJlHQsM3S8D23MWgRGnH6Ael_TL/view?usp=sharing)
 
 ## Isi repo
 
