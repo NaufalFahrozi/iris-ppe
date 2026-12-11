@@ -16,6 +16,8 @@ Konteks proyek untuk agent. **Baca seluruh file ini sebelum mengerjakan apa pun.
 | Repo | `github.com/NaufalFahrozi/iris-ppe`, **publik**, owner ketua, anggota lain sebagai collaborator |
 | Lisensi repo | **AGPL-3.0** (selaras dengan Ultralytics YOLO) |
 | **Deadline stage 2** | **Jumat, 30 Oktober 2026, 24:00 WITA**. Target internal: kumpulkan paling lambat 22:00 WITA |
+| Hasil stage 2 | Peringkat 2 dari 88 tim (skor rata-rata 91), lolos ke stage 3 |
+| Stage 3 | *Selection Phase 3 – AI: Crafting Thoughts for Machines*. Rakitan fisik + classifier scikit-learn. Pengumpulan: laporan .docx dan video demo .mp4 (link Google Drive). **Deadline Jumat, 11 Desember 2026, 23:59 WIB** |
 
 Anggota:
 
@@ -318,7 +320,9 @@ iris-ppe/
 │   └── assets/              # diagram, screenshot pengujian
 ├── firmware/                # PlatformIO: platformio.ini, src/, diagram.json, wokwi.toml
 ├── vision/                  # inferensi YOLO, tracking, aturan kepatuhan, publisher MQTT
-├── training/                # konfigurasi & notebook training/evaluasi (tanpa dataset)
+├── training/                # training/evaluasi YOLO + classifier sklearn (tanpa dataset gambar)
+├── data/ppe-clf/            # CSV rekaman dataset classifier stage 3 (angka saja, tanpa gambar)
+├── stage3-hardware/         # panduan rakit fisik, sketch tes komponen, uji-zona/ (skrip + data uji 10 Des)
 └── dashboard/               # Streamlit + paho-mqtt + Plotly (stage 3; stage 2 memakai Plotly Dash)
 ```
 
@@ -359,7 +363,9 @@ iris-ppe/
 
 ## 11. Hal yang masih terbuka
 
-- Nilai ambang eskalasi dan timeout fail-safe (`firmware/src/config.h`: warn 3 s, alarm 8 s, jendela buka 5 s; fail-safe dinaikkan 5 → 8 s setelah uji video karena jeda broker publik memicu FAULT palsu)
+- Nilai ambang eskalasi dan timeout fail-safe (`firmware/src/config.h`: warn 3 s, alarm 8 s, jendela buka 5 s; fail-safe dinaikkan 5 → 8 s setelah uji video karena jeda broker publik memicu FAULT palsu). Terbukti di rakitan fisik saat uji zona 10 Des: WARNING 3,0–3,2 s, ALARM 8,0–8,1 s
+- Kelemahan mode zona dari uji 10 Des (belum diubah, ide saja): area `KOSONG` sesaat langsung mengakhiri pelanggaran
+  (29 dari 43 `cleared`); usul ESP32 menunggu ±2 s. `TANPA_APD` langsung alarm tanpa ambang; usul tahan ±1 s
 - Resolusi inferensi: gerbang (kamera dekat) 640, zona/CCTV jauh 1280 (uji V8). Ambang final: person 0,4, helm 0,3, rompi 0,4
   (uji V9); bisa disesuaikan saat uji webcam
 - Pemetaan GPIO sudah final dan direview Christian (`docs/design.md` bagian 3: input kiri, output kanan)
@@ -442,9 +448,13 @@ Catat untuk setiap tes: Test Case, Input/Condition, Expected Result, Actual Resu
 - [x] 6. Irisan 5 – Monitoring (timer per orang + pewarisan saat ID berganti, eskalasi zona, fail-safe heartbeat 8 s; T6 nyata dengan video lulus V7)
 - Dokumen pendukung: `docs/demo-runbook.md` (panduan uji webcam & video demo), `docs/report-draft.md` (draf 16 bab laporan), `docs/report-sources.md` (data resmi terverifikasi)
 - Video demo direkam 2026-10-30 (log event: `docs/assets/demo/events-rekaman.csv`). Hasil uji resmi T1-T6 lulus. Laporan final (format akhir oleh Delima): `docs/SIC8_Stage 2_Montblanc_IRIS Smart PPE Compliance Gate and Monitoring System Using Computer Vision.docx`. Video: https://drive.google.com/file/d/1giYchnkk2TzmtZAvprm3sBxQMqTbNg5-/view?usp=drive_link
-- [ ] 7. Finalisasi & pengumpulan
-- Stage 3: [x] firmware rakitan fisik (secrets WiFi, aktuator dari kelas ML, hardware = set stage 2; compile lulus
-  esp32dev & wokwi 2026-12-04, belum diuji di board)
+- [x] 7. Finalisasi & pengumpulan stage 2 (tag `stage2-submission`; peringkat 2 dari 88)
+- Stage 3: [x] firmware rakitan fisik (secrets WiFi, aktuator dari kelas ML, hardware = set stage 2 + elko 16 V di
+  jalur 5 V servo; biaya tambahan Rp102.000). Diuji di board 5, 9, dan 10 Des
 - Stage 3: [x] sensor tambahan dicabut, cahaya dari kamera (`frame_brightness`) + analisis akurasi vs cahaya
 - Stage 3: [x] pipeline classifier sklearn (logger CSV, training+evaluasi, inferensi live, MQTT) · [x] rekam dataset
-  tim (2026-12-09, 2 aktor) · [x] latih (LogReg F1 0,79 vs aturan 0,82 di test) · [ ] masukkan metrik ke laporan
+  tim (2026-12-09, 2 aktor) · [x] latih (LogReg F1 0,79 vs aturan 0,82 di test) · [x] masukkan metrik ke laporan
+- Stage 3: [x] uji rakitan fisik S1–S11: 7 lulus, 4 sebagian, 0 gagal (`docs/testing-log.md`); uji zona 10 Des
+  dengan data MQTT mentah di `stage3-hardware/uji-zona/`; bukti gerbang 9 Des di `docs/assets/stage3/`
+- Stage 3: [ ] laporan .docx (dipegang Naufal + Delima) dan video demo (Kalingga) masih difinalkan tim; agent tidak
+  mengedit .docx. Link video belum ada, jangan ditulis di repo sebelum tim memberikannya
