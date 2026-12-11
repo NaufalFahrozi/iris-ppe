@@ -1,7 +1,7 @@
 # Design — IRIS
 
-Rancangan dasar (langkah 1). Penanggung jawab hardware/firmware: Christian; integrasi: Naufal.
-Nilai yang ditandai *(tuning)* adalah nilai awal dan difinalkan saat pengujian.
+Rancangan dasar (langkah 1), diperbarui sampai rakitan fisik Stage 3. Penanggung jawab hardware/firmware: Christian;
+integrasi: Naufal. Nilai di bagian 4.3 sudah final setelah pengujian.
 
 ## 1. Alur sistem
 
@@ -13,10 +13,10 @@ flowchart LR
         SW[Slide switch<br/>peran & sumber data]
     end
     subgraph Server["Server vision (laptop RTX 4050)"]
-        YOLO[YOLO26 + tracking<br/>+ aturan kepatuhan]
+        YOLO[YOLO26m + ByteTrack<br/>+ classifier scikit-learn]
     end
     BROKER[(HiveMQ public broker<br/>broker.hivemq.com:8883 TLS)]
-    subgraph Node["ESP32 node (Wokwi)"]
+    subgraph Node["ESP32 node (rakitan fisik / Wokwi)"]
         LOGIC[State machine<br/>gerbang / zona]
     end
     subgraph Output
@@ -26,7 +26,7 @@ flowchart LR
         OLED[OLED SSD1306]
         SER[Serial Monitor]
     end
-    DASH[Dashboard Python<br/>paho-mqtt + Plotly]
+    DASH[Dashboard Streamlit<br/>paho-mqtt + Plotly]
 
     CAM --> YOLO -->|detection, heartbeat| BROKER --> LOGIC
     BTN --> LOGIC
@@ -36,8 +36,9 @@ flowchart LR
     DASH -->|override| BROKER
 ```
 
-Hasil deteksi YOLO diperlakukan sebagai **sensor virtual** yang masuk lewat MQTT. Wokwi tidak bisa menjalankan
-kamera/YOLO, jadi pada mode uji (TEST) hasil deteksi disimulasikan dengan push button.
+Hasil deteksi YOLO, yang di Stage 3 diputuskan oleh classifier per orang, diperlakukan sebagai **sensor virtual** yang
+masuk lewat MQTT. Wokwi tidak bisa menjalankan kamera/YOLO, jadi pada mode uji (TEST) hasil deteksi disimulasikan
+dengan push button.
 
 ## 2. Komponen dan alasan pemilihan
 
@@ -53,9 +54,9 @@ kamera/YOLO, jadi pada mode uji (TEST) hasil deteksi disimulasikan dengan push b
 | Label teks (`wokwi-text`) | 4 | Keterangan INPUT/OUTPUT dan fungsi slide switch | Hanya visual di Wokwi, agar rangkaian mudah dibaca |
 | Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD, sekaligus satu-satunya sensor IRIS. Tingkat cahaya juga diukur dari gambar kamera (`frame_brightness`), jadi tidak perlu sensor cahaya terpisah |
 
-Catatan implementasi nyata (stage 3): tombol `PERSON/HELMET/VEST` hanya ada untuk mode uji; node lapangan cukup
-punya `RESET`. Satu ESP32 per titik (gerbang/zona) dengan `ROLE` tetap. Servo diberi catu 5 V terpisah, dan buzzer
-memakai modul atau transistor driver.
+Catatan implementasi nyata: tombol `PERSON/HELMET/VEST` hanya ada untuk mode uji; node lapangan cukup punya `RESET`.
+Satu ESP32 per titik (gerbang/zona) dengan `ROLE` tetap. Di rakitan fisik Stage 3, servo mendapat 5 V dari pin `VIN`
+(USB) dengan elko 16 V di jalur 5 V dekat servo, dan buzzer aktif dari kit cukup diberi logika HIGH.
 
 **Kenapa tidak ada sensor tambahan (keputusan 2026-12-04):** IRIS adalah gerbang APD berbasis kamera. PIR, LDR,
 DHT11, IR obstacle, dan relay sempat ditambahkan di awal stage 3 hanya karena ada di kit, lalu dicabut lagi karena
@@ -85,10 +86,11 @@ urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmwa
 | 17 | kanan | Output | 220 Ω → LED kuning → GND | |
 | 16 | kanan | Output | 220 Ω → LED merah → GND | |
 
-**Rakitan fisik stage 3** (panduan wiring: `stage3-hardware/` di folder proyek): pin stage 2 tidak berubah; slide
+**Rakitan fisik stage 3** (panduan wiring: `stage3-hardware/rakitan-iris.html`): pin stage 2 tidak berubah; slide
 switch diganti kabel jumper ke GND (posisi "kiri" = jumper terpasang). Buzzer di kit adalah **buzzer aktif**, jadi
 firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM karena piezo Wokwi pasif). Servo
-SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari USB).
+SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari USB), dengan elko 16 V di jalur 5 V
+dekat servo untuk menahan lonjakan arus. Rakitan ini dipakai di semua uji Stage 3 (`docs/testing-log.md`).
 
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
 pull-up internal). GPIO 16/17 aman pada modul ESP32-WROOM (DevKitC v4); pada modul WROVER keduanya dipakai PSRAM.
@@ -97,8 +99,8 @@ Perubahan dari draft v1: slide switch pindah dari GPIO 34/35 (perlu kabel 3V3) k
 (hanya perlu kabel GND), dan semua output dipindah ke sisi kanan agar wiring rapi.
 
 **Power & ground:** semua komponen berbagi GND ESP32 (bus GND di kiri dan trunk bawah ke GND.1; buzzer ke GND.2,
-OLED ke GND.3). OLED dari 3V3. Servo V+ dari pin 5V (di Wokwi; pada hardware nyata dari catu 5 V terpisah dengan ground
-bersama).
+OLED ke GND.3). OLED dari 3V3. Servo V+ dari pin 5V di Wokwi; di rakitan fisik dari pin VIN (5 V USB) dengan elko
+16 V, dan rail GND atas-bawah breadboard disambung supaya semua komponen berbagi satu ground.
 
 ## 4. State machine
 
@@ -184,19 +186,32 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 
 ### 4.3 Konstanta konfigurasi (`firmware/src/config.h`)
 
-| Nama | Nilai awal | Arti |
+| Nama | Nilai | Arti |
 |---|---|---|
-| `FAILSAFE_TIMEOUT_MS` | 5000 *(tuning)* | Tanpa heartbeat/deteksi selama ini → `FAULT` |
-| `OPEN_WINDOW_MS` | 5000 *(tuning)* | Lama palang terbuka per izin |
-| `GATE_REARM_MS` | 2000 *(tuning)* | Jeda palang tertutup sebelum boleh dibuka lagi |
-| `ZONE_WARN_S` | 3 *(tuning)* | Pelanggaran lebih singkat dari ini diabaikan |
-| `ZONE_ALARM_S` | 8 *(tuning)* | Batas eskalasi ke alarm |
+| `FAILSAFE_TIMEOUT_MS` | 8000 (awalnya 5000; dinaikkan karena jeda broker publik memicu FAULT palsu, uji V6) | Tanpa heartbeat/deteksi selama ini → `FAULT` |
+| `OPEN_WINDOW_MS` | 5000 | Lama palang terbuka per izin |
+| `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |
+| `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
+| `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
 | `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
 
 **WiFi:** SSID & password hotspot di `firmware/src/secrets.h` (salin dari `secrets.example.h`; masuk `.gitignore`).
 Tanpa file itu firmware memakai `Wokwi-GUEST` dengan channel 6 (khusus simulasi). Build: `pio run -e esp32dev -t
 upload` untuk hardware, `pio run -e wokwi` untuk simulasi (menambah `-DIRIS_WOKWI`).
+
+### 4.4 Format log Serial
+
+Satu baris per kejadian, diawali tag:
+
+```
+[BOOT] IRIS node=gate1 role=GATE source=TEST
+[INPUT] person=1 helmet=1 vest=0
+[STATE] IDLE -> DENIED cls=tanpa_rompi missing=vest persons=1
+[ACT] servo=0 gate=closed
+[NET] wifi connected ip=10.10.0.2          (irisan 2)
+[ML] cls=tanpa_helm conf=0.67 model=logistic_regression driver=ml persons=1   (stage 3)
+```
 
 ## 5. MQTT (final irisan 2)
 
@@ -220,7 +235,7 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 {"ts":1796316248.2,"person_count":1,"frame_brightness":0.47,
  "persons":[{"id":2,"helmet":false,"vest":true,"violation_s":3.5,"cls":"TANPA_HELM","conf":0.91}],
  "violators":[2],
- "prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"random_forest","violation_s":3.5,
+ "prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"logistic_regression","violation_s":3.5,
                "probs":{"PATUH":0.05,"TANPA_APD":0.03,"TANPA_HELM":0.91,"TANPA_ROMPI":0.01}}}
 ```
 
@@ -236,8 +251,9 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
-- Server mengirim `detection` ±2 Hz dan `heartbeat` 1 Hz. ESP32 masuk `FAULT` bila salah satunya berhenti
-  > `FAILSAFE_TIMEOUT_MS`.
+- Server mengirim `detection` paling banyak 5 kali per detik (`run_vision.py --rate`, default 5; terukur ±4,3 pesan/s
+  saat uji zona Stage 3) dan `heartbeat` 1 Hz. Simulator stage 2 (`mqtt_e2e.py`) memakai 2 Hz. ESP32 masuk `FAULT` bila
+  salah satunya berhenti > `FAILSAFE_TIMEOUT_MS`.
 - ESP32 publish `status` saat state/APD berubah dan tiap `STATUS_PERIOD_MS`. *Last Will* broker:
   `{"node":"gate1","state":"OFFLINE"}` (retain) jika ESP32 putus tidak wajar.
 - ESP32 memakai PubSubClient, yang hanya bisa publish QoS 0; karena itu `event` QoS 0.
@@ -287,19 +303,6 @@ diterima).
 Warna: palet status (good/warning/serious/critical) hanya untuk state dan kelas, selalu bersama ikon/label teks; seri
 grafik memakai warna kategorikal biru/oranye (lolos validator palet: CVD ΔE 24,7, kontras ≥ 3:1).
 
-## 7. Format log Serial
-
-Satu baris per kejadian, diawali tag:
-
-```
-[BOOT] IRIS node=gate1 role=GATE source=TEST
-[INPUT] person=1 helmet=1 vest=0
-[STATE] IDLE -> DENIED cls=tanpa_rompi missing=vest persons=1
-[ACT] servo=0 gate=closed
-[NET] wifi connected ip=10.10.0.2          (irisan 2)
-[ML] cls=tanpa_helm conf=0.91 model=random_forest driver=ml persons=1   (stage 3)
-```
-
 ## 7. Classifier APD scikit-learn (stage 3)
 
 YOLO26 tetap pendeteksi utama (person, head, helmet, safety-vest). Keputusan "APD dipakai atau tidak" per orang, yang
@@ -309,9 +312,10 @@ dari rekaman webcam tim.
 | Bagian | Isi |
 |---|---|
 | Kelas | `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (4 kelas; `KOSONG` hanya dari pipeline) |
-| Fitur (23, `vision/features.py`) | Orang: conf, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, kecerahan area orang. Helm & rompi terbaik milik orang itu: conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam kotak orang, jumlah. Kepala: conf, posisi, IoU kepala-helm |
+| Fitur (23 dicatat, 17 masuk model; `vision/features.py`) | **Masuk model (17, `MODEL_FEATURES`):** helm & rompi terbaik milik orang itu (conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam kotak orang, jumlah) dan kepala (conf, posisi, IoU kepala-helm). **Hanya dicatat (6):** conf orang, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, kecerahan area orang. Keenamnya dikeluarkan dari model 9 Desember karena dengan 2 aktor nilainya menandai segmen rekaman, bukan APD (F1 leave-one-segment-out 0,751 → 0,780) |
 | Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2) dan `frame_brightness` (kecerahan seluruh frame kamera) |
 | Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 + akurasi per tingkat cahaya kamera (redup/sedang/terang) |
+| Hasil (9 Des) | 3.235 baris bersih dari 28 segmen (2 aktor). Terpilih **Logistic Regression**: F1 macro 0,790 di test, aturan stage 2 0,822 di data yang sama (leave-one-segment-out 0,780 vs 0,785), jadi setara, belum lebih baik. Rincian: `docs/assets/classifier/metrics.md` |
 | Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
 
 **Cahaya:** IRIS tidak memakai sensor cahaya. Kecerahan diukur dari gambar kamera dengan dua cara: kecerahan area

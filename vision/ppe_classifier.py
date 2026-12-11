@@ -1,7 +1,7 @@
 """Inferensi live classifier APD (scikit-learn) + perekam dataset CSV untuk melatihnya.
 
 Bundel model (`models/ppe-clf.joblib`) dibuat oleh training/train_classifier.py:
-    {"model": estimator sklearn, "features": [...], "classes": [...], "name": "random_forest", "trained_at": ...}
+    {"model": estimator sklearn, "features": [...], "classes": [...], "name": "logistic_regression", "trained_at": ...}
 """
 
 import csv
