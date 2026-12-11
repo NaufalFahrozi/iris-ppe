@@ -1,6 +1,6 @@
 @echo off
 rem IRIS launcher: double-click, pilih mode dari menu. Dashboard dan vision dibuka di jendela masing-masing.
-rem ESP32 tetap dijalankan di wokwi.com (tombol play dan slide switch diklik manual).
+rem ESP32: rakitan fisik (kabel ROLE/SOURCE ke GND) atau simulasi wokwi.com (tombol play dan slide switch diklik manual).
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 title IRIS Launcher
@@ -42,8 +42,9 @@ set /p "CHOICE=Pilih nomor: "
 
 set "NODE=gate1"
 set "ROLE=GATE (kiri)"
+set "JUMPER=dicolok ke GND"
 if "%CHOICE%"=="1" goto :vision
-if "%CHOICE%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & goto :vision)
+if "%CHOICE%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & goto :vision)
 if "%CHOICE%"=="3" goto :simulator
 if "%CHOICE%"=="4" (call :dashboard & goto :end)
 if "%CHOICE%"=="5" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
@@ -53,9 +54,10 @@ goto :menu
 :vision
 set "CAM=1"
 set /p "CAM=Nomor kamera [Enter = 1, webcam USB]: "
+call :askesp
 call :checkgpu
 call :dashboard
-call :wokwi
+call :esp32
 echo.
 echo Menjalankan vision: kamera %CAM%, node %NODE%
 echo Tutup dengan menekan q di jendela "IRIS vision".
@@ -66,9 +68,10 @@ goto :end
 set "NODE=gate1"
 set "SCEN=demo"
 set /p "SIMZ=Mode simulator - 1 = Gerbang, 2 = Zona [Enter = 1]: "
-if "%SIMZ%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "SCEN=zone-escalation")
+if "%SIMZ%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & set "SCEN=zone-escalation")
+call :askesp
 call :dashboard
-call :wokwi
+call :esp32
 start "IRIS Simulator (%NODE%)" cmd /k ""%PY%" vision\sim_publisher.py --node %NODE% --scenario %SCEN% --loop"
 goto :end
 
@@ -84,6 +87,25 @@ if errorlevel 1 (
   echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti di sidebar dashboard.
 )
 start "" "%DASH%"
+exit /b
+
+:askesp
+set "ESP=1"
+set /p "ESP=ESP32 - 1 = rakitan fisik, 2 = simulasi Wokwi [Enter = 1]: "
+exit /b
+
+:esp32
+if "%ESP%"=="2" (call :wokwi) else (call :board)
+exit /b
+
+:board
+echo.
+echo ---------------- Rakitan fisik ESP32 ----------------
+echo  1. Colok ESP32 ke USB, tunggu OLED menulis "IRIS %NODE% [LIVE]"
+echo  2. Kabel SOURCE di D33 dicolok ke GND = mode LIVE
+echo  3. Kabel ROLE di D32 %JUMPER%
+echo  4. Hotspot WiFi harus 2,4 GHz dan WPA2, ESP32 tidak bisa 5 GHz
+echo ------------------------------------------------------
 exit /b
 
 :wokwi

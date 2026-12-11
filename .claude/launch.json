@@ -4,8 +4,8 @@
     {
       "name": "dashboard",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["dashboard/app.py"],
-      "port": 8050
+      "runtimeArgs": ["-m", "streamlit", "run", "dashboard/app.py", "--server.headless", "true"],
+      "port": 8501
     }
   ]
 }
