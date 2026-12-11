@@ -456,5 +456,5 @@ Catat untuk setiap tes: Test Case, Input/Condition, Expected Result, Actual Resu
   tim (2026-12-09, 2 aktor) · [x] latih (LogReg F1 0,79 vs aturan 0,82 di test) · [x] masukkan metrik ke laporan
 - Stage 3: [x] uji rakitan fisik S1–S11: 7 lulus, 4 sebagian, 0 gagal (`docs/testing-log.md`); uji zona 10 Des
   dengan data MQTT mentah di `stage3-hardware/uji-zona/`; bukti gerbang 9 Des di `docs/assets/stage3/`
-- Stage 3: [ ] laporan .docx (dipegang Naufal + Delima) dan video demo (Kalingga) masih difinalkan tim; agent tidak
-  mengedit .docx. Link video belum ada, jangan ditulis di repo sebelum tim memberikannya
+- Stage 3: [x] laporan .docx final (dipegang Naufal + Delima, tidak di-commit; agent tidak mengedit .docx) dan video
+  demo (Kalingga): https://drive.google.com/file/d/1b7XKcLJlHQsM3S8D23MWgRGnH6Ael_TL/view?usp=sharing
