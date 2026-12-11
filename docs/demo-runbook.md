@@ -4,7 +4,7 @@
 > `start-iris.bat` sekarang menanyakan rakitan fisik atau Wokwi, panduan rakit ada di `stage3-hardware/`, dan uji mode
 > zona memakai `stage3-hardware/uji-zona/uji-zona.ps1`. Langkah webcam, vision, dan dashboard di bawah tetap berlaku.
 
-Ikuti urutan ini persis. Semua perintah dijalankan di **PowerShell** dari folder proyek `C:\Kuliah\iris-ppe`.
+Ikuti urutan ini persis. Semua perintah dijalankan di **PowerShell** dari folder root proyek (`iris-ppe\`, tempat `start-iris.bat` berada).
 Kalau ada yang tidak sesuai "Yang harus terlihat", lihat bagian **Kalau ada masalah** di bawah.
 
 ## 0. Persiapan (sekali saja)
