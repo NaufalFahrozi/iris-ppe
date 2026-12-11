@@ -1,5 +1,9 @@
 # Panduan Uji & Demo IRIS (untuk tim)
 
+> Panduan ini dibuat untuk Stage 2, saat ESP32 masih di simulasi Wokwi. Untuk rakitan fisik Stage 3: launcher
+> `start-iris.bat` sekarang menanyakan rakitan fisik atau Wokwi, panduan rakit ada di `stage3-hardware/`, dan uji mode
+> zona memakai `stage3-hardware/uji-zona/uji-zona.ps1`. Langkah webcam, vision, dan dashboard di bawah tetap berlaku.
+
 Ikuti urutan ini persis. Semua perintah dijalankan di **PowerShell** dari folder proyek `C:\Kuliah\iris-ppe`.
 Kalau ada yang tidak sesuai "Yang harus terlihat", lihat bagian **Kalau ada masalah** di bawah.
 
