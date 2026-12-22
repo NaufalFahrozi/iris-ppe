@@ -11,6 +11,7 @@
 #include "inputs.h"
 #include "report.h"
 #include "state_machine.h"
+#include "trace.h"
 
 static WiFiClientSecure tlsClient;
 static PubSubClient mqtt(tlsClient);
@@ -34,17 +35,19 @@ static void onHeartbeat() {
   app.lastHeartbeatMs = millis();
 }
 
-static void onDetection(const JsonDocument& doc) {
+static void onDetection(const JsonDocument& doc, uint32_t rxUs) {
   if (isTest()) return;  // mode TEST memakai tombol
   Snapshot s;
   if (const char* error = parseDetection(doc, s)) {
     Serial.printf("[MQTT] detection ditolak: %s\n", error);
     return;
   }
+  if (long seq = doc["seq"] | 0L) traceReceived(seq, rxUs);
   commitSnapshot(s);
 }
 
 static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
+  uint32_t rxUs = micros();
   String t(topic);
   if (t == heartbeatTopic()) {
     onHeartbeat();
@@ -56,7 +59,7 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     return;
   }
   if (t == topicFor("detection")) {
-    onDetection(doc);
+    onDetection(doc, rxUs);
   } else if (t == topicFor("override")) {
     const char* cmd = doc["cmd"] | "";
     Serial.printf("[MQTT] rx override cmd=%s\n", cmd);

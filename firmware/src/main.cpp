@@ -10,6 +10,7 @@
 #include "net_mqtt.h"
 #include "report.h"
 #include "state_machine.h"
+#include "trace.h"
 
 constexpr unsigned long DISPLAY_PERIOD_MS = 500;
 
@@ -40,6 +41,7 @@ void loop() {
     publishStatus();
   }
   lastCls = app.snap.cls;
+  traceFlush();
 
   updateIndicators();
   if (millis() - lastDisplayMs > DISPLAY_PERIOD_MS) {  // perbarui durasi di OLED (hanya digambar jika berubah)

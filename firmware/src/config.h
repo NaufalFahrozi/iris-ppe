@@ -41,7 +41,10 @@ constexpr const char* MQTT_HOST = "broker.hivemq.com";
 constexpr int MQTT_PORT = 8883;                      // TLS
 constexpr const char* MQTT_USERNAME = "";            // kosong untuk broker publik
 constexpr const char* MQTT_PASSWORD = "";
-constexpr const char* MQTT_TOPIC_PREFIX = "sic8-montblanc/iris";
+#ifndef IRIS_TOPIC_PREFIX  // build uji memakai prefix lain supaya tidak mengganggu node asli
+#define IRIS_TOPIC_PREFIX "sic8-montblanc/iris"
+#endif
+constexpr const char* MQTT_TOPIC_PREFIX = IRIS_TOPIC_PREFIX;
 constexpr unsigned long NET_RETRY_MS = 5000;
 
 // ---- Identitas node ----

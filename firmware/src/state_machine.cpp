@@ -4,6 +4,7 @@
 #include "app.h"
 #include "display.h"
 #include "report.h"
+#include "trace.h"
 
 void enterState(State next) {
   State prev = app.state;
@@ -13,7 +14,11 @@ void enterState(State next) {
   Serial.printf("[STATE] %s -> %s cls=%s missing=%s persons=%d\n", stateName(prev), stateName(next),
                 app.snap.cls.c_str(), missingList().c_str(), app.snap.personCount);
 
+  // Yang dilihat dan didengar orang didahulukan; MQTT dan OLED butuh puluhan milidetik
   setGate(next == State::GRANTED);
+  traceMark(TracePoint::SERVO);
+  updateIndicators();
+  traceMark(TracePoint::LED);
   if (prev == State::GRANTED && next == State::IDLE) app.gateRearmUntil = millis() + GATE_REARM_MS;
 
   if (next == State::FAULT) publishEvent("fault");
@@ -27,6 +32,7 @@ void enterState(State next) {
   drawDisplay();
   publishStatus();
   app.lastStatusMs = millis();
+  traceMark(TracePoint::DONE);
 }
 
 // Aksi gerbang diambil dari baris kelas prediksi (CLASS_TABLE)
