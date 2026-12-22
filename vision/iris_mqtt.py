@@ -7,6 +7,7 @@ Topic dan payload: docs/design.md bagian 5.
 
 import json
 import os
+import socket
 import ssl
 import time
 import uuid
@@ -56,7 +57,9 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
             for t in subscriptions or {}:
                 c.subscribe(t)
     client.on_connect = on_connect
+    client.reconnect_delay_set(1, 10)  # bawaan paho sampai 120 s; selama itu gerbang tetap terkunci
     secure(client)
+    _warn_other_broker()
     client.connect(HOST, PORT, keepalive=30)
     client.loop_start()
     deadline = time.time() + 15
@@ -65,6 +68,18 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
     if not client.is_connected():
         raise ConnectionError(f"Tidak bisa terhubung ke {HOST}:{PORT}")
     return client
+
+
+def _warn_other_broker() -> None:
+    """ESP32 mendahulukan broker lokal. Kalau program ini memakai broker publik, keduanya tidak akan bertemu."""
+    if HOST in ("localhost", "127.0.0.1") or not (ROOT / "broker" / "local" / "server.crt").exists():
+        return
+    try:
+        socket.create_connection(("127.0.0.1", 8883), 0.3).close()
+    except OSError:
+        return
+    print(f"[MQTT] PERINGATAN: broker lokal menyala, tapi program ini memakai {HOST}. ESP32 bisa tersambung ke broker "
+          "yang berbeda dan terkunci terus. Set IRIS_BROKER=local, atau matikan broker lokal.", flush=True)
 
 
 def _dispatch(fn, msg) -> None:
