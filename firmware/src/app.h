@@ -13,6 +13,8 @@ struct App {
   bool gateOpen = false;
   bool alarmAcked = false;            // buzzer dibungkam supervisor
   unsigned long violationStartMs = 0; // timer lokal pelanggaran zona
+  unsigned long noPpeSinceMs = 0;     // sejak kapan kelas beraksi ALARM (tanpa_apd) terlihat terus; 0 = tidak sedang
+  unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi peringatan/alarm; 0 = tidak sedang
   unsigned long gateRearmUntil = 0;   // palang tidak boleh buka lagi sebelum waktu ini
   unsigned long lastHeartbeatMs = 0;  // 0 = belum pernah menerima heartbeat
   unsigned long lastStatusMs = 0;

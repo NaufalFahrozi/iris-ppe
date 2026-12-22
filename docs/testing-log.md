@@ -193,3 +193,39 @@ Temuan saat merakit dan menguji (5–10 Desember):
 - Servo SG90 mendapat 5 V dari pin `VIN`, dengan elko 16 V di jalur 5 V dekat servo. Selama uji 5 dan 9 Des, servo
   bergerak tanpa membuat ESP32 restart.
 - Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor webcam bergeser (webcam USB jadi indeks 2).
+
+## Stage 4 — Uji di laptop, sebelum ke board (23 Des)
+
+Semua hasil di bagian ini didapat **tanpa board**: source firmware yang sama dikompilasi g++ dengan tiruan Arduino dan
+jam simulasi (`firmware/test/host/`). TLS, WiFi, waktu nyata, dan perangkat fisik belum terbukti. Pembandingnya
+firmware Stage 3 (commit `a82e9d9`).
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
+|---|---|---|---|---|---|---|
+| H1 | Pecah `main.cpp` jadi modul | 8 skenario tetap + 300 skenario acak (kelas, tombol, jumper, WiFi/broker/heartbeat putus) | Log Serial, payload MQTT, pin, servo, dan OLED sama persis dengan versi lama | 134.767 baris jejak dan 5.942 perpindahan state sama persis; tiga ambang yang sengaja digeser sedikit semuanya ketahuan | Lulus di laptop, **belum diuji di board** | `run_host.py --base a82e9d9` pada commit `5520bc5` |
+| H2 | Data invalid, firmware lama | 32 jenis pesan `detection` rusak atau tidak masuk akal, 5 kali per detik selama 10 detik, di gerbang dan zona | Gerbang tidak terbuka, alarm tidak padam, node masuk FAULT | 14 dari 32 lulus. **8 jenis pesan membuka palang**, misalnya `{"person_count":1}` tanpa prediksi | Gagal, ditemukan bug | `run_host.py --rev a82e9d9` |
+| H3 | Data invalid, firmware baru | Sama dengan H2 | Sama dengan H2 | 32 dari 32 lulus; jalur pesan sah tetap identik dengan versi lama | Lulus di laptop, **belum diuji di board** | `run_host.py` |
+| H4 | Alarm zona berkedip | Putar ulang pesan asli uji zona 10 Desember (`mqtt-20261210-1802.jsonl`), detik 82–857 saat board online | Alarm tidak menyala atau padam karena deteksi berkedip | Lihat tabel di bawah | Lulus di laptop, **belum diuji di board** | `replay_zone.py` |
+
+Hasil H4. Putar ulang firmware lama menghasilkan angka yang sama dengan yang dikirim board waktu direkam, jadi cara
+ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi terhadap alarm versi lama.
+
+| | Board saat direkam | Putar ulang firmware lama | Putar ulang firmware baru |
+|---|---|---|---|
+| Event `warning` | 20 | 20 | 13 |
+| Event `alarm` | 32 | 32 | 12 |
+| Episode peringatan/alarm | 38 | 38 | 15 |
+| Episode yang padam dalam 2 detik | 21 | 21 | 2 |
+| Menyala lagi dalam 3 detik setelah padam | 21 | 20 | 1 |
+| Total detik peringatan/alarm | 183 | 183 | 196 |
+
+**Ukuran firmware** (env `esp32dev`, dari keluaran `pio run`):
+
+| Versi | Flash | Terhadap 1.310.720 byte | RAM statis |
+|---|---|---|---|
+| Stage 3, satu berkas | 1.228.825 byte | 93,8% | 50.140 byte |
+| Dipecah jadi modul | 1.230.093 byte | 93,8% | 50.164 byte |
+| Ditambah opsi hemat | 1.197.021 byte | 91,3% | 50.164 byte |
+
+Yang berkurang berasal dari teks error mbedTLS, dukungan exception C++, angka 64-bit di ArduinoJson, dan logo Adafruit.
+Partisi flash tidak berubah di tabel ini.

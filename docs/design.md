@@ -117,7 +117,7 @@ dan umur snapshot. Pada `SOURCE=LIVE` snapshot berasal dari MQTT; pada `SOURCE=T
 | `patuh` | `GRANTED` (jendela buka & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
 | `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | "Kurang: HELM" |
 | `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | "Kurang: ROMPI" |
-| `tanpa_apd` | `DENIED` | `ALARM` langsung | "HELM + ROMPI" |
+| `tanpa_apd` | `DENIED` | `ALARM` setelah bertahan `ZONE_NO_PPE_HOLD_MS` | "HELM + ROMPI" |
 | kelas tak dikenal | seperti `tanpa_apd` (fail-safe) | | |
 
 Nama kelas dinormalisasi (huruf kecil; `kurang_helm`/`kurang_rompi` disamakan dengan `tanpa_*`). Baris kedua OLED
@@ -169,10 +169,10 @@ stateDiagram-v2
     [*] --> FAULT
     FAULT --> NORMAL: data/heartbeat kembali
     NORMAL --> WARNING: durasi pelanggaran ≥ WARN_S
-    NORMAL --> ALARM: tanpa_apd (langsung)
+    NORMAL --> ALARM: tanpa_apd ≥ 1 s
     WARNING --> ALARM: durasi ≥ ALARM_S
-    WARNING --> NORMAL: patuh kembali
-    ALARM --> NORMAL: patuh kembali (reset otomatis)
+    WARNING --> NORMAL: patuh, atau kosong ≥ 2 s
+    ALARM --> NORMAL: patuh, atau kosong ≥ 2 s
 ```
 
 | State | LED | Buzzer | OLED | Event MQTT |
@@ -185,6 +185,11 @@ stateDiagram-v2
 Durasi pelanggaran: utamakan `violation_s` per orang dari server (berbasis tracking ID); jika tidak ada, ESP32
 menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame).
 
+**Penahan alarm (Stage 4).** Di uji zona 10 Desember alarm sering berkedip: 29 dari 43 event `cleared` terjadi karena
+orang hilang sesaat dari deteksi. Sekarang selama `WARNING`/`ALARM` state tidak turun sebelum semua orang patuh atau
+kamera kosong 2 detik penuh, dan `tanpa_apd` harus bertahan 1 detik sebelum alarm. Memakai helm saja saat alarm
+`tanpa_apd` juga belum memadamkannya. Hasil putar ulang rekaman aslinya ada di `docs/testing-log.md`.
+
 ### 4.3 Konstanta konfigurasi (`firmware/src/config.h`)
 
 | Nama | Nilai | Arti |
@@ -194,6 +199,8 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 | `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |
 | `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
+| `ZONE_NO_PPE_HOLD_MS` | 1000 | `tanpa_apd` harus bertahan selama ini sebelum alarm |
+| `ZONE_EMPTY_HOLD_MS` | 2000 | Orang hilang dari kamera kurang dari ini tidak mengakhiri peringatan/alarm |
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
 | `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
 
@@ -272,6 +279,12 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
   membaca satu sumber yang sama.
 - `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
   dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
+
+**Pesan `detection` yang ditolak ESP32 (Stage 4).** JSON rusak, `person_count` hilang/negatif/bukan angka, `prediction`
+tanpa `cls`, `PATUH` dengan nol orang, serta fallback tanpa `prediction` yang jumlah `persons`-nya kurang dari
+`person_count`. Pesan itu diabaikan dan dicatat di Serial, jadi kalau terus-menerus rusak node masuk `FAULT` setelah
+8 detik dan gerbang terkunci. `conf` dan `violation_s` yang tidak masuk akal cukup dianggap tidak ada. Daftar contoh:
+`firmware/test/invalid_cases.py`.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.

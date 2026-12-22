@@ -4,7 +4,8 @@
 #include <Arduino.h>
 
 enum class GateAct { IDLE, GRANT, DENY };
-enum class ZoneAct { NORMAL, ESCALATE, ALARM };  // ESCALATE: WARNING dulu, ALARM bila durasi >= ZONE_ALARM_S
+// ESCALATE: WARNING dulu, ALARM bila durasi >= ZONE_ALARM_S. ALARM: langsung, setelah ZONE_NO_PPE_HOLD_MS
+enum class ZoneAct { NORMAL, ESCALATE, ALARM };
 
 struct ClassRule {
   const char* name;     // nama kelas (huruf kecil)

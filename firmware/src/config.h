@@ -55,6 +55,8 @@ constexpr unsigned long OPEN_WINDOW_MS = 5000;       // lama palang terbuka per 
 constexpr unsigned long GATE_REARM_MS = 2000;        // jeda tutup sebelum boleh buka lagi
 constexpr float ZONE_WARN_S = 3.0;                   // pelanggaran < ini diabaikan
 constexpr float ZONE_ALARM_S = 8.0;                  // batas eskalasi ke alarm
+constexpr unsigned long ZONE_NO_PPE_HOLD_MS = 1000;  // tanpa_apd harus bertahan selama ini sebelum alarm langsung
+constexpr unsigned long ZONE_EMPTY_HOLD_MS = 2000;   // orang hilang dari kamera < ini tidak mengakhiri peringatan
 constexpr unsigned long STATUS_PERIOD_MS = 5000;     // status periodik
 constexpr unsigned long DEBOUNCE_MS = 30;
 

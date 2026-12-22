@@ -43,18 +43,31 @@ static State evaluateGate() {
   return State::FAULT;
 }
 
-// Aksi zona juga dari baris kelas; ESCALATE memakai durasi pelanggaran (kebijakan eskalasi, bukan klasifikasi)
+// Milidetik sejak `since`, yang mulai dihitung pada panggilan pertama
+static unsigned long heldFor(unsigned long& since) {
+  if (since == 0) since = millis();
+  return millis() - since;
+}
+
+// Aksi zona juga dari baris kelas; ESCALATE memakai durasi pelanggaran (kebijakan eskalasi, bukan klasifikasi).
+// Deteksi yang berkedip tidak boleh menyalakan atau memadamkan alarm: selama peringatan/alarm, state hanya turun
+// kalau semua orang patuh, atau kamera benar-benar kosong selama ZONE_EMPTY_HOLD_MS.
 static State evaluateZone() {
+  bool alerting = app.state == State::WARNING || app.state == State::ALARM;
   ZoneAct act = currentRule().zone;
+  if (act != ZoneAct::ALARM) app.noPpeSinceMs = 0;
   if (act == ZoneAct::NORMAL) {
-    app.violationStartMs = 0;
+    if (alerting && currentRule().gate == GateAct::IDLE && heldFor(app.emptySinceMs) < ZONE_EMPTY_HOLD_MS) return app.state;
+    app.violationStartMs = app.emptySinceMs = 0;
     return State::NORMAL;
   }
+  app.emptySinceMs = 0;
   if (app.violationStartMs == 0) app.violationStartMs = millis();
-  if (act == ZoneAct::ALARM) return State::ALARM;
+
   float d = violationSeconds();
-  if (d >= ZONE_ALARM_S) return State::ALARM;
-  if (d >= ZONE_WARN_S) return State::WARNING;
+  if (d >= ZONE_ALARM_S || app.state == State::ALARM) return State::ALARM;
+  if (act == ZoneAct::ALARM && heldFor(app.noPpeSinceMs) >= ZONE_NO_PPE_HOLD_MS) return State::ALARM;
+  if (d >= ZONE_WARN_S || app.state == State::WARNING) return State::WARNING;
   return State::NORMAL;  // pelanggaran singkat diabaikan (hindari alarm palsu)
 }
 

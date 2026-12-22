@@ -55,7 +55,8 @@ void drawDisplay() {
     case State::WARNING:
     case State::ALARM:
       title = app.state == State::ALARM ? "ALARM!" : "AWAS";
-      line1 = missingText() + " " + String(violationSeconds(), 0) + "s";
+      line1 = currentRule().zone == ZoneAct::NORMAL ? String("Orang tidak terlihat")  // masa tunggu ZONE_EMPTY_HOLD_MS
+                                                    : missingText() + " " + String(violationSeconds(), 0) + "s";
       line2 = predictionText();
       break;
   }

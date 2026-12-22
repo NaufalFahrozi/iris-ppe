@@ -65,7 +65,7 @@ static void readModeSwitches() {
   app.source = s;
   Serial.printf("[MODE] role=%s source=%s node=%s\n", isGate() ? "GATE" : "ZONE", isTest() ? "TEST" : "LIVE", nodeName());
   app.snap = Snapshot();  // data mode lama tidak berlaku
-  app.violationStartMs = 0;
+  app.violationStartMs = app.noPpeSinceMs = app.emptySinceMs = 0;
   app.gateRearmUntil = 0;
   if (roleChanged) mqttReconnect();
   enterState(State::FAULT);

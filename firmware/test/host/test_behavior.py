@@ -57,5 +57,38 @@ def test_invalid(exe):
     return bad
 
 
+def zone(exe, *steps, start=4000):
+    """steps: (durasi_detik, kelas[, violation_s awal]). Mengembalikan (jejak, daftar event tanpa fault/recovered)."""
+    s, t = Scenario(ZONE), start
+    for dur, cls, *v in steps:
+        s.cls(t, t + dur * 1000, cls, violation0=v[0] if v else (0 if cls.startswith("TANPA") else None))
+        t += int(dur * 1000)
+    tr = run(exe, s.text(t))
+    return tr, [k for _, k in events(tr) if k not in ("fault", "recovered")]
+
+
+def test_zone(exe):
+    cases = [
+        ("tanpa_apd 0,6 s tidak membunyikan alarm", [(2, "PATUH"), (0.6, "TANPA_APD"), (4, "PATUH")], []),
+        ("tanpa_apd 1,6 s membunyikan alarm", [(2, "PATUH"), (1.6, "TANPA_APD"), (4, "PATUH")], ["alarm", "cleared"]),
+        ("kelas tak dikenal tetap alarm", [(2, "PATUH"), (2, "ANEH"), (2, "PATUH")], ["alarm", "cleared"]),
+        ("orang hilang 1 s tidak memadamkan alarm", [(3, "TANPA_APD"), (1, "KOSONG"), (3, "TANPA_APD"), (2, "PATUH")], ["alarm", "cleared"]),
+        ("orang pergi memadamkan alarm setelah 2 s", [(3, "TANPA_APD"), (4, "KOSONG")], ["alarm", "cleared"]),
+        ("patuh langsung memadamkan alarm", [(3, "TANPA_APD"), (0.4, "PATUH")], ["alarm", "cleared"]),
+        ("memakai helm saja belum memadamkan alarm", [(3, "TANPA_APD"), (3, "TANPA_ROMPI"), (2, "PATUH")], ["alarm", "cleared"]),
+        ("eskalasi 3 s lalu 8 s", [(9, "TANPA_HELM"), (2, "PATUH")], ["warning", "alarm", "cleared"]),
+        ("pelanggaran 2 s diabaikan", [(2, "TANPA_HELM"), (3, "PATUH")], []),
+        ("hitungan orang yang kembali mulai dari nol", [(5, "TANPA_HELM"), (1, "KOSONG"), (1, "TANPA_HELM", 0), (2, "PATUH")], ["warning", "cleared"]),
+    ]
+    bad = 0
+    for name, steps, want in cases:
+        _, got = zone(exe, *steps)
+        ok = got == want
+        bad += not ok
+        print(f"  {'LULUS' if ok else 'GAGAL'}  {name}" + ("" if ok else f": {got}, harusnya {want}"))
+    print(f"alarm zona: {len(cases) - bad}/{len(cases)} lulus")
+    return bad
+
+
 def main(exe) -> int:
-    return 1 if test_invalid(exe) else 0
+    return 1 if test_invalid(exe) + test_zone(exe) else 0

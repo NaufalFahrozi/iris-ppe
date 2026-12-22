@@ -143,10 +143,11 @@ def fixed_scenarios():
     yield "rule_fallback", s, 30000
 
 
-def random_scenario(seed: int):
+def random_scenario(seed: int, gate_only=False):
     """Pesan sah, gangguan jaringan, tombol, dan pindah mode secara acak."""
     r = random.Random(seed)
     node, source = r.choice([GATE, ZONE]), r.choice(["live", "live", "live", "test"])
+    node = GATE if gate_only else node
     s, t, end = Scenario(node, source), 3000, 90000
     while t < end - 5000:
         dur = r.choice([200, 600, 1500, 3000, 6000, 12000])
@@ -163,7 +164,7 @@ def random_scenario(seed: int):
     for _ in range(r.randint(0, 8)):
         s.press(r.randrange(3000, end), r.choice(list(BUTTONS)), r.choice([10, 60, 300]))
     for _ in range(r.randint(0, 3)):
-        s.pin(r.randrange(3000, end), r.choice([PIN_ROLE, PIN_SOURCE]), r.randint(0, 1))
+        s.pin(r.randrange(3000, end), PIN_SOURCE if gate_only else r.choice([PIN_ROLE, PIN_SOURCE]), r.randint(0, 1))
     if r.random() < 0.5:
         a = r.randrange(5000, end - 20000)
         op = r.choice(["wifi", "broker"])
@@ -177,11 +178,11 @@ def random_scenario(seed: int):
 
 
 # ---------- Bandingkan dua versi ----------
-def compare(base: Path, new: Path, seeds: int) -> int:
-    cases = [(n, s.text(e)) for n, s, e in fixed_scenarios()]
-    for i in range(seeds):
-        s, e = random_scenario(i)
-        cases.append((f"random_{i}", s.text(e)))
+def compare(base: Path, new: Path, seeds: int, gate_only: bool) -> int:
+    cases = [(n, s, e) for n, s, e in fixed_scenarios()] + [(f"random_{i}", *random_scenario(i, gate_only)) for i in range(seeds)]
+    if gate_only:
+        cases = [c for c in cases if not any(op.startswith(f"pin {PIN_ROLE} 1") for _, op in c[1].items)]
+    cases = [(n, s.text(e)) for n, s, e in cases]
     lines = states = bad = 0
     with ThreadPoolExecutor(6) as pool:
         traces = pool.map(lambda c: (c[0], run(base, c[1]), run(new, c[1])), cases)
@@ -228,6 +229,8 @@ def main() -> None:
     ap.add_argument("--base", help="commit pembanding; tanpa ini hanya uji perilaku")
     ap.add_argument("--rev", help="jalankan uji perilaku pada commit ini, bukan pada berkas sekarang")
     ap.add_argument("--seeds", type=int, default=300, help="jumlah skenario acak untuk --base")
+    ap.add_argument("--gate-only", action="store_true",
+                    help="untuk --base: hanya mode gerbang (mode zona sengaja berubah sejak Stage 4)")
     ap.add_argument("--flags", default="", help="opsi g++ tambahan untuk versi sekarang")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix="iris-host-") as tmp:
@@ -243,7 +246,7 @@ def main() -> None:
         with ThreadPoolExecutor(2) as pool:
             new, *base = pool.map(lambda j: build(*j), jobs)
         if args.base:
-            sys.exit(1 if compare(base[0], new, args.seeds) else 0)
+            sys.exit(1 if compare(base[0], new, args.seeds, args.gate_only) else 0)
         import test_behavior
         sys.exit(test_behavior.main(new))
 
