@@ -70,30 +70,28 @@ class DatasetLogger:
     hampir identik dari klip yang sama tidak bocor ke data uji.
     Kolom frame_brightness (kecerahan seluruh frame kamera, 0..1) bukan fitur model; gunanya untuk analisis
     akurasi per kondisi cahaya di training/train_classifier.py.
-    `persons` (opsional) = kode orang yang bergiliran direkam, mis. ["A", "B"]; kode aktif ditulis di kolom person supaya
-    model bisa diuji ke orang yang belum pernah dilihat. Pakai kode, bukan nama: CSV-nya ikut ke repo publik.
+    set_persons() (opsional) = kode orang yang bergiliran direkam, mis. ["C", "D"]; kode aktif ditulis di kolom person
+    supaya model bisa diuji ke orang yang belum pernah dilihat. Pakai kode, bukan nama: CSV-nya ikut ke repo publik.
     """
 
     COLUMNS = ["ts", "session", "segment", "node", "track_id", "label", "rule_cls", "person_count"] + FEATURES \
         + ["frame_brightness", "person"]
 
     def __init__(self, path: Path, session: str, node: str, label: str | None, rate_hz: float = 4.0,
-                 single_person_only: bool = True, persons: list[str] | None = None):
+                 single_person_only: bool = True):
         self.path, self.session, self.node = path, session, node
         self.rate_hz, self.single_person_only = rate_hz, single_person_only
         self.segment, self.rows, self.label = 0, 0, None
         self.last_write = 0.0
-        self.persons, self.person = persons or [], (persons or [""])[0]
+        self.persons, self.person = [], ""
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
-        columns = self.COLUMNS
+        self.columns = self.COLUMNS
         if not new:  # berkas lama: ikuti kolomnya, supaya baris baru tidak bergeser
             with open(path, newline="", encoding="utf-8") as f:
-                columns = next(csv.reader(f))
-            if self.persons and "person" not in columns:
-                raise SystemExit(f"[DATA] {path} dibuat tanpa kolom person. Pakai nama berkas baru untuk sesi ini.")
+                self.columns = next(csv.reader(f))
         self.f = open(path, "a", newline="", encoding="utf-8")
-        self.w = csv.DictWriter(self.f, fieldnames=columns, extrasaction="ignore")
+        self.w = csv.DictWriter(self.f, fieldnames=self.columns, extrasaction="ignore")
         if new:
             self.w.writeheader()
         self.set_label(label)
@@ -106,6 +104,14 @@ class DatasetLogger:
             if label is not None:
                 self.segment += 1
             print(f"[DATA] label = {label or 'JEDA (tidak merekam)'} segmen {self.segment}", flush=True)
+
+    def set_persons(self, persons: list[str]) -> None:
+        """Daftar kode orang; yang pertama langsung aktif."""
+        if "person" not in self.columns:
+            raise SystemExit(f"[DATA] {self.path} dibuat tanpa kolom person. Pakai nama berkas baru untuk sesi ini.")
+        self.persons = [p.strip() for p in persons if p.strip()]
+        self.person = self.persons[0] if self.persons else ""
+        print(f"[DATA] orang = {self.person}", flush=True)
 
     def next_person(self) -> None:
         """Pindah ke orang berikutnya. Perekaman dijeda dulu supaya satu segmen tidak berisi dua orang."""

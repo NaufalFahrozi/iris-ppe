@@ -110,11 +110,12 @@ def main() -> None:
     logger = None
     if args.log_csv:
         session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
-        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate,
-                               persons=[p.strip() for p in args.persons.split(",") if p.strip()])
+        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
     client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
     det_topic = iris_mqtt.topic(args.node, "detection")
     explain = ExplainPublisher(clf, args.node)
+    if logger and args.persons:
+        logger.set_persons(args.persons.split(","))
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
@@ -184,10 +185,10 @@ def main() -> None:
         if client and now - last_pub >= 1 / args.rate:
             iris_mqtt.publish_json(client, det_topic, payload)
             last_pub = now
-        explain.step(client, now, persons, feats, states, inside)
         if client and now - last_hb >= 1:
             iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision"})
             last_hb = now
+        explain.step(client, now, persons, feats, states, inside)
         if now - last_log >= 2:
             pred = payload["prediction"]
             print(f"[VISION] fps={fps:.1f} persons_roi={payload['person_count']} violators={payload['violators']} "

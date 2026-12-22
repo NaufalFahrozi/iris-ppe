@@ -86,7 +86,8 @@ def test_logger_records_person_and_pauses_on_switch():
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "x.csv"
         [f] = person_features([PERSON_A], [], [], [], W, H)
-        lg = DatasetLogger(path, "s1", "gate1", "PATUH", rate_hz=100, persons=["C", "D"])
+        lg = DatasetLogger(path, "s1", "gate1", "PATUH", rate_hz=100)
+        lg.set_persons(["C", " D"])
         assert lg.log(1.0, [(1, f, True, True)]) == 1
         lg.next_person()
         assert lg.person == "D" and lg.log(1.1, [(1, f, True, True)]) == 0  # jeda sampai label ditekan lagi
@@ -110,7 +111,11 @@ def test_logger_keeps_columns_of_old_csv():
         rows = list(csv.reader(open(path, encoding="utf-8")))
         assert len(rows) == 2 and len(rows[1]) == len(old) and rows[1][-1] == "0.4"
         try:
-            DatasetLogger(path, "s2", "gate1", None, persons=["C"])
+            lg = DatasetLogger(path, "s2", "gate1", None)
+            try:
+                lg.set_persons(["C"])
+            finally:
+                lg.close()
             raise AssertionError("harus menolak berkas lama tanpa kolom person")
         except SystemExit as exc:
             assert "berkas baru" in str(exc)
