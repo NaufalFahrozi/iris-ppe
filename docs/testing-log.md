@@ -310,23 +310,23 @@ Tanpa webcam dan ESP32. Uji MQTT memakai prefix terpisah (`sic8-montblanc/s4clf`
 Belum diuji: topic `explain` dengan webcam, dua orang asli, dan dashboard yang membacanya; tombol `p` dan `--persons` saat
 rekaman sungguhan (baru diuji lewat `vision/test_features.py`).
 
-## Stage 4 — Dashboard baru (D1–D10)
+## Stage 4 — Dashboard baru (B1–B10)
 
-Diuji 23 Desember 2026 di laptop, **dengan data simulasi**: tanpa ESP32 dan webcam. Hanya D10 yang memakai
+Diuji 23 Desember 2026 di laptop, **dengan data simulasi**: tanpa ESP32 dan webcam. Hanya B10 yang memakai
 model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
 
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
-| D1 | Semua keadaan satu layar | Simulasi: gerbang menunggu, terbuka, ditolak, dua orang, server hilang; zona aman, peringatan, alarm; tanpa data; di 1920x1080 dan 1280x720 | Tanpa scroll, tidak ada teks bertabrakan atau terpotong | Sesuai, diperiksa dari tangkapan layar | Lulus (simulasi) |
-| D2 | Logika tampilan dan rekap | `dashboard/test_view.py` | Semua lulus | 18/18 | Lulus |
-| D3 | Alur lewat broker | ESP32 dan server vision tiruan mengirim `status`, `detection`, `explain`, `event`, `heartbeat` | Tampil di mode Live dan ditandai SIMULASI | Sesuai | Lulus (simulasi) |
-| D4 | Reset alarm | Tombol ditekan saat zona ALARM | `override` `{"cmd":"reset"}` diterima di broker | Diterima 1 kali | Lulus (simulasi) |
-| D5 | Pratinjau kamera | Frame sintetis di port 8765 dan 8766; `vision/test_preview_server.py` | Tampil di kedua halaman, tertutup dari IP lain, port dan thread lepas setelah ditutup | Tampil; 10/10 tes; koneksi ke IP LAN laptop ditolak | Lulus (frame sintetis) |
-| D6 | Rekap K3 dari log asli | Salinan `events.csv` Stage 2–3 (1.668 baris), rentang 30 hari | Sama dengan hitungan terpisah langsung dari CSV | 660 pelanggaran, puncak pukul 21 (380); cocok | Lulus |
-| D7 | Server Streamlit mati | Proses dihentikan saat halaman terbuka | Halaman tidak tampak seperti data langsung | Tertutup "Tampilan berhenti diperbarui" | Lulus |
-| D8 | Tahan lama | Dua browser terbuka ±4 menit, pindah halaman | Tidak ada exception aplikasi | Tidak ada exception dari aplikasi di log Streamlit maupun halaman. Dua server lain mencatat `ConnectionResetError` dari asyncio Windows saat browser uji ditutup paksa; server tetap jalan | Lulus (simulasi) |
-| D9 | Tes vision lama | `test_compliance.py`, `test_features.py` | Tetap lulus | 12/12 dan 9/9 | Lulus |
-| D10 | `run_vision.py` dengan dan tanpa `--preview-port` | Video 480 frame, YOLO26m + classifier, tanpa MQTT | Pratinjau berisi frame beranotasi; selesai normal dan port lepas | 40 frame diterima (±52 FPS terbaca di gambar); port bebas setelah selesai | Lulus (video) |
+| B1 | Semua keadaan satu layar | Simulasi: gerbang menunggu, terbuka, ditolak, dua orang, server hilang; zona aman, peringatan, alarm; tanpa data; di 1920x1080 dan 1280x720 | Tanpa scroll, tidak ada teks bertabrakan atau terpotong | Sesuai, diperiksa dari tangkapan layar | Lulus (simulasi) |
+| B2 | Logika tampilan dan rekap | `dashboard/test_view.py` | Semua lulus | 18/18 | Lulus |
+| B3 | Alur lewat broker | ESP32 dan server vision tiruan mengirim `status`, `detection`, `explain`, `event`, `heartbeat` | Tampil di mode Live dan ditandai SIMULASI | Sesuai | Lulus (simulasi) |
+| B4 | Reset alarm | Tombol ditekan saat zona ALARM | `override` `{"cmd":"reset"}` diterima di broker | Diterima 1 kali | Lulus (simulasi) |
+| B5 | Pratinjau kamera | Frame sintetis di port 8765 dan 8766; `vision/test_preview_server.py` | Tampil di kedua halaman, tertutup dari IP lain, port dan thread lepas setelah ditutup | Tampil; 10/10 tes; koneksi ke IP LAN laptop ditolak | Lulus (frame sintetis) |
+| B6 | Rekap K3 dari log asli | Salinan `events.csv` Stage 2–3 (1.668 baris), rentang 30 hari | Sama dengan hitungan terpisah langsung dari CSV | 660 pelanggaran, puncak pukul 21 (380); cocok | Lulus |
+| B7 | Server Streamlit mati | Proses dihentikan saat halaman terbuka | Halaman tidak tampak seperti data langsung | Tertutup "Tampilan berhenti diperbarui" | Lulus |
+| B8 | Tahan lama | Dua browser terbuka ±4 menit, pindah halaman | Tidak ada exception aplikasi | Tidak ada exception dari aplikasi di log Streamlit maupun halaman. Dua server lain mencatat `ConnectionResetError` dari asyncio Windows saat browser uji ditutup paksa; server tetap jalan | Lulus (simulasi) |
+| B9 | Tes vision lama | `test_compliance.py`, `test_features.py` | Tetap lulus | 12/12 dan 9/9 | Lulus |
+| B10 | `run_vision.py` dengan dan tanpa `--preview-port` | Video 480 frame, YOLO26m + classifier, tanpa MQTT | Pratinjau berisi frame beranotasi; selesai normal dan port lepas | 40 frame diterima (±52 FPS terbaca di gambar); port bebas setelah selesai | Lulus (video) |
 
 Yang ditemukan dan diperbaiki saat menguji: pratinjau di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
 lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap
