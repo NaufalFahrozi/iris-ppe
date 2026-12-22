@@ -45,10 +45,10 @@ Pilih salah satu:
 ## 2. Jalankan dashboard (jendela PowerShell kedua)
 
 ```
-.venv\Scripts\python dashboard/app.py
+.venv\Scripts\python -m streamlit run dashboard/app.py
 ```
 
-Buka http://127.0.0.1:8050 di browser. **Yang harus terlihat:** "Broker terhubung" hijau, kartu `gate1`/`zoneA`.
+Buka http://localhost:8501 di browser. **Yang harus terlihat:** "Broker terhubung" hijau, kartu `gate1`/`zoneA`.
 
 ## 3. Jalankan vision dengan webcam (jendela PowerShell ketiga)
 
