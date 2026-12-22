@@ -6,7 +6,6 @@ import json
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -20,17 +19,17 @@ P, LOCAL, CLOUD = "uji/iris", 18931, 18932
 real_getaddrinfo = socket.getaddrinfo
 
 
-def broker(folder, port):
-    conf = Path(folder) / f"{port}.conf"
-    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n", encoding="ascii")
-    p = subprocess.Popen([tool("mosquitto"), "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def broker(port):
+    # Tanpa berkas konfigurasi, Mosquitto hanya mendengar di localhost dan menerima klien tanpa login
+    p = subprocess.Popen([tool("mosquitto"), "-p", str(port)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for _ in range(100):
         try:
             socket.create_connection(("127.0.0.1", port), 0.2).close()
             return p
         except OSError:
             time.sleep(0.05)
-    raise RuntimeError("mosquitto tidak menyala")
+    p.kill()
+    raise RuntimeError("mosquitto tidak menyala:\n" + p.stdout.read().decode("utf-8", "replace"))
 
 
 class Peer:
@@ -68,8 +67,7 @@ def main():
         results.append(bool(ok))
         print(f"  {'LULUS' if ok else 'GAGAL'}  {name}", flush=True)
 
-    folder = tempfile.TemporaryDirectory(prefix="iris-bridge-", ignore_cleanup_errors=True)
-    procs = {LOCAL: broker(folder.name, LOCAL), CLOUD: broker(folder.name, CLOUD)}
+    procs = {LOCAL: broker(LOCAL), CLOUD: broker(CLOUD)}
     cloud_peer = Peer(CLOUD)
     cloud_peer.send("gate1/status", json.dumps({"state": "OFFLINE"}), retain=True)  # sisa sesi lama di broker publik
     time.sleep(0.3)
@@ -123,7 +121,7 @@ def main():
               len(late) >= 80 and max(late) < 0.3 and len(lookups) >= 2)
 
         socket.getaddrinfo = lambda host, *a, **k: real_getaddrinfo("127.0.0.1" if host == "cloud.uji" else host, *a, **k)
-        procs[CLOUD] = broker(folder.name, CLOUD)
+        procs[CLOUD] = broker(CLOUD)
         back = Peer(CLOUD)
         wait(b.cloud.is_connected, 30)
         time.sleep(0.5)
@@ -135,7 +133,6 @@ def main():
         for p in procs.values():
             p.terminate()
             p.wait()
-        folder.cleanup()
     print(f"{sum(results)}/{len(results)} lulus")
     sys.exit(0 if all(results) else 1)
 
