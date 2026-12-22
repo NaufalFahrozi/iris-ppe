@@ -27,6 +27,7 @@ from ultralytics import YOLO
 
 import iris_mqtt
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
+from explain import ExplainPublisher
 from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 
@@ -113,6 +114,7 @@ def main() -> None:
                                persons=[p.strip() for p in args.persons.split(",") if p.strip()])
     client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
     det_topic = iris_mqtt.topic(args.node, "detection")
+    explain = ExplainPublisher(clf, args.node)
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
@@ -182,6 +184,7 @@ def main() -> None:
         if client and now - last_pub >= 1 / args.rate:
             iris_mqtt.publish_json(client, det_topic, payload)
             last_pub = now
+        explain.step(client, now, persons, feats, states, inside)
         if client and now - last_hb >= 1:
             iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision"})
             last_hb = now
