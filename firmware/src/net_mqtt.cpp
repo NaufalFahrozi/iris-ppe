@@ -34,6 +34,16 @@ static void onHeartbeat() {
   app.lastHeartbeatMs = millis();
 }
 
+static void onDetection(const JsonDocument& doc) {
+  if (isTest()) return;  // mode TEST memakai tombol
+  Snapshot s;
+  if (const char* error = parseDetection(doc, s)) {
+    Serial.printf("[MQTT] detection ditolak: %s\n", error);
+    return;
+  }
+  commitSnapshot(s);
+}
+
 static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   String t(topic);
   if (t == heartbeatTopic()) {
@@ -46,7 +56,7 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     return;
   }
   if (t == topicFor("detection")) {
-    if (!isTest()) commitSnapshot(parseDetection(doc));  // mode TEST memakai tombol
+    onDetection(doc);
   } else if (t == topicFor("override")) {
     const char* cmd = doc["cmd"] | "";
     Serial.printf("[MQTT] rx override cmd=%s\n", cmd);

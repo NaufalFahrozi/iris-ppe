@@ -52,6 +52,7 @@ class String {
   bool operator!=(const char* o) const { return s_ != o; }
   bool startsWith(const char* p) const { return s_.rfind(p, 0) == 0; }
   bool endsWith(const char* p) const { size_t n = strlen(p); return s_.size() >= n && s_.compare(s_.size() - n, n, p) == 0; }
+  String substring(unsigned a, unsigned b) const { return a >= s_.size() ? "" : s_.substr(a, b - a); }
   void trim() {
     size_t a = 0, b = s_.size();
     while (a < b && isspace((unsigned char)s_[a])) a++;

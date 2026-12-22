@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python firmware/test/host/run_host.py                    # semua uji perilaku
     .venv\\Scripts\\python firmware/test/host/run_host.py --base a82e9d9     # bandingkan jejak dengan commit lama
+    .venv\\Scripts\\python firmware/test/host/run_host.py --rev a82e9d9      # uji perilaku pada commit lama ("sebelum")
 
 --base menjalankan skenario yang sama (termasuk skenario acak dengan seed tetap) pada dua versi, lalu membandingkan
 semua keluarannya: log Serial, payload MQTT, pin LED dan buzzer, servo, dan isi OLED beserta waktunya.
@@ -205,7 +206,7 @@ def events(trace):
     for x in trace:
         m = re.match(r"(\d+) PUB \S+/event - (.*)", x)
         if m:
-            out.append((int(m[1]), json.loads(m[2])["type"]))
+            out.append((int(m[1]), re.search(r'"type":"(\w+)"', m[2])[1]))  # tahan payload rusak
     return out
 
 
@@ -225,12 +226,17 @@ def servo_opened(trace):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", help="commit pembanding; tanpa ini hanya uji perilaku")
+    ap.add_argument("--rev", help="jalankan uji perilaku pada commit ini, bukan pada berkas sekarang")
     ap.add_argument("--seeds", type=int, default=300, help="jumlah skenario acak untuk --base")
     ap.add_argument("--flags", default="", help="opsi g++ tambahan untuk versi sekarang")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix="iris-host-") as tmp:
         tmp = Path(tmp)
-        jobs = [(current_source(tmp / "new"), tmp / "new.exe", args.flags.split())]
+        if args.rev:
+            export_rev(args.rev, tmp / "new")
+        else:
+            current_source(tmp / "new")
+        jobs = [(tmp / "new", tmp / "new.exe", args.flags.split())]
         if args.base:
             export_rev(args.base, tmp / "base")
             jobs.append((tmp / "base", tmp / "base.exe"))
@@ -238,7 +244,8 @@ def main() -> None:
             new, *base = pool.map(lambda j: build(*j), jobs)
         if args.base:
             sys.exit(1 if compare(base[0], new, args.seeds) else 0)
-        sys.exit(0)
+        import test_behavior
+        sys.exit(test_behavior.main(new))
 
 
 if __name__ == "__main__":
