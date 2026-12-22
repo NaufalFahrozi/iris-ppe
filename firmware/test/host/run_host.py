@@ -29,6 +29,10 @@ PREFIX = "sic8-montblanc/iris"
 GATE, ZONE = "gate1", "zoneA"
 PIN_ROLE, PIN_SOURCE = 32, 33
 BUTTONS = {"person": 25, "helmet": 26, "vest": 27, "reset": 14}
+FAKE_LOCAL_BROKER = """constexpr const char *LOCAL_BROKER_NAME = "laptop", *LOCAL_BROKER_TLS_NAME = "laptop.local",
+  *LOCAL_BROKER_IP = "192.0.2.50", *LOCAL_BROKER_USERNAME = "node", *LOCAL_BROKER_PASSWORD = "x", *LOCAL_BROKER_CA = "x";
+constexpr int LOCAL_BROKER_PORT = 8883;
+"""
 CLASSES = ["KOSONG", "PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD"]
 
 
@@ -59,7 +63,7 @@ def build(src: Path, exe: Path, flags=()) -> Path:
 
 def current_source(dest: Path) -> Path:
     # secrets.h sengaja tidak ikut: jejak uji tidak boleh memuat SSID asli
-    shutil.copytree(FW / "src", dest, ignore=shutil.ignore_patterns("secrets.h"))
+    shutil.copytree(FW / "src", dest, ignore=shutil.ignore_patterns("secrets.h", "local_broker.h"))
     return dest
 
 
@@ -243,15 +247,19 @@ def main() -> None:
         else:
             current_source(tmp / "new")
         jobs = [(tmp / "new", tmp / "new.exe", args.flags.split())]
+        if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
+            shutil.copytree(tmp / "new", tmp / "lokal")
+            (tmp / "lokal" / "local_broker.h").write_text(FAKE_LOCAL_BROKER, encoding="ascii")
+            jobs.append((tmp / "lokal", tmp / "lokal.exe", args.flags.split()))
         if args.base:
             export_rev(args.base, tmp / "base")
             jobs.append((tmp / "base", tmp / "base.exe"))
         with ThreadPoolExecutor(2) as pool:
-            new, *base = pool.map(lambda j: build(*j), jobs)
+            new, *other = pool.map(lambda j: build(*j), jobs)
         if args.base:
-            sys.exit(1 if compare(base[0], new, args.seeds, args.gate_only, args.no_leds) else 0)
+            sys.exit(1 if compare(other[0], new, args.seeds, args.gate_only, args.no_leds) else 0)
         import test_behavior
-        sys.exit(test_behavior.main(new))
+        sys.exit(test_behavior.main(new, *other))
 
 
 if __name__ == "__main__":

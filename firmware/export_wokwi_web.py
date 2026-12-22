@@ -18,7 +18,7 @@ def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)  # buang berkas dari ekspor lama supaya tidak ikut tertempel
     OUT.mkdir()
     for src in sorted((FW / "src").glob("*.*")):
-        if not src.name.startswith("secrets"):  # WiFi asli tidak pernah ikut
+        if not src.name.startswith(("secrets", "local_broker")):  # WiFi dan password tidak pernah ikut
             shutil.copy(src, OUT / ("sketch.ino" if src.name == "main.cpp" else src.name))
     # wokwi.com tidak memakai build_flags PlatformIO: aktifkan mode Wokwi langsung di config.h
     config = (FW / "src" / "config.h").read_text(encoding="utf-8")

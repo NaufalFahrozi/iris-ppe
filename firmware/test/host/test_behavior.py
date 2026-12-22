@@ -113,5 +113,42 @@ def test_leds(exe):
     return bad
 
 
-def main(exe) -> int:
-    return 1 if test_invalid(exe) + test_zone(exe) + test_leds(exe) else 0
+def test_brokers(exe):
+    def scenario(local, *steps):
+        s = Scenario().add(0, "lokal", local).cls(4000, 60000, "PATUH")
+        for t, op, v in steps:
+            s.add(t, op, v)
+        return run(exe, s.text(60000))
+
+    def connected(tr):  # urutan broker yang berhasil: "lokal"/"publik"
+        out, local = [], False
+        for x in tr:
+            if " TLS ok" in x:
+                local = True
+            elif " CONN ok" in x:
+                out.append("lokal" if local else "publik")
+                local = False
+        return out
+
+    alone = scenario("1", (0, "broker", "0"))
+    checks = [
+        ("broker lokal didahulukan", connected(scenario("1")) == ["lokal"]),
+        ("tanpa laptop, pindah ke broker publik", connected(scenario("0")) == ["publik"]),
+        ("internet mati, gerbang tetap jalan lewat broker lokal", connected(alone) == ["lokal"] and servo_opened(alone)),
+        ("internet putus di tengah tidak mengganggu", connected(scenario("1", (15000, "broker", "0"))) == ["lokal"]),
+        ("broker lokal mati, pindah ke publik", connected(scenario("1", (15000, "lokal", "0"))) == ["lokal", "publik"]),
+    ]
+    tr = scenario("1", (15000, "lokal", "0"), (15000, "broker", "0"))
+    checks.append(("dua-duanya mati, gerbang terkunci", state_at(tr, 60000) == "FAULT" and [x for x in tr if " SERVO " in x][-1].endswith(" 0")))
+    for name, ok in checks:
+        print(f"  {'LULUS' if ok else 'GAGAL'}  {name}")
+    bad = sum(not ok for _, ok in checks)
+    print(f"broker: {len(checks) - bad}/{len(checks)} lulus")
+    return bad
+
+
+def main(exe, local_exe=None) -> int:
+    bad = test_invalid(exe) + test_zone(exe) + test_leds(exe)
+    if local_exe:
+        bad += test_brokers(local_exe)
+    return 1 if bad else 0

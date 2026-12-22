@@ -6,7 +6,7 @@
 #include <WiFiClientSecure.h>
 
 #include "app.h"
-#include "ca_cert.h"
+#include "brokers.h"
 #include "detection.h"
 #include "inputs.h"
 #include "report.h"
@@ -17,6 +17,34 @@ static WiFiClientSecure tlsClient;
 static PubSubClient mqtt(tlsClient);
 static bool wifiUp = false;
 static unsigned long lastWifiAttemptMs = 0, lastMqttAttemptMs = 0;
+static int brokerIndex = 0;  // broker yang dicoba berikutnya
+
+#ifdef IRIS_LOCAL_BROKER
+#include <ESPmDNS.h>
+constexpr uint32_t MDNS_TIMEOUT_MS = 1500;
+constexpr int32_t LOCAL_CONNECT_TIMEOUT_MS = 3000;  // laptop di WiFi yang sama; lebih lama dari ini berarti tidak ada
+
+// Alamat laptop bisa berubah tiap tersambung ke hotspot, jadi namanya dicari dulu; IP saat setup cuma cadangan
+static IPAddress findLocal(const Broker& b) {
+  static bool started = MDNS.begin(nodeName());
+  IPAddress ip;
+  if (started) ip = MDNS.queryHost(b.mdnsName, MDNS_TIMEOUT_MS);
+  if (ip == IPAddress()) ip.fromString(b.host);
+  return ip;
+}
+#endif
+
+// Siapkan sambungan ke broker ini. Untuk broker lokal TLS dibuka di sini supaya sertifikat dicek terhadap namanya,
+// bukan IP-nya; PubSubClient memakai sambungan yang sudah terbuka.
+static bool openBroker(const Broker& b) {
+  tlsClient.setCACert(b.ca);
+  mqtt.setServer(b.host, b.port);
+#ifdef IRIS_LOCAL_BROKER
+  tlsClient.setConnectionTimeout(b.mdnsName ? LOCAL_CONNECT_TIMEOUT_MS : 30000);
+  if (b.mdnsName) return tlsClient.connect(findLocal(b), b.port, b.tlsName, b.ca, nullptr, nullptr);
+#endif
+  return true;
+}
 
 bool mqttConnected() { return mqtt.connected(); }
 
@@ -69,9 +97,7 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
 
 void beginNetwork() {
   WiFi.mode(WIFI_STA);
-  tlsClient.setCACert(CA_CERT);       // verifikasi sertifikat broker (bukan setInsecure)
   tlsClient.setHandshakeTimeout(30);  // detik; 8 s terlalu singkat untuk simulasi di browser wokwi.com
-  mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setBufferSize(2048);           // payload detection: ~350 byte untuk 1 orang, +~95 byte/orang (default 256)
   mqtt.setCallback(onMqttMessage);
 }
@@ -103,13 +129,16 @@ static bool connectMqtt() {
   String clientId = String("iris-") + nodeName() + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
   String willTopic = topicFor("status");
   String will = String("{\"node\":\"") + nodeName() + "\",\"state\":\"OFFLINE\"}";
-  Serial.printf("[MQTT] connecting %s:%d (TLS) id=%s\n", MQTT_HOST, MQTT_PORT, clientId.c_str());
-  bool useAuth = strlen(MQTT_USERNAME) > 0;
-  if (!mqtt.connect(clientId.c_str(), useAuth ? MQTT_USERNAME : nullptr, useAuth ? MQTT_PASSWORD : nullptr,
-                    willTopic.c_str(), 0, true, will.c_str())) {
+  const Broker& b = BROKERS[brokerIndex];
+  Serial.printf("[MQTT] connecting %s:%d (TLS) id=%s\n", b.tlsName, b.port, clientId.c_str());
+  bool useAuth = strlen(b.username) > 0;
+  if (!openBroker(b) || !mqtt.connect(clientId.c_str(), useAuth ? b.username : nullptr, useAuth ? b.password : nullptr,
+                                      willTopic.c_str(), 0, true, will.c_str())) {
     Serial.printf("[MQTT] connect failed rc=%d\n", mqtt.state());
+    brokerIndex = (brokerIndex + 1) % BROKER_COUNT;
     return false;
   }
+  brokerIndex = 0;  // kalau nanti putus, mulai lagi dari broker lokal
   mqtt.subscribe(heartbeatTopic().c_str());
   mqtt.subscribe(topicFor("detection").c_str());
   mqtt.subscribe(topicFor("override").c_str());
@@ -124,7 +153,9 @@ void networkLoop() {
   if (!mqtt.connected()) {
     if (lastMqttAttemptMs != 0 && now - lastMqttAttemptMs < NET_RETRY_MS) return;
     lastMqttAttemptMs = now;
-    if (!connectMqtt()) return;
+    bool ok = connectMqtt();
+    for (int i = 1; !ok && i < BROKER_COUNT; i++) ok = connectMqtt();  // langsung coba cadangannya
+    if (!ok) return;
   }
   mqtt.loop();
 }

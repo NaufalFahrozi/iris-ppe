@@ -1,5 +1,6 @@
 // Menjalankan setup()/loop() firmware dengan jam simulasi. Skenario dibaca dari stdin, jejak ditulis ke stdout.
-// Baris skenario: "<ms> pin <n> <0|1>", "<ms> wifi <0|1>", "<ms> broker <0|1>", "<ms> msg <topic> <payload>",
+// Baris skenario: "<ms> pin <n> <0|1>", "<ms> wifi <0|1>", "<ms> broker <0|1>" (publik), "<ms> lokal <0|1>" (broker laptop),
+//                 "<ms> msg <topic> <payload>",
 //                 "<ms> hex <topic> <payload heksadesimal>", "<ms> end"
 // Dengan argumen --live jamnya jam asli dan perintah dijalankan begitu terbaca (dipakai virtual_board.py).
 #include <chrono>
@@ -14,6 +15,7 @@
 #include <Adafruit_SSD1306.h>
 #include <Arduino.h>
 #include <ESP32Servo.h>
+#include <ESPmDNS.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
 
@@ -28,7 +30,8 @@ static unsigned long long liveUs() {
   return duration_cast<microseconds>(steady_clock::now() - t0).count();
 }
 static unsigned long nowMs() { return live ? (unsigned long)(liveUs() / 1000) : simMs; }
-static bool wifiAvail = true, brokerAvail = true, ntp = false;
+static bool wifiAvail = true, brokerAvail = true, localAvail = false, ntp = false;
+static bool viaLocal = false;  // sambungan TLS yang sedang terbuka menuju broker lokal
 static unsigned long wifiReadyAt = 0;
 static bool wifiStarted = false;
 static std::map<int, int> pinsIn, pinsOut;
@@ -81,15 +84,30 @@ void Adafruit_SSD1306::drawLine(int a, int b, int c, int d, int) {
 }
 void Adafruit_SSD1306::display() { trace("OLED", buf_); }
 
-bool PubSubClient::connected() { if (up_ && (!brokerAvail || !WiFi.status())) up_ = false; return up_; }
+MDNSMock MDNS;
+IPAddress MDNSMock::queryHost(const char* name, uint32_t ms) {
+  if (localAvail) return {"192.0.2.77"};
+  delay(ms);
+  trace("MDNS", std::string(name) + " tidak menjawab");
+  return {};
+}
+int WiFiClientSecure::connect(IPAddress ip, int port, const char* host, const char*, const char*, const char*) {
+  delay(localAvail ? 300 : 3000);
+  viaLocal = localAvail;
+  trace("TLS", std::string(localAvail ? "ok " : "gagal ") + ip.toString().c_str() + ":" + std::to_string(port) + " " + host);
+  return localAvail;
+}
+static bool brokerUp() { return viaLocal ? localAvail : brokerAvail; }
+
+bool PubSubClient::connected() { if (up_ && (!brokerUp() || !WiFi.status())) up_ = viaLocal = false; return up_; }
 bool PubSubClient::connect(const char* id, const char*, const char*, const char* will, int, bool, const char* msg) {
   delay(900);  // handshake TLS menahan loop
-  up_ = brokerAvail && WiFi.status();
+  up_ = brokerUp() && WiFi.status();
   trace("CONN", std::string(up_ ? "ok " : "gagal ") + id + " will=" + will + " " + msg);
   if (up_) { subs.clear(); inbox.clear(); }
   return up_;
 }
-void PubSubClient::disconnect() { up_ = false; trace("DISC", ""); }
+void PubSubClient::disconnect() { up_ = viaLocal = false; trace("DISC", ""); }
 bool PubSubClient::subscribe(const char* t) { subs.insert(t); trace("SUB", t); return true; }
 bool PubSubClient::publish(const char* t, const char* p, bool r) {
   if (!connected() || 10 + strlen(t) + strlen(p) > size_) return false;
@@ -131,10 +149,11 @@ static void apply(const Cmd& c) {
   if (c.op == "pin") { in >> a >> b; pinsIn[a] = b; }
   else if (c.op == "wifi") { in >> a; wifiAvail = a; if (!a) wifiStarted = false; }
   else if (c.op == "broker") { in >> a; brokerAvail = a; }
+  else if (c.op == "lokal") { in >> a; localAvail = a; }
   else if (c.op == "msg" || c.op == "hex") {
     size_t sp = c.rest.find(' ');
     std::string topic = c.rest.substr(0, sp), body = sp == std::string::npos ? "" : c.rest.substr(sp + 1);
-    if (subs.count(topic) && brokerAvail && WiFi.status()) inbox.push_back({topic, c.op == "hex" ? unhex(body) : body});
+    if (subs.count(topic) && brokerUp() && WiFi.status()) inbox.push_back({topic, c.op == "hex" ? unhex(body) : body});
   }
 }
 
