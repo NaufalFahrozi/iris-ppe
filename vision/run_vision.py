@@ -26,11 +26,14 @@ import numpy as np
 from ultralytics import YOLO
 
 import iris_mqtt
+from camera import LatestFrame
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
 from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
+from latency import TraceLog
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
+MIN_PUBLISH_GAP_S = 0.05  # perubahan kelas dikirim saat itu juga, tapi tidak lebih rapat dari ini
 
 
 def parse_roi(text: str | None):
@@ -81,7 +84,9 @@ def main() -> None:
     # karena helm gelap di video uji keyakinannya 0,3-0,4 dan voting 1 s meredam deteksi palsu
     ap.add_argument("--conf-vest", type=float, default=0.4)
     ap.add_argument("--imgsz", type=int, default=640)
-    ap.add_argument("--rate", type=float, default=5.0, help="maks. publish detection per detik")
+    ap.add_argument("--rate", type=float, default=5.0,
+                    help="publish detection per detik selama kelas tidak berubah; perubahan kelas dikirim langsung")
+    ap.add_argument("--trace", type=Path, default=None, help="catat waktu tiap tahap ke JSONL (lihat latency.py)")
     ap.add_argument("--show", action="store_true", help="tampilkan jendela anotasi (q = keluar)")
     ap.add_argument("--no-mqtt", action="store_true", help="uji lokal tanpa broker")
     ap.add_argument("--debug-dir", type=Path, default=None,
@@ -108,7 +113,10 @@ def main() -> None:
     if args.log_csv:
         session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
         logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
-    client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
+    trace = TraceLog(args.trace) if args.trace else None
+    replies = {iris_mqtt.topic(args.node, leaf): (lambda d, leaf=leaf: trace.write(leaf, **d))
+               for leaf in ("trace", "status")} if trace else None
+    client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}", replies)
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
     source = int(args.source) if args.source.isdigit() else args.source
@@ -116,16 +124,25 @@ def main() -> None:
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
     fps, last_pub, last_hb, last_log, frames = 0.0, 0.0, 0.0, time.time(), 0
+    last_cls = None  # kelas terakhir yang dikirim
     summary: dict[int, dict] = {}  # status terakhir per track ID (ringkasan akhir)
     t_prev = time.time()
     # Model dijalankan dengan ambang terendah, lalu disaring per kelas (helm/rompi boleh lebih rendah dari person)
     min_conf = {PERSON: args.conf, HELMET: args.conf_helmet, VEST: args.conf_vest}
-    def frames_from_source():
-        for _ in range(max(1, args.loop)):
-            yield from model.track(source, stream=True, persist=True, tracker="bytetrack.yaml",
-                                   conf=min(min_conf.values()), imgsz=args.imgsz, verbose=False)
+    track_args = dict(persist=True, tracker="bytetrack.yaml", conf=min(min_conf.values()), imgsz=args.imgsz, verbose=False)
+    live = isinstance(source, int) or "://" in source
+    camera = LatestFrame(source) if live else None
 
-    for res in frames_from_source():
+    def frames_from_source():  # (hasil YOLO, waktu frame diambil)
+        while live:
+            item = camera.get()
+            if item:  # tanpa frame baru: tidak ada heartbeat, ESP32 masuk FAULT sendiri
+                yield model.track(item[0], **track_args)[0], item[1]
+        for _ in range(max(1, args.loop)):
+            for r in model.track(source, stream=True, **track_args):
+                yield r, time.perf_counter()
+
+    for res, t_capture in frames_from_source():
         now = time.time()
         fps = 0.9 * fps + 0.1 * (1 / max(now - t_prev, 1e-6)) if fps else 1 / max(now - t_prev, 1e-6)
         t_prev = now
@@ -151,10 +168,11 @@ def main() -> None:
         feats = person_features(boxes_p, helmets, vests, heads, w, h, gray=gray)
         inside = [in_roi(p, roi, w, h) for p in boxes_p]
         if clf:  # keputusan dari classifier: probabilitas dihaluskan per track, lalu kelas -> helm/rompi
-            smoothed = [smoother.update(tid, pr, now) for (tid, _), pr in zip(persons, clf.predict_proba(feats))]
+            raw = clf.predict_proba(feats)
+            smoothed = [smoother.update(tid, pr, now) for (tid, _), pr in zip(persons, raw)]
             ppe = [dict(zip(("helmet", "vest"), ppe_from_cls(max(pr, key=pr.get)))) for pr in smoothed]
         else:
-            smoothed, ppe = [None] * len(persons), rule
+            raw, smoothed, ppe = None, [None] * len(persons), rule
         states = [tracker.update(tid, a["helmet"], a["vest"], now, box) for (tid, box), a in zip(persons, ppe)]
         for st, pr in zip(states, smoothed):  # kelas final konsisten dengan helm/rompi hasil voting
             st["cls"] = cls_from_ppe(st["helmet"], st["vest"])
@@ -176,9 +194,18 @@ def main() -> None:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])
                              for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok], light)
 
-        if client and now - last_pub >= 1 / args.rate:
+        ready, seq = time.perf_counter(), None
+        gap = MIN_PUBLISH_GAP_S if prediction["cls"] != last_cls else 1 / args.rate
+        if client and now - last_pub >= gap:
+            if trace:
+                seq = payload["seq"] = trace.next_seq()
             iris_mqtt.publish_json(client, det_topic, payload)
-            last_pub = now
+            last_pub, last_cls = now, prediction["cls"]
+        if trace:
+            raw_cls = [max(pr, key=pr.get) for pr in raw] if raw is not None else [cls_from_ppe(a["helmet"], a["vest"]) for a in rule]
+            raw_cls = [{"cls": c, "conf": 1.0, "violation_s": 0.0, "probs": None} for c, ok in zip(raw_cls, inside) if ok]
+            trace.write("frame", cap=t_capture, ready=ready, pub=time.perf_counter(), seq=seq,
+                        cls=prediction["cls"], raw=node_prediction(raw_cls, "")["cls"])
         if client and now - last_hb >= 1:
             iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision"})
             last_hb = now
@@ -207,12 +234,18 @@ def main() -> None:
                 elif logger and key == ord("0"):
                     logger.set_label(None)
 
+    if camera:
+        camera.close()
+    if trace:
+        time.sleep(1.5)  # tunggu balasan terakhir
     if client:
         client.loop_stop()
         client.disconnect()
     cv2.destroyAllWindows()
     if logger:
         logger.close()
+    if trace:
+        trace.close()
     print(f"[VISION] selesai, {frames} frame, fps akhir {fps:.1f}, {len(summary)} track orang", flush=True)
     for tid, st in sorted(summary.items()):
         print(f"[VISION]   #{tid}: {st['cls']} helmet={st['helmet']} vest={st['vest']} "
