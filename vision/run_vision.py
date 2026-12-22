@@ -29,6 +29,7 @@ import iris_mqtt
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
 from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
+from preview_server import open_preview
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 
@@ -95,6 +96,8 @@ def main() -> None:
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
     ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
+    ap.add_argument("--preview-port", type=int, default=None,
+                    help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); bawaan mati")
     args = ap.parse_args()
 
     model = YOLO(args.weights)
@@ -111,6 +114,7 @@ def main() -> None:
     client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
+    preview = open_preview(args.node, args.preview_port)
     source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
@@ -191,10 +195,13 @@ def main() -> None:
         for (tid, _), st, ok in zip(persons, states, inside):
             if ok and tid >= 0:
                 summary[tid] = st
-        if args.show or (args.debug_dir and frames % args.debug_every == 0):
+        to_preview = preview is not None and preview.wants_frame()
+        if args.show or to_preview or (args.debug_dir and frames % args.debug_every == 0):
             items = [("helm", b, (0, 220, 255)) for b in helmets] + [("rompi", b, (255, 160, 0)) for b in vests]
             vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light, items)
-            if args.debug_dir:
+            if to_preview:
+                preview.update(vis)
+            if args.debug_dir and frames % args.debug_every == 0:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)
             if args.show:
@@ -207,6 +214,8 @@ def main() -> None:
                 elif logger and key == ord("0"):
                     logger.set_label(None)
 
+    if preview:
+        preview.close()
     if client:
         client.loop_stop()
         client.disconnect()
