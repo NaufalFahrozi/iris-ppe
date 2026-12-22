@@ -1,0 +1,42 @@
+#include "app.h"
+
+App app;
+
+const char* stateName(State s) {
+  switch (s) {
+    case State::FAULT: return "FAULT";
+    case State::IDLE: return "IDLE";
+    case State::GRANTED: return "GRANTED";
+    case State::DENIED: return "DENIED";
+    case State::NORMAL: return "NORMAL";
+    case State::WARNING: return "WARNING";
+    case State::ALARM: return "ALARM";
+  }
+  return "?";
+}
+
+const char* driverName(Driver d) {
+  switch (d) {
+    case Driver::ML: return "ml";
+    case Driver::RULE: return "rule";
+    case Driver::TEST: return "test";
+  }
+  return "?";
+}
+
+String topicFor(const char* leaf) { return String(MQTT_TOPIC_PREFIX) + "/" + nodeName() + "/" + leaf; }
+String heartbeatTopic() { return String(MQTT_TOPIC_PREFIX) + "/server/heartbeat"; }
+
+bool dataStale() {
+  unsigned long now = millis();
+  if (app.snap.receivedMs == 0 || now - app.snap.receivedMs > FAILSAFE_TIMEOUT_MS) return true;
+  if (isTest()) return false;
+  return app.lastHeartbeatMs == 0 || now - app.lastHeartbeatMs > FAILSAFE_TIMEOUT_MS;
+}
+
+// Utamakan nilai server (tracking per orang), fallback timer lokal
+float violationSeconds() {
+  if (currentRule().zone == ZoneAct::NORMAL) return 0;
+  if (app.snap.maxViolationS >= 0) return app.snap.maxViolationS;
+  return app.violationStartMs ? (millis() - app.violationStartMs) / 1000.0f : 0;
+}

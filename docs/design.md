@@ -109,7 +109,7 @@ dan umur snapshot. Pada `SOURCE=LIVE` snapshot berasal dari MQTT; pada `SOURCE=T
 
 **Stage 3: aktuator digerakkan oleh kelas prediksi classifier.** Snapshot sekarang berisi `cls` (kelas ML),
 `conf`, dan `person_count`. Firmware tidak lagi menghitung "patuh/tidak" sendiri: ia mencari baris kelas di tabel
-`CLASS_TABLE` (`firmware/src/main.cpp`) lalu menjalankan aksinya.
+`CLASS_TABLE` (`firmware/src/ppe_class.cpp`) lalu menjalankan aksinya.
 
 | Kelas (`cls`) | Gerbang | Zona | OLED |
 |---|---|---|---|
@@ -201,7 +201,24 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 Tanpa file itu firmware memakai `Wokwi-GUEST` dengan channel 6 (khusus simulasi). Build: `pio run -e esp32dev -t
 upload` untuk hardware, `pio run -e wokwi` untuk simulasi (menambah `-DIRIS_WOKWI`).
 
-### 4.4 Format log Serial
+### 4.4 Modul firmware (`firmware/src/`)
+
+Sampai Stage 3 firmware ada di satu `main.cpp` 648 baris. Di Stage 4 dipecah menurut tugasnya:
+
+| Modul | Tugas |
+|---|---|
+| `main.cpp` | `setup()` dan urutan kerja `loop()` |
+| `app` | Keadaan node yang dipakai bersama (`App app`), nama topic, umur data, durasi pelanggaran |
+| `ppe_class` | `CLASS_TABLE`: kelas prediksi → aksi gerbang dan zona |
+| `detection` | Payload `detection` → `Snapshot`; tidak menyentuh pin atau jaringan |
+| `state_machine` | Aturan pindah state gerbang dan zona |
+| `actuators`, `display`, `inputs` | LED/buzzer/servo, OLED, tombol dan jumper |
+| `net_mqtt`, `report` | WiFi, TLS, MQTT; isi payload `status` dan `event` |
+
+Firmware bisa dijalankan di laptop tanpa board lewat `firmware/test/host/run_host.py`: source yang sama dikompilasi
+dengan tiruan Arduino dan jam simulasi. Opsi `--base <commit>` membandingkan jejak lengkapnya dengan versi lama.
+
+### 4.5 Format log Serial
 
 Satu baris per kejadian, diawali tag:
 

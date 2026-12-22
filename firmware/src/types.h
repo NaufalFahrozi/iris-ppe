@@ -1,0 +1,19 @@
+// Tipe bersama antar modul.
+#pragma once
+#include <Arduino.h>
+
+enum class Role { GATE, ZONE };
+enum class Source { LIVE, TEST };
+enum class State { FAULT, IDLE, GRANTED, DENIED, NORMAL, WARNING, ALARM };
+enum class Driver { ML, RULE, TEST };  // asal kelas: classifier, fallback aturan (detection tanpa prediksi), tombol
+
+// Hasil prediksi terakhir (dari MQTT atau dari tombol uji)
+struct Snapshot {
+  String cls = "";                // kelas ternormalisasi; "" = belum ada data
+  float conf = -1;                // keyakinan model 0..1; -1 = tidak ada
+  String model = "";
+  Driver driver = Driver::ML;
+  int personCount = 0;
+  float maxViolationS = -1;       // durasi dari server; -1 = tidak ada, pakai timer lokal
+  unsigned long receivedMs = 0;   // 0 = belum pernah menerima data
+};

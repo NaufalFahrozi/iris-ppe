@@ -1,6 +1,6 @@
 """Siapkan berkas untuk proyek di wokwi.com (link pengumpulan) dari firmware PlatformIO.
 
-Hasil: firmware/wokwi-web/ berisi sketch.ino, config.h, ca_cert.h, diagram.json, libraries.txt.
+Hasil: firmware/wokwi-web/ berisi sketch.ino (= main.cpp), modul .h/.cpp lain, diagram.json, dan libraries.txt.
 Isi tiap berkas ditempel ke tab dengan nama yang sama di editor wokwi.com.
 
 Pemakaian (dari root repo): .venv\\Scripts\\python firmware/export_wokwi_web.py
@@ -15,12 +15,14 @@ OUT = FW / "wokwi-web"
 
 
 def main() -> None:
-    OUT.mkdir(exist_ok=True)
-    shutil.copy(FW / "src" / "main.cpp", OUT / "sketch.ino")
+    shutil.rmtree(OUT, ignore_errors=True)  # buang berkas dari ekspor lama supaya tidak ikut tertempel
+    OUT.mkdir()
+    for src in sorted((FW / "src").glob("*.*")):
+        if not src.name.startswith("secrets"):  # WiFi asli tidak pernah ikut
+            shutil.copy(src, OUT / ("sketch.ino" if src.name == "main.cpp" else src.name))
     # wokwi.com tidak memakai build_flags PlatformIO: aktifkan mode Wokwi langsung di config.h
     config = (FW / "src" / "config.h").read_text(encoding="utf-8")
     (OUT / "config.h").write_text("#define IRIS_WOKWI\n" + config, encoding="utf-8")
-    shutil.copy(FW / "src" / "ca_cert.h", OUT / "ca_cert.h")
     shutil.copy(FW / "diagram.json", OUT / "diagram.json")
 
     # lib_deps di platformio.ini -> nama library Arduino untuk wokwi.com

@@ -16,7 +16,7 @@ Webcam → laptop: YOLO26m + ByteTrack → 17 fitur per orang → classifier sci
 
 - Kamera adalah satu-satunya sensor. Tingkat cahaya diukur dari gambar kamera, bukan sensor terpisah.
 - Aktuator digerakkan dari kelas prediksi (`PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`, `KOSONG`) lewat
-  `CLASS_TABLE` di `firmware/src/main.cpp`.
+  `CLASS_TABLE` di `firmware/src/ppe_class.cpp`.
 - Gerbang terbuka hanya kalau semua orang di area patuh. Kalau server vision mati, gerbang terkunci sendiri.
 - Tanpa pengenalan wajah dan tanpa menyimpan video.
 

@@ -32,7 +32,7 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 - Perakitan dan wiring rangkaian di breadboard, termasuk menyolder OLED.
 - Firmware penerima prediksi: aktuator mengikuti kelas dari model lewat tabel `CLASS_TABLE`.
 - Pengujian perangkat; aktor A saat rekam dataset dan uji.
-- Bukti: `stage3-hardware/`, `firmware/src/main.cpp`, `docs/assets/stage3/serial-log-gerbang.txt`.
+- Bukti: `stage3-hardware/`, `firmware/src/`, `docs/assets/stage3/serial-log-gerbang.txt`.
 
 ### Tua Delima Sitompul — AI & Backend Engineer
 
