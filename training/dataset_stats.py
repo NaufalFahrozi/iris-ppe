@@ -61,6 +61,10 @@ def main() -> None:
         if need:
             todo.append(c)
     print()
+    if "person" in df and df["person"].notna().any():
+        print("Segmen per orang: " + ", ".join(
+            f"{p} = " + "/".join(str(g.loc[g["label"] == c, "segment"].nunique()) for c in CLASSES)
+            for p, g in df.dropna(subset=["person"]).groupby("person")) + f"  (urutan {'/'.join(CLASSES)})\n")
     if "frame_brightness" in df:
         b = pd.to_numeric(df["frame_brightness"], errors="coerce").dropna()
         if len(b):

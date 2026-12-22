@@ -70,21 +70,30 @@ class DatasetLogger:
     hampir identik dari klip yang sama tidak bocor ke data uji.
     Kolom frame_brightness (kecerahan seluruh frame kamera, 0..1) bukan fitur model; gunanya untuk analisis
     akurasi per kondisi cahaya di training/train_classifier.py.
+    `persons` (opsional) = kode orang yang bergiliran direkam, mis. ["A", "B"]; kode aktif ditulis di kolom person supaya
+    model bisa diuji ke orang yang belum pernah dilihat. Pakai kode, bukan nama: CSV-nya ikut ke repo publik.
     """
 
     COLUMNS = ["ts", "session", "segment", "node", "track_id", "label", "rule_cls", "person_count"] + FEATURES \
-        + ["frame_brightness"]
+        + ["frame_brightness", "person"]
 
     def __init__(self, path: Path, session: str, node: str, label: str | None, rate_hz: float = 4.0,
-                 single_person_only: bool = True):
+                 single_person_only: bool = True, persons: list[str] | None = None):
         self.path, self.session, self.node = path, session, node
         self.rate_hz, self.single_person_only = rate_hz, single_person_only
         self.segment, self.rows, self.label = 0, 0, None
         self.last_write = 0.0
+        self.persons, self.person = persons or [], (persons or [""])[0]
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
+        columns = self.COLUMNS
+        if not new:  # berkas lama: ikuti kolomnya, supaya baris baru tidak bergeser
+            with open(path, newline="", encoding="utf-8") as f:
+                columns = next(csv.reader(f))
+            if self.persons and "person" not in columns:
+                raise SystemExit(f"[DATA] {path} dibuat tanpa kolom person. Pakai nama berkas baru untuk sesi ini.")
         self.f = open(path, "a", newline="", encoding="utf-8")
-        self.w = csv.DictWriter(self.f, fieldnames=self.COLUMNS, extrasaction="ignore")
+        self.w = csv.DictWriter(self.f, fieldnames=columns, extrasaction="ignore")
         if new:
             self.w.writeheader()
         self.set_label(label)
@@ -98,6 +107,13 @@ class DatasetLogger:
                 self.segment += 1
             print(f"[DATA] label = {label or 'JEDA (tidak merekam)'} segmen {self.segment}", flush=True)
 
+    def next_person(self) -> None:
+        """Pindah ke orang berikutnya. Perekaman dijeda dulu supaya satu segmen tidak berisi dua orang."""
+        if self.persons:
+            self.set_label(None)
+            self.person = self.persons[(self.persons.index(self.person) + 1) % len(self.persons)]
+            print(f"[DATA] orang = {self.person}", flush=True)
+
     def log(self, now: float, people: list[tuple[int, dict, bool, bool]], frame_brightness: float | None = None) -> int:
         """people = [(track_id, fitur, helm_rule, rompi_rule), ...] untuk orang di ROI. Return jumlah baris ditulis."""
         if self.label is None or not people or now - self.last_write < 1 / self.rate_hz:
@@ -109,7 +125,8 @@ class DatasetLogger:
             self.w.writerow({"ts": round(now, 3), "session": self.session,
                              "segment": f"{self.session}-{self.segment:02d}", "node": self.node, "track_id": tid,
                              "label": self.label, "rule_cls": cls_from_ppe(h_rule, v_rule),
-                             "person_count": len(people), **feats, "frame_brightness": frame_brightness})
+                             "person_count": len(people), **feats, "frame_brightness": frame_brightness,
+                             "person": self.person})
         self.f.flush()
         self.rows += len(people)
         return len(people)

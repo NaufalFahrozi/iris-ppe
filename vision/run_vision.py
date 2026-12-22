@@ -64,6 +64,7 @@ def draw(frame, persons, states, inside, roi, fps, rec=None, light=None, items=(
     cv2.putText(frame, head, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
     if rec is not None:
         text = f"REC {rec.label} seg {rec.segment} | {rec.rows} baris" if rec.label else f"JEDA | {rec.rows} baris"
+        text += f" | orang {rec.person} [p ganti]" if rec.person else ""
         cv2.putText(frame, text + "  [1-4 label, 0 jeda]", (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
                     (0, 0, 255) if rec.label else (200, 200, 200), 2)
     return frame
@@ -94,6 +95,7 @@ def main() -> None:
     ap.add_argument("--log-csv", type=Path, default=None, help="rekam fitur + label ke CSV (dataset classifier)")
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
     ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
+    ap.add_argument("--persons", default="", help="kode orang yang direkam bergiliran, mis. C,D,E (tombol p = ganti orang)")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
     args = ap.parse_args()
 
@@ -107,7 +109,8 @@ def main() -> None:
     logger = None
     if args.log_csv:
         session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
-        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
+        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate,
+                               persons=[p.strip() for p in args.persons.split(",") if p.strip()])
     client = None if args.no_mqtt else iris_mqtt.connect(f"vision-{args.node}")
     det_topic = iris_mqtt.topic(args.node, "detection")
     tracker = ComplianceTracker()
@@ -206,6 +209,8 @@ def main() -> None:
                     logger.set_label(LABEL_KEYS[key])
                 elif logger and key == ord("0"):
                     logger.set_label(None)
+                elif logger and key == ord("p"):
+                    logger.next_person()
 
     if client:
         client.loop_stop()
