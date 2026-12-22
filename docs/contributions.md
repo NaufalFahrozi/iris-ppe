@@ -11,7 +11,7 @@ Sumber untuk bab "Pembagian Peran Anggota" di laporan Stage 2 dan Stage 3.
   dan diuji bersama. Hal ini dinyatakan terbuka agar tidak ada klaim yang menyesatkan.
 - Setiap anggota memegang satu bidang sebagai **penanggung jawab utama**: memahami dan menjelaskan bagian itu saat
   presentasi, meninjau hasilnya, dan memutuskan perubahan di bidang tersebut.
-- Author commit di GitHub mengikuti bidang yang disentuh (kebijakan tim, lihat `CLAUDE.md` bagian 10), bukan jumlah jam
+- Author commit di GitHub mengikuti bidang yang disentuh (kebijakan tim), bukan jumlah jam
   kerja seseorang.
 
 ## Stage 3 — AI: Crafting Thoughts for Machines
@@ -25,7 +25,7 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 - Integrasi vision → classifier → MQTT → ESP32 → dashboard di rakitan fisik.
 - Koordinasi uji gerbang dan fail-safe (5 dan 9 Desember) serta uji mode zona (10 Desember).
 - Laporan Stage 3 bersama Delima.
-- Bukti: `README.md`, `CLAUDE.md`, `docs/testing-log.md` (bagian Stage 3), `stage3-hardware/uji-zona/`.
+- Bukti: `README.md`, `docs/design.md`, `docs/testing-log.md` (bagian Stage 3), `stage3-hardware/uji-zona/`.
 
 ### Christian Mahatma Bima Alpindo — Hardware & Embedded Engineer
 
@@ -68,7 +68,7 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 - Integrasi end-to-end vision → MQTT → ESP32 → dashboard dan koordinasi pengujian (irisan 2–5).
 - Menjalankan benchmark training di Google Colab T4 sebagai pembanding laptop.
 - Bagian laporan: latar belakang, problem statement & tujuan, target user, arsitektur, kesimpulan, pengembangan lanjutan.
-- Bukti: `CLAUDE.md`, `README.md`, `docs/demo-runbook.md`, `docs/testing-log.md` (irisan 2–5).
+- Bukti: `docs/design.md`, `README.md`, `docs/demo-runbook.md`, `docs/testing-log.md` (irisan 2–5).
 
 ### Christian Mahatma Bima Alpindo — Hardware & Embedded Engineer
 
