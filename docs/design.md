@@ -251,6 +251,20 @@ Konsekuensinya: tidak ada login, siapa pun yang tahu topic bisa membaca atau men
 layanan. Prefix topic hanya mencegah tabrakan, bukan pengaman. Host, port, kredensial, dan prefix dibaca dari `.env`,
 jadi server vision dan dashboard bisa pindah ke broker berautentikasi tanpa mengubah logika.
 
+**Broker lokal (Stage 4, belum diuji di board).** `broker/local_broker.py` menjalankan Mosquitto di laptop server, jadi
+gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server di luar negeri.
+
+- `setup` (sekali) membuat sertifikat, password, dan `firmware/src/local_broker.h`; ketiganya tidak di-commit. `run`
+  menyalakan broker. `start-iris.bat` memakainya otomatis kalau `setup` pernah dijalankan. Untuk perintah manual:
+  `IRIS_BROKER=local`.
+- Broker ini meminta login. ESP32 (user `node`) hanya boleh membaca `detection`, `override`, dan `heartbeat`, serta
+  menulis `status`, `event`, dan `trace`.
+- Jembatan meneruskan semua topic ke broker publik supaya dashboard jarak jauh dan Wokwi tetap bisa ikut. Dari arah
+  sebaliknya hanya `status` dan `event` yang masuk, jadi pesan `PATUH` palsu di broker publik tidak sampai ke gerbang.
+- ESP32 mencoba broker lokal dulu (dicari lewat mDNS, cadangannya IP saat `setup`, batas 3 detik), lalu broker publik.
+  Selama ESP32 memakai broker publik, gerbang tetap rentan terhadap pesan palsu seperti di Stage 3.
+- Setelah tersambung ke satu broker, ESP32 baru berpindah kalau sambungannya putus.
+
 | Topic | Arah | QoS / retain | Payload |
 |---|---|---|---|
 | `<prefix>/<node>/detection` | server → ESP32, dashboard | 0 | `{"ts":1793210995.2,"person_count":2,"persons":[{"id":1,"helmet":true,"vest":true,"violation_s":0.0},{"id":2,"helmet":false,"vest":true,"violation_s":4.5}],"violators":[2]}` |

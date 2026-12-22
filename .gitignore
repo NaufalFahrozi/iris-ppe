@@ -3,6 +3,8 @@
 *.env.local
 firmware/src/secrets.h
 firmware/sketch/secrets.h
+firmware/src/local_broker.h
+broker/local/
 
 # Python
 __pycache__/

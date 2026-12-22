@@ -46,7 +46,7 @@ set "JUMPER=dicolok ke GND"
 if "%CHOICE%"=="1" goto :vision
 if "%CHOICE%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & goto :vision)
 if "%CHOICE%"=="3" goto :simulator
-if "%CHOICE%"=="4" (call :dashboard & goto :end)
+if "%CHOICE%"=="4" (call :broker & call :dashboard & goto :end)
 if "%CHOICE%"=="5" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
 if "%CHOICE%"=="0" goto :end
 goto :menu
@@ -56,6 +56,7 @@ set "CAM=1"
 set /p "CAM=Nomor kamera [Enter = 1, webcam USB]: "
 call :askesp
 call :checkgpu
+call :broker
 call :dashboard
 call :esp32
 echo.
@@ -70,12 +71,27 @@ set "SCEN=demo"
 set /p "SIMZ=Mode simulator - 1 = Gerbang, 2 = Zona [Enter = 1]: "
 if "%SIMZ%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & set "SCEN=zone-escalation")
 call :askesp
+call :broker
 call :dashboard
 call :esp32
 start "IRIS Simulator (%NODE%)" cmd /k ""%PY%" vision\sim_publisher.py --node %NODE% --scenario %SCEN% --loop"
 goto :end
 
 rem ---------- Subrutin ----------
+:broker
+rem Broker lokal dipakai otomatis kalau sudah disiapkan (broker\local_broker.py setup); tanpa itu broker publik
+if not exist "broker\local\server.crt" exit /b
+set "IRIS_BROKER=local"
+"%PY%" -c "import socket; socket.create_connection(('localhost', 8883), 2)" >nul 2>&1
+if errorlevel 1 (
+  echo Menyalakan broker lokal...
+  start "IRIS Broker" /min cmd /k ""%PY%" broker\local_broker.py run"
+  ping -n 3 127.0.0.1 >nul
+) else (
+  echo Broker lokal sudah berjalan.
+)
+exit /b
+
 :dashboard
 rem cek langsung ke alamat dashboard (netstat tidak selalu menampilkan port ini)
 "%PY%" -c "import urllib.request as u; u.urlopen('%DASH%', timeout=2)" >nul 2>&1

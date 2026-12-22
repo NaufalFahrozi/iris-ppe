@@ -206,6 +206,11 @@ firmware Stage 3 (commit `a82e9d9`).
 | H2 | Data invalid, firmware lama | 32 jenis pesan `detection` rusak atau tidak masuk akal, 5 kali per detik selama 10 detik, di gerbang dan zona | Gerbang tidak terbuka, alarm tidak padam, node masuk FAULT | 14 dari 32 lulus. **8 jenis pesan membuka palang**, misalnya `{"person_count":1}` tanpa prediksi | Gagal, ditemukan bug | `run_host.py --rev a82e9d9` |
 | H3 | Data invalid, firmware baru | Sama dengan H2 | Sama dengan H2 | 32 dari 32 lulus; jalur pesan sah tetap identik dengan versi lama | Lulus di laptop, **belum diuji di board** | `run_host.py` |
 | H4 | Alarm zona berkedip | Putar ulang pesan asli uji zona 10 Desember (`mqtt-20261210-1802.jsonl`), detik 82–857 saat board online | Alarm tidak menyala atau padam karena deteksi berkedip | Lihat tabel di bawah | Lulus di laptop, **belum diuji di board** | `replay_zone.py` |
+| H5 | LED saat gerbang terkunci karena broker putus | Gerbang terbuka, lalu broker putus | LED hijau padam begitu gerbang terkunci | Firmware lama: LED hijau tetap menyala selama ESP32 mencoba menyambung lagi. Firmware baru: langsung padam (3 dari 3 pemeriksaan LED) | Lulus di laptop, **belum diuji di board** | `run_host.py` |
+| H6 | Pindah broker | Broker lokal ada, tidak ada, atau mati di tengah; internet mati atau putus di tengah; dua-duanya mati | Broker lokal didahulukan, pindah ke publik kalau gagal, terkunci kalau dua-duanya mati | 6 dari 6 | Lulus di laptop, **belum diuji di board** | `run_host.py` |
+| H7 | Jembatan broker lokal | 10 pesan per topic dari tiap sisi, lewat Mosquitto di laptop dan broker publik sungguhan | Semua topic keluar; dari broker publik hanya `status` dan `event` yang masuk; tidak ada pesan berputar | Keluar 10/10 di lima topic. Masuk: `status` dan `event` 10/10; `detection`, `override`, `explain` 0/10. Tidak ada pesan ganda | Lulus | `broker/local_broker.py` |
+| H8 | Akses broker lokal | Tanpa login, password salah, dan klien yang tidak mengenal sertifikatnya | Semua ditolak | Semua ditolak | Lulus | `mosquitto_pub`, `curl` |
+| H9 | Data invalid lewat broker sungguhan | 8 pesan rusak dikirim ke ESP32 virtual (firmware versi laptop yang tersambung ke broker publik) | Gerbang tetap tertutup | 8 dari 8 | Lulus di laptop, **belum diuji di board** | `invalid_board.py --virtual` |
 
 Hasil H4. Putar ulang firmware lama menghasilkan angka yang sama dengan yang dikirim board waktu direkam, jadi cara
 ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi terhadap alarm versi lama.
@@ -227,5 +232,35 @@ ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi ter
 | Dipecah jadi modul | 1.230.093 byte | 93,8% | 50.164 byte |
 | Ditambah opsi hemat | 1.197.021 byte | 91,3% | 50.164 byte |
 
+Dengan partisi `min_spiffs.csv`, ruang program naik dari 1.310.720 menjadi 1.966.080 byte. Itu memperbesar wadahnya,
+bukan menghemat kode, jadi dicatat terpisah:
+
+| Versi dengan partisi baru | Flash | Terhadap 1.966.080 byte | RAM statis |
+|---|---|---|---|
+| Ditambah validasi data, alarm zona, dan LED lebih dulu | 1.199.765 byte | 61,0% | 50.164 byte |
+| Ditambah broker lokal dan mDNS | 1.236.529 byte | 62,9% | 52.276 byte |
+
 Yang berkurang berasal dari teks error mbedTLS, dukungan exception C++, angka 64-bit di ArduinoJson, dan logo Adafruit.
-Partisi flash tidak berubah di tabel ini.
+Partisi flash tidak berubah di tabel ukuran yang pertama.
+
+**Umur frame kamera** (`vision/bench_camera.py`, webcam tiruan 30 FPS, GPU RTX 4050). Umur frame = jarak dari frame
+keluar kamera sampai mulai diproses YOLO. FPS tidak berubah, sekitar 30.
+
+| | Median | p90 |
+|---|---|---|
+| Cara baca lama | 38 ms | 51 ms |
+| Cara baca baru (`vision/camera.py`) | 19 ms | 21 ms |
+
+**Latensi broker, laptop ke laptop** (60 pesan, satu arah). WiFi ke ESP32 tidak termasuk, jadi angka di board pasti
+lebih besar.
+
+| Broker | Median | p90 |
+|---|---|---|
+| Publik (HiveMQ) | 502,5 ms | 837,9 ms |
+| Lokal (Mosquitto) | 0,6 ms | 1,4 ms |
+
+**Alat ukur kamera sampai aktuator** (`vision/latency.py`). Jam laptop dan ESP32 berbeda, jadi alat ini menghitung batas
+bawah dan atas selisih jam dari pesan bolak-balik, lalu melaporkan latensi sebagai rentang. Pada empat data buatan yang
+jawabannya diketahui, rentangnya selalu memuat nilai sebenarnya (`vision/test_latency.py`, 4 dari 4). Percobaan dengan
+ESP32 virtual lewat broker publik: frame sampai keputusan 22 ms (median), total 202–739 ms. **Itu uji alatnya, bukan
+latensi sistem; pengukuran di board belum dilakukan.**

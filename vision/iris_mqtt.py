@@ -1,6 +1,7 @@
 """Koneksi MQTT bersama untuk komponen Python IRIS (vision, simulator, dashboard).
 
-Konfigurasi dari .env: MQTT_HOST, MQTT_PORT, MQTT_TOPIC_PREFIX, MQTT_USERNAME, MQTT_PASSWORD.
+Konfigurasi dari .env: MQTT_HOST, MQTT_PORT, MQTT_TOPIC_PREFIX, MQTT_USERNAME, MQTT_PASSWORD, MQTT_CA_FILE.
+IRIS_BROKER=local memakai broker di laptop ini (broker/local_broker.py); tanpa itu broker publik.
 Topic dan payload: docs/design.md bagian 5.
 """
 
@@ -14,7 +15,11 @@ from pathlib import Path
 import paho.mqtt.client as mqtt
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+ROOT = Path(__file__).resolve().parents[1]
+if os.getenv("IRIS_BROKER", "").lower() == "local":
+    if not load_dotenv(ROOT / "broker" / "local" / "client.env", override=True):
+        raise SystemExit("IRIS_BROKER=local, tapi broker lokal belum disiapkan: python broker/local_broker.py setup")
+load_dotenv(ROOT / ".env")
 
 HOST = os.getenv("MQTT_HOST", "broker.hivemq.com")
 PORT = int(os.getenv("MQTT_PORT", "8883"))
@@ -44,7 +49,7 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
                 c.subscribe(t)
     client.on_connect = on_connect
     if PORT == 8883:
-        client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
+        client.tls_set(ca_certs=os.getenv("MQTT_CA_FILE") or None, cert_reqs=ssl.CERT_REQUIRED)
     if os.getenv("MQTT_USERNAME"):
         client.username_pw_set(os.getenv("MQTT_USERNAME"), os.getenv("MQTT_PASSWORD"))
     client.connect(HOST, PORT, keepalive=30)
