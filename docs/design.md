@@ -163,6 +163,10 @@ stateDiagram-v2
 
 - Palang terbuka hanya jika **semua** orang di ROI patuh. Satu pelanggar → `DENIED`.
 - Setelah `OPEN_WINDOW_MS` palang menutup (`IDLE`); jika antrean masih patuh, dibuka lagi pada evaluasi berikutnya.
+- **Izin baru butuh data yang masih mengalir (Stage 4):** broker tersambung dan deteksi terakhir tidak lebih tua dari
+  `GRANT_FRESH_MS`. Batas `FAULT` 8 detik terlalu longgar untuk ini: buka 5 detik ditambah jeda 2 detik cuma 7 detik,
+  jadi di firmware Stage 3 palang masih bisa terbuka sekali lagi setelah datanya berhenti. Begitu ESP32 menyambung
+  ulang, data lama dibuang dan node tetap `FAULT` sampai deteksi dan heartbeat baru masuk.
 
 ### 4.2 Mode zona (monitoring)
 
@@ -192,11 +196,18 @@ orang hilang sesaat dari deteksi. Sekarang selama `WARNING`/`ALARM` state tidak 
 kamera kosong 2 detik penuh, dan `tanpa_apd` harus bertahan 1 detik sebelum alarm. Memakai helm saja saat alarm
 `tanpa_apd` juga belum memadamkannya. Hasil putar ulang rekaman aslinya ada di `docs/testing-log.md`.
 
+**Bungkaman `RESET` hanya untuk pelanggaran yang sedang berlangsung.** Selama alarm ditahan, orangnya bisa berganti tanpa
+state berubah. Karena itu ESP32 menghitung kapan pelanggaran sekarang dimulai (waktu terima dikurangi `violation_s`).
+Kalau mulainya setelah RESET dan sudah melewati batas alarm biasa, buzzer berbunyi lagi dan event `alarm` baru dikirim.
+Ini butuh `violation_s` dari server. Kalau nomor pelacakan orang yang sama berganti, hitungannya mulai dari nol, jadi
+buzzer bisa berbunyi lagi untuk orang itu. Selama pelanggar lama masih ada, pelanggar kedua belum memutus bungkaman.
+
 ### 4.3 Konstanta konfigurasi (`firmware/src/config.h`)
 
 | Nama | Nilai | Arti |
 |---|---|---|
 | `FAILSAFE_TIMEOUT_MS` | 8000 (awalnya 5000; dinaikkan karena jeda broker publik memicu FAULT palsu, uji V6) | Tanpa heartbeat/deteksi selama ini → `FAULT` |
+| `GRANT_FRESH_MS` | 2000 | Umur data paling tua untuk izin baru |
 | `OPEN_WINDOW_MS` | 5000 | Lama palang terbuka per izin |
 | `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |
 | `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
@@ -261,11 +272,15 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
   `IRIS_BROKER=local`.
 - Broker ini meminta login. ESP32 (user `node`) hanya boleh membaca `detection`, `override`, dan `heartbeat`, serta
   menulis `status`, `event`, dan `trace`.
-- Jembatan meneruskan semua topic ke broker publik supaya dashboard jarak jauh dan Wokwi tetap bisa ikut. Dari arah
-  sebaliknya hanya `status` dan `event` yang masuk, jadi pesan `PATUH` palsu di broker publik tidak sampai ke gerbang.
+- Jembatan (`broker/bridge.py`) meneruskan semua topic ke broker publik supaya dashboard jarak jauh dan Wokwi tetap bisa
+  ikut. Dari arah sebaliknya hanya `status` dan `event` yang masuk, jadi pesan `PATUH` palsu di broker publik tidak
+  sampai ke gerbang. Node yang sedang aktif di broker lokal juga tidak bisa ditimpa dari publik.
+- Jembatannya tidak memakai yang bawaan Mosquitto. Yang itu mencari alamat broker publik di thread pengirim pesan, jadi
+  saat internet mati pesan lokal ikut tertahan (uji H14).
 - ESP32 mencoba broker lokal dulu (dicari lewat mDNS, cadangannya IP saat `setup`, batas 3 detik), lalu broker publik.
   Selama ESP32 memakai broker publik, gerbang tetap rentan terhadap pesan palsu seperti di Stage 3.
-- Setelah tersambung ke satu broker, ESP32 baru berpindah kalau sambungannya putus.
+- Setelah tersambung ke satu broker, ESP32 baru berpindah kalau sambungannya putus. Jadi vision harus memakai broker
+  yang sama; kalau broker lokal menyala tapi vision memakai yang publik, `iris_mqtt.py` menulis peringatan.
 
 | Topic | Arah | QoS / retain | Payload |
 |---|---|---|---|

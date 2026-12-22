@@ -212,6 +212,23 @@ firmware Stage 3 (commit `a82e9d9`).
 | H8 | Akses broker lokal | Tanpa login, password salah, dan klien yang tidak mengenal sertifikatnya | Semua ditolak | Semua ditolak | Lulus | `mosquitto_pub`, `curl` |
 | H9 | Data invalid lewat broker sungguhan | 8 pesan rusak dikirim ke ESP32 virtual (firmware versi laptop yang tersambung ke broker publik) | Gerbang tetap tertutup | 8 dari 8 | Lulus di laptop, **belum diuji di board** | `invalid_board.py --virtual` |
 
+**Temuan dari review kode ulang (23 Des).** Kode dibaca ulang dari nol oleh peninjau yang tidak ikut menulisnya. Tiap
+temuan dibuat tesnya dulu, dipastikan gagal di versi lama, baru diperbaiki.
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
+|---|---|---|---|---|---|---|
+| H10 | Palang setelah data berhenti | Hotspot mati, server vision mati, broker putus sesaat atau seterusnya, pindah broker. Semua gerakan servo diperiksa, bukan hanya keadaan akhir | Palang tidak terbuka lagi sebelum ada data baru | Firmware Stage 3: 0 dari 5, palang terbuka lagi sekitar 3 detik setelah data terakhir. Sesudah diperbaiki: 6 dari 6 | Lulus di laptop, **belum diuji di board** | `run_host.py`, bandingkan `--rev a82e9d9` |
+| H11 | Sama, 150 skenario acak | Jaringan putus-putus, tombol, dan jumper acak | Tiap palang terbuka, broker tersambung dan datanya paling tua 2 detik | Sebelum: salah di 40 skenario. Sesudah: terbuka 691 kali, semuanya dari data segar | Lulus di laptop, **belum diuji di board** | `run_host.py`, bandingkan `--rev e91d46c` |
+| H12 | Gerbang selama data mengalir | 302 skenario tanpa putus | Sama persis dengan firmware Stage 3 | 92.529 baris jejak dan 5.495 perpindahan state sama persis | Lulus di laptop | `run_host.py --base a82e9d9 --gate-only --no-leds --steady` |
+| H13 | Alarm yang dibungkam `RESET` | Pelanggar baru datang selama alarm lama masih ditahan | Buzzer berbunyi lagi untuk pelanggaran baru, tetap diam untuk yang sudah dibungkam | Sebelum: buzzer diam di 3 dari 7 kasus (bug dari penahan alarm Stage 4). Sesudah: 7 dari 7 | Lulus di laptop, **belum diuji di board** | `run_host.py` |
+| H14 | Jembatan saat internet mati | Broker publik mati dan pencarian alamatnya menggantung 3 detik tiap percobaan | Pesan lokal tidak ikut tertahan | Jembatan lama (bawaan Mosquitto): pesan lokal tertahan sampai 2,6 detik saat pencarian memakan 2,8 detik. Jembatan baru: 100 pesan, tidak ada yang telat lebih dari 1 ms | Lulus di laptop | `broker/test_bridge.py` (9 dari 9) |
+| H15 | Jembatan baru lewat broker publik sungguhan | 10 pesan per topic dari tiap sisi | Sama dengan H7, dan node yang aktif di lokal tidak bisa ditimpa dari publik | Keluar 10/10 di lima topic. Masuk: `status` dan `event` 10/10; `detection`, `override`, `explain` 0/10; `status` node lokal 0/10. Tidak ada pesan ganda | Lulus | prefix uji acak |
+
+Jejak H10 juga ada di log board asli Stage 3 (`docs/assets/stage3/events-2026-12-09.csv`, 9 Desember): `granted` pukul
+22:20:47, lalu `fault` pukul 22:20:53. `FAULT` muncul 8 detik setelah data terakhir, jadi datanya berhenti sekitar
+22:20:45 dan izin itu keluar kira-kira 2 detik sesudahnya. Catatan waktunya hanya teliti sampai detik, jadi ini cocok
+dengan bug-nya, belum bukti mutlak.
+
 Hasil H4. Putar ulang firmware lama menghasilkan angka yang sama dengan yang dikirim board waktu direkam, jadi cara
 ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi terhadap alarm versi lama.
 
@@ -250,6 +267,19 @@ keluar kamera sampai mulai diproses YOLO. FPS tidak berubah, sekitar 30.
 |---|---|---|
 | Cara baca lama | 38 ms | 51 ms |
 | Cara baca baru (`vision/camera.py`) | 19 ms | 21 ms |
+
+**Berapa kamera untuk satu laptop** (RTX 4050 Laptop, YOLO26m dan classifier asli, satu proses `run_vision.py` per
+kamera). Kameranya tiruan: video 640x480 30 FPS diputar secepat webcam. Tanpa MQTT, jendela, dan dashboard. Umur gambar
+= dari gambar keluar kamera sampai keputusan jadi. Jendela ukur 25–30 detik.
+
+| Kamera | FPS tiap kamera | Umur gambar, median | p90 | GPU | Suhu tertinggi | RAM laptop tersisa |
+|---|---|---|---|---|---|---|
+| 1 | 30,0 | 16 ms | 18 ms | 40% | 51 °C | 4,6 GB |
+| 2 | 30,0 dan 30,0 | 24–26 ms | 26–27 ms | 66% | 68 °C | 3,2 GB |
+| 3 | 30,0; 28,8; 28,1 | 28–57 ms | 34–67 ms | 90% | 74 °C | 2,2 GB |
+
+Empat kamera tidak diuji, karena GPU sudah 90% dan sisa RAM tinggal cukup untuk satu proses lagi. Jadi satu laptop ini
+sanggup melayani tiga titik; yang belum dibuktikan adalah tiga webcam sungguhan sekaligus.
 
 **Latensi broker, laptop ke laptop** (60 pesan, satu arah). WiFi ke ESP32 tidak termasuk, jadi angka di board pasti
 lebih besar.

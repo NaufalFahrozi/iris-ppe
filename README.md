@@ -194,6 +194,7 @@ Stage 4 bukan soal menambah komponen. Kami mengejar hal yang bikin sistem ini go
 | Yang diperbaiki | Sebelum | Sesudah | Diuji di mana |
 |---|---|---|---|
 | Pesan rusak yang bisa membuka palang | 8 dari 32 jenis | 0 dari 32 | firmware di laptop |
+| Palang terbuka lagi setelah data kamera berhenti | 5 dari 5 cara putus | 0 dari 6 | firmware di laptop |
 | Alarm zona yang padam dalam 2 detik | 21 kali | 2 kali | putar ulang rekaman uji 10 Desember |
 | Pesan dari laptop sampai diterima (median) | 502 ms, broker publik | 0,6 ms, broker lokal | laptop ke laptop, belum termasuk WiFi |
 | Umur gambar kamera saat diproses (median) | 38 ms | 19 ms | webcam tiruan 30 FPS |
