@@ -12,6 +12,11 @@ Hasil:
     models/ppe-clf.joblib                 model terbaik, dipakai vision/run_vision.py
     docs/assets/classifier/               metrics.md, metrics.json, confusion matrix, feature importance, sebaran data,
                                           akurasi per tingkat cahaya kamera (accuracy_vs_brightness.png)
+
+Uji ke orang/segmen/sesi yang belum pernah dilihat model (hasil ke runs/ppe-clf/, model & metrik di atas tidak tertimpa):
+    .venv\\Scripts\\python training/train_classifier.py --holdout-person C,D     # latih orang lain, uji di C dan D
+    .venv\\Scripts\\python training/train_classifier.py --leave-one-out person   # bergiliran; juga: segment, session
+Kode orang dibaca dari kolom `person` di CSV (run_vision.py --persons) atau data/ppe-clf/segment_person.csv.
 """
 
 import argparse
@@ -29,6 +34,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from sklearn.base import clone  # noqa: E402
 from sklearn.ensemble import RandomForestClassifier  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report,  # noqa: E402
@@ -40,6 +46,7 @@ from sklearn.tree import DecisionTreeClassifier  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "vision"))
+import classifier_eval as ce  # noqa: E402
 from features import CLASSES, FEATURES, MODEL_FEATURES  # noqa: E402
 
 MIN_SEGMENT_ROWS = 20  # segmen < 20 baris (~5 detik) = salah pencet yang langsung dikoreksi, bukan rekaman sungguhan
@@ -105,6 +112,56 @@ def split(df: pd.DataFrame, test_size: float, seed: int):
         tr_idx += list(g.index[:cut])
         te_idx += list(g.index[cut:])
     return df.loc[tr_idx], df.loc[te_idx], "split waktu per segmen (awal train, akhir test)"
+
+
+def split_by_person(df: pd.DataFrame, holdout: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """Data uji = semua rekaman orang di `holdout`; data latih = orang lain. df harus punya kolom person lengkap."""
+    known = sorted(df["person"].unique())
+    missing = sorted(set(holdout) - set(known))
+    if missing:
+        sys.exit(f"[ORANG] tidak ada rekaman untuk {missing}; yang tercatat: {known}")
+    is_test = df["person"].isin(holdout)
+    train, test = df[~is_test], df[is_test]
+    lacking = [c for c in CLASSES if c not in set(train["label"])]
+    if lacking:
+        sys.exit(f"[ORANG] data latih tanpa {holdout} tidak punya kelas {lacking}. Rekam kelas itu dari orang lain dulu.")
+    return train, test, f"per orang: uji {'+'.join(holdout)}, latih {'+'.join(p for p in known if p not in holdout)}"
+
+
+def leave_one_out(df: pd.DataFrame, group: str, seed: int, out: Path) -> None:
+    """Tiap segmen/sesi/orang bergiliran jadi data uji. Hanya evaluasi; tidak ada model yang disimpan."""
+    groups = df[group].to_numpy(dtype=object)
+    X, y = df[MODEL_FEATURES].to_numpy(dtype=float), df["label"].to_numpy(dtype=object)
+    seg = df["segment"].to_numpy(dtype=object)
+    preds = {name: np.empty(len(df), dtype=object) for name in candidates(seed)}
+    for g in pd.unique(groups):
+        te = groups == g
+        for name, est in candidates(seed).items():
+            preds[name][te] = clone(est).fit(X[~te], y[~te]).predict(X[te])
+    preds["aturan geometri stage 2"] = df["rule_cls"].to_numpy(dtype=object)
+    boot = ce.segment_bootstrap(y, preds, seg, reference="aturan geometri stage 2")
+    label = {"segment": "segmen", "session": "sesi", "person": "orang"}[group]
+    res = {"group": group, "folds": len(pd.unique(groups)), "segments": len(set(seg)), "rows": len(df), "models": {}}
+    lines = [f"# Uji leave-one-{group}-out", "", f"{res['folds']} {label} bergiliran jadi data uji; {res['segments']} segmen, "
+             f"{len(df)} baris. Rentang 95% = bootstrap per segmen.", "",
+             "| Model | F1 makro | Rentang 95% | Accuracy | Selisih F1 vs aturan (95%) |", "|---|---|---|---|---|"]
+    for name, p in preds.items():
+        m, b = ce.evaluate(y, p, seg), boot[name]
+        m["per_group_accuracy"] = {str(g): round(float(np.mean(p[groups == g] == y[groups == g])), 3)
+                                   for g in pd.unique(groups)}
+        res["models"][name] = {**m, "ci": b}
+        lo, hi = b["f1_macro"]
+        diff = f"{b['diff_f1'][0]:+.3f} s.d. {b['diff_f1'][1]:+.3f}" if "diff_f1" in b else "-"
+        print(f"[LOO-{group}] {name:24s} F1 {fmt(m['f1_macro'])} ({fmt(lo)}-{fmt(hi)}) acc {fmt(m['accuracy'])}")
+        lines.append(f"| {name} | {fmt(m['f1_macro'])} | {fmt(lo)} s.d. {fmt(hi)} | {fmt(m['accuracy'])} | {diff} |")
+    lines += ["", f"## Accuracy per {label}", "", f"| {label.capitalize()} | " + " | ".join(preds) + " |",
+              "|---|" + "---|" * len(preds)]
+    for g in pd.unique(groups):
+        lines.append(f"| {g} | " + " | ".join(fmt(res["models"][n]["per_group_accuracy"][str(g)]) for n in preds) + " |")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"leave_one_{group}_out.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+    (out / f"leave_one_{group}_out.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"[SIMPAN] {out / f'leave_one_{group}_out.md'}")
 
 
 def candidates(seed: int) -> dict:
@@ -237,10 +294,24 @@ def main() -> None:
     ap.add_argument("--min-segment-rows", type=int, default=MIN_SEGMENT_ROWS,
                     help="segmen lebih pendek dari ini dianggap salah pencet dan dibuang")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out-model", type=Path, default=ROOT / "models" / "ppe-clf.joblib")
-    ap.add_argument("--out-dir", type=Path, default=ROOT / "docs" / "assets" / "classifier")
-    ap.add_argument("--clean-csv", type=Path, default=ROOT / "data" / "ppe-clf" / "dataset_clean.csv")
+    ap.add_argument("--out-model", type=Path, default=None, help="bawaan: models/ppe-clf.joblib")
+    ap.add_argument("--out-dir", type=Path, default=None, help="bawaan: docs/assets/classifier")
+    ap.add_argument("--clean-csv", type=Path, default=None, help="bawaan: data/ppe-clf/dataset_clean.csv")
+    ap.add_argument("--holdout-person", default="", help="kode orang untuk data uji, pisahkan dengan koma (mis. C,D)")
+    ap.add_argument("--leave-one-out", choices=["segment", "session", "person"], default=None,
+                    help="evaluasi bergiliran per segmen/sesi/orang, tanpa menyimpan model")
+    ap.add_argument("--person-map", type=Path, default=ce.PERSON_MAP, help="CSV segment,person untuk rekaman tanpa kolom person")
+    ap.add_argument("--mapped-only", action="store_true", help="buang segmen yang orangnya belum diketahui, bukan menolak jalan")
     args = ap.parse_args()
+    holdout = [x.strip() for x in args.holdout_person.split(",") if x.strip()]
+    if holdout and args.leave_one_out:
+        ap.error("pilih salah satu: --holdout-person atau --leave-one-out")
+    # Uji khusus ditulis ke runs/ (tidak di-commit) supaya model dan metrik yang dipakai pipeline tidak tertimpa
+    special = f"holdout-{'-'.join(holdout)}" if holdout else f"leave-one-{args.leave_one_out}-out" if args.leave_one_out else None
+    base = ROOT / "runs" / "ppe-clf" / special if special else None
+    args.out_model = args.out_model or (base / "model.joblib" if base else ROOT / "models" / "ppe-clf.joblib")
+    args.out_dir = args.out_dir or base or ROOT / "docs" / "assets" / "classifier"
+    args.clean_csv = args.clean_csv or (base or ROOT / "data" / "ppe-clf") / "dataset_clean.csv"
 
     drop = [x.strip() for x in args.drop_segments.split(",") if x.strip()]
     df, notes = clean(load(args.data), args.min_person_conf, drop, args.min_segment_rows)
@@ -250,10 +321,18 @@ def main() -> None:
         sys.exit(f"[DATA] kelas tanpa data: {list(counts[counts == 0].index)}. Rekam dulu semua kelas.")
     if len(df) < 150:
         print("[DATA] PERINGATAN: kurang dari 150 baris (syarat minimum Stage 3).")
+    if holdout or args.leave_one_out == "person":
+        try:
+            df = ce.require_persons(df, args.person_map, args.mapped_only)
+        except ce.PersonMapError as exc:
+            sys.exit(f"[ORANG] {exc}")
+        print("[ORANG] " + ", ".join(f"{p}: {g['segment'].nunique()} segmen/{len(g)} baris" for p, g in df.groupby("person")))
+    if args.leave_one_out:
+        return leave_one_out(df, args.leave_one_out, args.seed, args.out_dir)
     args.clean_csv.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.clean_csv, index=False)
 
-    train, test, split_desc = split(df, args.test_size, args.seed)
+    train, test, split_desc = split_by_person(df, holdout) if holdout else split(df, args.test_size, args.seed)
     print(f"[SPLIT] {split_desc}: train {len(train)} baris ({train['segment'].nunique()} segmen), "
           f"test {len(test)} baris ({test['segment'].nunique()} segmen)")
     # .to_numpy(dtype=object): pandas 3 menyimpan teks sebagai array Arrow yang tidak bisa diindeks scikit-learn
@@ -279,6 +358,9 @@ def main() -> None:
               f"F1 {fmt(m['f1_macro'])}")
 
     best_name = max(results, key=lambda n: (results[n][1]["cv_f1_macro_mean"] or 0, results[n][1]["f1_macro"]))
+    if holdout and n_cv < 2:  # tanpa CV, max() di atas memilih dari skor uji; pakai jenis model Stage 3 saja
+        best_name = "logistic_regression"
+        print("[MODEL] data latih punya kelas dengan 1 segmen, CV dilewati; model ditetapkan logistic_regression")
     best, best_m = results[best_name]
     rule_pred = test["rule_cls"].to_numpy(dtype=object) if "rule_cls" in test else None
     rule = evaluate(yte, rule_pred) if rule_pred is not None else None
@@ -321,6 +403,20 @@ def main() -> None:
     }
     (out / "metrics.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     write_markdown(out / "metrics.md", summary, results, best_name, rule, light)
+    if holdout:
+        seg = test["segment"].to_numpy(dtype=object)
+        preds = {best_name: best.predict(Xte), "aturan geometri stage 2": rule_pred}
+        boot = ce.segment_bootstrap(yte, preds, seg, reference="aturan geometri stage 2")
+        note = [f"## Rentang ketidakpastian ({split_desc})", "", "Bootstrap 95% per segmen, bukan per baris."
+                + (" CV tidak bisa dijalankan, jadi jenis model ditetapkan sebelum melihat skor uji." if n_cv < 2 else ""), ""]
+        for n in preds:
+            lo, hi = boot[n]["f1_macro"]
+            note.append(f"- {n}: F1 {fmt(ce.evaluate(yte, preds[n], seg)['f1_macro'])} ({fmt(lo)} s.d. {fmt(hi)})")
+        lo, hi = boot[best_name]["diff_f1"]
+        note.append(f"- Selisih {best_name} dikurangi aturan: {lo:+.3f} s.d. {hi:+.3f}")
+        print("\n".join(["[ORANG] " + x[2:] for x in note if x.startswith("- ")]))
+        with open(out / "metrics.md", "a", encoding="utf-8") as f:
+            f.write("\n" + "\n".join(note) + "\n")
     print(f"[SIMPAN] model -> {args.out_model}\n[SIMPAN] metrik & grafik -> {out}\n[SIMPAN] dataset bersih -> "
           f"{args.clean_csv}")
 
