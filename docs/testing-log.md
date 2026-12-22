@@ -232,6 +232,9 @@ ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi ter
 | Dipecah jadi modul | 1.230.093 byte | 93,8% | 50.164 byte |
 | Ditambah opsi hemat | 1.197.021 byte | 91,3% | 50.164 byte |
 
+Yang berkurang berasal dari teks error mbedTLS, dukungan exception C++, angka 64-bit di ArduinoJson, dan logo Adafruit.
+Partisi flash tidak berubah di tabel ini.
+
 Dengan partisi `min_spiffs.csv`, ruang program naik dari 1.310.720 menjadi 1.966.080 byte. Itu memperbesar wadahnya,
 bukan menghemat kode, jadi dicatat terpisah:
 
@@ -239,9 +242,6 @@ bukan menghemat kode, jadi dicatat terpisah:
 |---|---|---|---|
 | Ditambah validasi data, alarm zona, dan LED lebih dulu | 1.199.765 byte | 61,0% | 50.164 byte |
 | Ditambah broker lokal dan mDNS | 1.236.529 byte | 62,9% | 52.276 byte |
-
-Yang berkurang berasal dari teks error mbedTLS, dukungan exception C++, angka 64-bit di ArduinoJson, dan logo Adafruit.
-Partisi flash tidak berubah di tabel ukuran yang pertama.
 
 **Umur frame kamera** (`vision/bench_camera.py`, webcam tiruan 30 FPS, GPU RTX 4050). Umur frame = jarak dari frame
 keluar kamera sampai mulai diproses YOLO. FPS tidak berubah, sekitar 30.
@@ -264,3 +264,18 @@ bawah dan atas selisih jam dari pesan bolak-balik, lalu melaporkan latensi sebag
 jawabannya diketahui, rentangnya selalu memuat nilai sebenarnya (`vision/test_latency.py`, 4 dari 4). Percobaan dengan
 ESP32 virtual lewat broker publik: frame sampai keputusan 22 ms (median), total 202–739 ms. **Itu uji alatnya, bukan
 latensi sistem; pengukuran di board belum dilakukan.**
+
+## Stage 4 — Classifier: alasan keputusan dan uji per orang (23 Desember 2026)
+
+Tanpa webcam dan ESP32. Uji MQTT memakai prefix terpisah (`sic8-montblanc/s4clf`) dan video uji `pexels-5434223.mp4`.
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
+|---|---|---|---|---|---|---|
+| C1 | Kontribusi fitur cocok dengan model | Model Stage 3, 3.235 baris dataset | Jumlah kontribusi + intersep = logit (terpusat); softmax = `predict_proba` | Cocok di semua baris (toleransi 1e-8) | Lulus | `vision/test_explain.py` |
+| C2 | Topic `explain` lewat broker | Video 577 frame, node `gate1`, 2 orang | ≤ 2 pesan/s, kelas sama dengan `prediction`, payload `detection` tidak berubah | 21 pesan, 1,96 Hz, jeda terpendek 0,501 s, kelas cocok 21/21, maks. 600 byte | Lulus | log uji lokal |
+| C3 | `explain` tidak mengganggu vision | Broker putus, state rusak, model non-linear, mode aturan | Loop tetap jalan, tidak ada pesan | Sesuai; beban 0,06 ms per pesan | Lulus | `vision/test_explain.py` |
+| C4 | Perilaku bawaan `train_classifier.py` | Versi lama vs baru, keluaran ke folder sementara | Angka sama persis | `metrics.json` (selain jam), CSV bersih, koefisien model, dan semua grafik identik | Lulus | dibandingkan per byte |
+| C5 | Uji per orang | `--holdout-person`, `--leave-one-out person` | Menolak kalau orangnya tidak jelas; tidak ada orang yang sama di latih dan uji | Sesuai (data sintetis); data asli jalan dengan 15 dari 28 segmen | Lulus | `training/test_person_split.py` |
+
+Belum diuji: topic `explain` dengan webcam, dua orang asli, dan dashboard yang membacanya; tombol `p` dan `--persons` saat
+rekaman sungguhan (baru diuji lewat `vision/test_features.py`).

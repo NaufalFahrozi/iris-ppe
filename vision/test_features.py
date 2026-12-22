@@ -82,6 +82,45 @@ def test_logger_writes_only_with_label_and_one_person():
     assert rows[1]["frame_brightness"] == ""
 
 
+def test_logger_records_person_and_pauses_on_switch():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "x.csv"
+        [f] = person_features([PERSON_A], [], [], [], W, H)
+        lg = DatasetLogger(path, "s1", "gate1", "PATUH", rate_hz=100)
+        lg.set_persons(["C", " D"])
+        assert lg.log(1.0, [(1, f, True, True)]) == 1
+        lg.next_person()
+        assert lg.person == "D" and lg.log(1.1, [(1, f, True, True)]) == 0  # jeda sampai label ditekan lagi
+        lg.set_label("PATUH")
+        assert lg.log(1.2, [(1, f, True, True)]) == 1
+        lg.close()
+        rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    assert [r["person"] for r in rows] == ["C", "D"]
+    assert rows[0]["segment"] != rows[1]["segment"]
+
+
+def test_logger_keeps_columns_of_old_csv():
+    old = [c for c in DatasetLogger.COLUMNS if c != "person"]
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "lama.csv"
+        path.write_text(",".join(old) + "\n", encoding="utf-8")
+        [f] = person_features([PERSON_A], [], [], [], W, H)
+        lg = DatasetLogger(path, "s1", "gate1", "PATUH", rate_hz=100)
+        lg.log(1.0, [(1, f, True, True)], 0.4)
+        lg.close()
+        rows = list(csv.reader(open(path, encoding="utf-8")))
+        assert len(rows) == 2 and len(rows[1]) == len(old) and rows[1][-1] == "0.4"
+        try:
+            lg = DatasetLogger(path, "s2", "gate1", None)
+            try:
+                lg.set_persons(["C"])
+            finally:
+                lg.close()
+            raise AssertionError("harus menolak berkas lama tanpa kolom person")
+        except SystemExit as exc:
+            assert "berkas baru" in str(exc)
+
+
 def test_prob_smoother_averages_window():
     s = ProbSmoother(window_s=1.0)
     s.update(1, {"PATUH": 1.0, "TANPA_HELM": 0.0}, 0.0)

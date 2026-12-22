@@ -272,6 +272,7 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
 | `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0,"cls":"tanpa_helm","conf":0.91}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
 | `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision"}` |
+| `<prefix>/<node>/explain` | server → dashboard | 0 | alasan keputusan classifier, maks. 2 Hz (Stage 4, contoh di bawah) |
 
 **Stage 3: prediksi classifier di `detection`.** Payload `detection` di atas tetap, ditambah field dari classifier
 scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
@@ -299,6 +300,26 @@ tanpa `cls`, `PATUH` dengan nol orang, serta fallback tanpa `prediction` yang ju
 `person_count`. Pesan itu diabaikan dan dicatat di Serial, jadi kalau terus-menerus rusak node masuk `FAULT` setelah
 8 detik dan gerbang terkunci. `conf` dan `violation_s` yang tidak masuk akal cukup dianggap tidak ada. Daftar contoh:
 `firmware/test/invalid_cases.py`.
+
+**Stage 4: alasan keputusan di `explain`** (`vision/explain.py`). Topic terpisah supaya payload `detection` yang dibaca
+ESP32 tidak berubah. ESP32 tidak berlangganan topic ini.
+
+```json
+{"ts":1797965088.422,"node":"gate1","track":3,"cls":"TANPA_HELM",
+ "p":{"PATUH":0.114,"TANPA_HELM":0.877,"TANPA_ROMPI":0.006,"TANPA_APD":0.003},
+ "top":[{"feature":"vest_h","label":"tinggi rompi","value":0.5004,"contrib":3.655},
+        {"feature":"hel_cy","label":"posisi tengah helm","value":-1.0,"contrib":-2.124}]}
+```
+
+- Orangnya sama dengan yang menentukan `prediction` (pelanggaran terberat, lalu terlama). `p` sudah dihaluskan 1 s,
+  sedangkan `top` dihitung dari frame saat itu.
+- `top` berisi maks. 5 fitur, urut `|contrib|` terbesar. `contrib` dalam logit: (koefisien kelas terpilih − rata-rata
+  koefisien keempat kelas) × nilai terskala. Positif = mendukung kelas terpilih. Jumlah kontribusi semua 17 fitur +
+  intersep = logit kelas itu − rata-rata logit (dicek di `vision/test_explain.py`).
+- `value` posisi −1 berarti item tidak terdeteksi. Fitur dari item yang sama saling berkaitan, jadi tandanya bisa
+  berlawanan (di contoh, helm yang hilang muncul di beberapa fitur). Baca sebagai "cara model menghitung", bukan sebab.
+- Tidak ada pesan kalau area kosong, mode aturan geometri, atau modelnya bukan StandardScaler + LogisticRegression.
+  Penerima perlu memakai umur `ts`, bukan menganggap pesan terakhir masih berlaku.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -364,9 +385,10 @@ dari rekaman webcam tim.
 |---|---|
 | Kelas | `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (4 kelas; `KOSONG` hanya dari pipeline) |
 | Fitur (23 dicatat, 17 masuk model; `vision/features.py`) | **Masuk model (17, `MODEL_FEATURES`):** helm & rompi terbaik milik orang itu (conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam kotak orang, jumlah) dan kepala (conf, posisi, IoU kepala-helm). **Hanya dicatat (6):** conf orang, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, kecerahan area orang. Keenamnya dikeluarkan dari model 9 Desember karena dengan 2 aktor nilainya menandai segmen rekaman, bukan APD (F1 leave-one-segment-out 0,751 → 0,780) |
-| Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2) dan `frame_brightness` (kecerahan seluruh frame kamera) |
+| Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2), `frame_brightness` (kecerahan seluruh frame kamera), dan sejak Stage 4 `person` (kode orang, opsional) |
 | Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 + akurasi per tingkat cahaya kamera (redup/sedang/terang) |
 | Hasil (9 Des) | 3.235 baris bersih dari 28 segmen (2 aktor). Terpilih **Logistic Regression**: F1 macro 0,790 di test, aturan stage 2 0,822 di data yang sama (leave-one-segment-out 0,780 vs 0,785), jadi setara, belum lebih baik. Rincian: `docs/assets/classifier/metrics.md` |
+| Evaluasi Stage 4 (23 Des) | 22 calon model dibandingkan dengan nested CV per segmen; tidak ada yang menang meyakinkan, model tidak diganti. Uji per orang, per sesi, dan rentang ketidakpastian per segmen: `docs/assets/classifier-stage4/README.md` |
 | Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
 
 **Cahaya:** IRIS tidak memakai sensor cahaya. Kecerahan diukur dari gambar kamera dengan dua cara: kecerahan area
