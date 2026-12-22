@@ -178,14 +178,15 @@ def random_scenario(seed: int, gate_only=False):
 
 
 # ---------- Bandingkan dua versi ----------
-def compare(base: Path, new: Path, seeds: int, gate_only: bool) -> int:
+def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool) -> int:
     cases = [(n, s, e) for n, s, e in fixed_scenarios()] + [(f"random_{i}", *random_scenario(i, gate_only)) for i in range(seeds)]
+    norm = lambda tr: [x for x in tr if not (no_leds and " GPIO " in x)]
     if gate_only:
         cases = [c for c in cases if not any(op.startswith(f"pin {PIN_ROLE} 1") for _, op in c[1].items)]
     cases = [(n, s.text(e)) for n, s, e in cases]
     lines = states = bad = 0
     with ThreadPoolExecutor(6) as pool:
-        traces = pool.map(lambda c: (c[0], run(base, c[1]), run(new, c[1])), cases)
+        traces = pool.map(lambda c: (c[0], norm(run(base, c[1])), norm(run(new, c[1]))), cases)
         traces = list(traces)
     for name, a, b in traces:
         lines += len(a)
@@ -231,6 +232,8 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=300, help="jumlah skenario acak untuk --base")
     ap.add_argument("--gate-only", action="store_true",
                     help="untuk --base: hanya mode gerbang (mode zona sengaja berubah sejak Stage 4)")
+    ap.add_argument("--no-leds", action="store_true",
+                    help="untuk --base: abaikan LED dan buzzer (sejak Stage 4 dinyalakan sebelum MQTT dan OLED)")
     ap.add_argument("--flags", default="", help="opsi g++ tambahan untuk versi sekarang")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix="iris-host-") as tmp:
@@ -246,7 +249,7 @@ def main() -> None:
         with ThreadPoolExecutor(2) as pool:
             new, *base = pool.map(lambda j: build(*j), jobs)
         if args.base:
-            sys.exit(1 if compare(base[0], new, args.seeds, args.gate_only) else 0)
+            sys.exit(1 if compare(base[0], new, args.seeds, args.gate_only, args.no_leds) else 0)
         import test_behavior
         sys.exit(test_behavior.main(new))
 

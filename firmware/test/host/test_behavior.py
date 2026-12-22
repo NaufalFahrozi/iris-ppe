@@ -90,5 +90,28 @@ def test_zone(exe):
     return bad
 
 
+def leds_at(trace, t):
+    pins = {}
+    for x in trace:
+        m = re.match(r"(\d+) GPIO (\d+)=(\d)$", x)
+        if m and int(m[1]) <= t:
+            pins[int(m[2])] = int(m[3])
+    return {name for pin, name in ((18, "hijau"), (17, "kuning"), (16, "merah")) if pins.get(pin)}
+
+
+def test_leds(exe):
+    """LED mengikuti state saat itu juga, termasuk ketika loop tertahan sambung ulang ke broker."""
+    s = Scenario().cls(4000, 9000, "PATUH").cls(9000, 11000, "TANPA_HELM").cls(18000, 30000, "PATUH")
+    tr = run(exe, s.add(20000, "broker", "0").add(26000, "broker", "1").text(30000))
+    lock = next(int(x.split()[0]) for x in tr if "GRANTED -> FAULT" in x)
+    checks = [("hijau saat diizinkan", leds_at(tr, 4500) == {"hijau"}), ("merah saat ditolak", leds_at(tr, 9500) == {"merah"}),
+              ("hijau padam begitu terkunci karena broker putus", "hijau" not in leds_at(tr, lock))]
+    for name, ok in checks:
+        print(f"  {'LULUS' if ok else 'GAGAL'}  LED {name}")
+    bad = sum(not ok for _, ok in checks)
+    print(f"LED: {len(checks) - bad}/{len(checks)} lulus")
+    return bad
+
+
 def main(exe) -> int:
-    return 1 if test_invalid(exe) + test_zone(exe) else 0
+    return 1 if test_invalid(exe) + test_zone(exe) + test_leds(exe) else 0
