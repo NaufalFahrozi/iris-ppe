@@ -18,7 +18,7 @@ Sumber untuk bab "Pembagian Peran Anggota" di laporan Stage 2 dan Stage 3.
 
 Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 2; yang berubah isi pekerjaannya.
 
-### Muhammad Naufal Fahrozi — Project Lead & System Integrator
+### Naufal Fahrozi — Project Lead & System Integrator
 
 - Arah proyek dan arsitektur Stage 3: kamera tetap satu-satunya sensor (sensor kit yang tidak cocok dicabut), dan
   keputusan kepatuhan diserahkan ke classifier per orang dengan empat kelas.
@@ -53,14 +53,14 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 
 | Anggota | Peran | Yang dikerjakan di Stage 3 |
 |---|---|---|
-| Muhammad Naufal Fahrozi | Project Lead & System Integrator | Arah proyek, arsitektur, integrasi, koordinasi uji gerbang dan zona, laporan |
+| Naufal Fahrozi | Project Lead & System Integrator | Arah proyek, arsitektur, integrasi, koordinasi uji gerbang dan zona, laporan |
 | Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | Perakitan dan wiring, solder OLED, firmware penerima prediksi, uji perangkat, aktor A |
 | Tua Delima Sitompul | AI & Backend Engineer | Rekam dan label dataset, fitur, training dan evaluasi classifier, server inferensi, dashboard, laporan |
 | Kalingga Dwindra Putraka | Product & Visual Designer | Logo, desain grafis dan diagram, konsep dan editing video demo, aktor B |
 
 ## Stage 2 — IoT: Device & Hardware Discovery
 
-### Muhammad Naufal Fahrozi — Project Lead & System Integrator
+### Naufal Fahrozi — Project Lead & System Integrator
 
 - Perencanaan proyek, jadwal, dan pembagian irisan kerja; orkestrasi AI agent; maintainer repo GitHub.
 - Keputusan teknis utama: arsitektur server vision terpusat + ESP32 per titik, broker HiveMQ publik (TLS 8883),
@@ -109,7 +109,7 @@ Semua anggota ikut dalam pengujian skenario T1–T6 dan uji langsung di depan we
 
 | Anggota | Peran | Tanggung jawab utama |
 |---|---|---|
-| Muhammad Naufal Fahrozi | Project Lead & System Integrator | Perencanaan, arsitektur, integrasi end-to-end, koordinasi uji, laporan final |
+| Naufal Fahrozi | Project Lead & System Integrator | Perencanaan, arsitektur, integrasi end-to-end, koordinasi uji, laporan final |
 | Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | Komponen, wiring & GPIO Wokwi, firmware ESP32, uji perangkat |
 | Tua Delima Sitompul | AI & Backend Engineer | Dataset, training & evaluasi YOLO, pipeline vision, MQTT, data dashboard |
 | Kalingga Dwindra Putraka | Product & Visual Designer | Logo, diagram, desain dashboard, cover & tata letak laporan, video demo |

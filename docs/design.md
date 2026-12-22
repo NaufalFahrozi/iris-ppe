@@ -154,10 +154,10 @@ stateDiagram-v2
 
 | State | Palang | LED | Buzzer | OLED |
 |---|---|---|---|---|
-| `FAULT` | tertutup (terkunci) | kuning berkedip | — | "VISION OFFLINE" |
+| `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
 | `IDLE` | tertutup | — | — | "SIAP" |
-| `GRANTED` | **terbuka** maks `OPEN_WINDOW_MS` | hijau | 1 bip pendek | "SILAKAN MASUK" |
-| `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | APD yang kurang |
+| `GRANTED` | **terbuka** maks `OPEN_WINDOW_MS` | hijau | 1 bip pendek | "MASUK" |
+| `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
 
 - Palang terbuka hanya jika **semua** orang di ROI patuh. Satu pelanggar → `DENIED`.
 - Setelah `OPEN_WINDOW_MS` palang menutup (`IDLE`); jika antrean masih patuh, dibuka lagi pada evaluasi berikutnya.
@@ -177,10 +177,10 @@ stateDiagram-v2
 
 | State | LED | Buzzer | OLED | Event MQTT |
 |---|---|---|---|---|
-| `NORMAL` | hijau | — | "ZONA AMAN" (atau hitung mundur bila pelanggaran < `WARN_S`, diabaikan) | — |
-| `WARNING` | kuning | — | APD yang kurang + durasi | `warning` |
-| `ALARM` | merah | bip berulang (bisa di-ack `RESET`) | APD yang kurang + durasi | `alarm` |
-| `FAULT` | kuning berkedip | — | "VISION OFFLINE" | `fault` |
+| `NORMAL` | hijau | — | "AMAN" + jumlah orang (juga selama pelanggaran < `WARN_S`) | — |
+| `WARNING` | kuning | — | "AWAS" + APD yang kurang + durasi | `warning` |
+| `ALARM` | merah | bip berulang (bisa di-ack `RESET`) | "ALARM!" + APD yang kurang + durasi | `alarm` |
+| `FAULT` | kuning berkedip | — | "OFFLINE" | `fault` |
 
 Durasi pelanggaran: utamakan `violation_s` per orang dari server (berbasis tracking ID); jika tidak ada, ESP32
 menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame).
@@ -294,7 +294,7 @@ Simulasi; tampilan tetap jalan.
 
 | Bagian | Isi | Sumber data |
 |---|---|---|
-| Indikator koneksi | Broker terhubung / mode simulasi; server vision online (heartbeat ≤ 5 s) | koneksi paho, heartbeat |
+| Indikator koneksi | Broker terhubung / mode simulasi; server vision online (heartbeat ≤ 5 s, lebih awal dari batas `FAULT` 8 s di ESP32) | koneksi paho, heartbeat |
 | Metrik | Compliance rate sesi, pelanggaran (denied+alarm), izin masuk (granted), FPS server vision | detection, event, heartbeat |
 | Kartu node `gate1`, `zoneA` | State (warna + ikon + label), **prediksi model** (kelas + keyakinan), palang/durasi, orang, APD kurang, **cahaya kamera**, umur data; tombol **Reset alarm** → `override` | status, detection.prediction, detection.frame_brightness |
 | Tab Kepatuhan | % orang patuh per 30 s | detection |
