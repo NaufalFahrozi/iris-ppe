@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Vision, classifier, dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      # Same pinned versions as requirements.txt, minus YOLO/PyTorch: these tests do not run the detector
+      - run: |
+          grep -vE '^(#|ultralytics|lap|kaggle|streamlit)' requirements.txt > ci-requirements.txt
+          pip install -r ci-requirements.txt opencv-python-headless
+      - run: python vision/test_compliance.py
+      - run: python vision/test_features.py
+      - run: python vision/test_explain.py
+      - run: python vision/test_ppe_models.py
+      - run: python vision/test_latency.py
+      - run: python vision/test_preview_server.py
+      - run: python training/test_person_split.py
+      - run: python dashboard/test_view.py
+
+  firmware-logic:
+    name: Firmware logic on a simulated ESP32
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # compared with the Stage 3 commit
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - run: pio pkg install -d firmware -e wokwi --library "bblanchon/ArduinoJson@^7.0.0" --no-save
+      - name: Invalid data, zone alarm, LEDs, broker fallback
+        run: python firmware/test/host/run_host.py
+      - name: Gate behaves exactly like the Stage 3 firmware
+        run: python firmware/test/host/run_host.py --base a82e9d9 --gate-only --no-leds
+
+  firmware-build:
+    name: Build ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        env: [esp32dev, esp32uji, wokwi]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio
+      - run: cp firmware/src/secrets.example.h firmware/src/secrets.h
+      - run: pio run -d firmware -e ${{ matrix.env }}

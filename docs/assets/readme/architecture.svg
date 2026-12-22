@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-labelledby="t d">
 <title id="t">Arsitektur IRIS</title>
-<desc id="d">Webcam ke server vision (YOLO26m, ByteTrack, 17 fitur, classifier scikit-learn), lalu lewat broker MQTT HiveMQ TLS ke ESP32 gerbang, ESP32 zona, dan dashboard Streamlit. ESP32 mengirim balik status dan event; dashboard mengirim perintah reset.</desc>
+<desc id="d">Webcam ke server vision (YOLO26m, ByteTrack, 17 fitur, classifier scikit-learn), lalu lewat broker MQTT (TLS) ke ESP32 gerbang, ESP32 zona, dan dashboard Streamlit. ESP32 mengirim balik status dan event; dashboard mengirim perintah reset.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0f1c"/><stop offset="1" stop-color="#121c33"/></linearGradient>
   <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity="0.04"/></pattern>
@@ -23,8 +23,8 @@
 
 <g>
   <rect x="470" y="298" width="340" height="60" rx="30" fill="#1a1530" stroke="#a78bfa" stroke-width="1.5"/>
-  <text x="640" y="324" class="sans" font-size="18" font-weight="700" fill="#f8fafc" text-anchor="middle">HiveMQ broker</text>
-  <text x="640" y="345" class="mono" font-size="12.5" fill="#c4b5fd" text-anchor="middle">MQTT · TLS 8883 · JSON</text>
+  <text x="640" y="324" class="sans" font-size="18" font-weight="700" fill="#f8fafc" text-anchor="middle">Broker MQTT</text>
+  <text x="640" y="345" class="mono" font-size="12.5" fill="#c4b5fd" text-anchor="middle">lokal di laptop, cadangan HiveMQ</text>
 </g>
 <path d="M1120 224V328H814" fill="none" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="2"/><path d="M1120 224V328H814" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 10" marker-end="url(#ah-f59e0b)"><animate attributeName="stroke-dashoffset" values="32;0" dur="0.9s" repeatCount="indefinite"/></path>
 <text x="1106" y="318" class="mono" font-size="12" fill="#fbbf24" text-anchor="end">detection + prediction · heartbeat 1 Hz</text>

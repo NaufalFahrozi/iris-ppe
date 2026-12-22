@@ -1,0 +1,81 @@
+# Menjalankan IRIS
+
+Pemasangan dari nol ada di [README](../README.md#coba-sendiri). Halaman ini berisi perintah lengkapnya.
+
+## Menjalankan semuanya
+
+```powershell
+# 1. Dashboard (data live dari MQTT)
+.venv\Scripts\streamlit run dashboard/app.py
+
+# 2. Server vision: webcam, YOLO, classifier, lalu kirim ke MQTT
+#    --source = nomor kamera (0 = kamera bawaan; di laptop tim, webcam USB = 1).
+#    Nomornya bisa bergeser kalau ada kamera lain yang tersambung, misalnya HP jadi webcam (di laptop tim jadi 2).
+#    Tambahkan --preview-port 8765 kalau gambar kamera mau tampil di dashboard (hanya di laptop ini).
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
+
+# 3. ESP32: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.
+#    Untuk rakitan fisik (dari folder firmware/): salin src/secrets.example.h jadi src/secrets.h,
+#    isi nama dan password WiFi (harus 2,4 GHz dan WPA2; ESP32 tidak bisa 5 GHz), lalu:
+pio run -e esp32dev -t upload
+pio device monitor
+```
+
+## Memakai broker lokal
+
+Supaya gerbang tidak bergantung pada internet. Butuh Mosquitto dan OpenSSL
+(`pacman -S mingw-w64-ucrt-x86_64-mosquitto` di MSYS2, atau dari mosquitto.org).
+
+```powershell
+.venv\Scripts\python broker/local_broker.py setup    # sekali; membuat sertifikat dan password, lalu flash ulang ESP32
+.venv\Scripts\python broker/local_broker.py run
+$env:IRIS_BROKER = "local"                            # di jendela vision dan dashboard
+```
+
+Setelah `setup`, `start-iris.bat` memakainya otomatis. Saat pertama jalan, Windows menanyakan izin firewall: pilih
+*Allow*, kalau tidak ESP32 tidak bisa masuk. Cara kerjanya ada di [design.md](design.md) bagian 5.
+
+## Melatih classifier dari data sendiri (Stage 3)
+
+Cukup tiga langkah. Panduan lengkapnya, termasuk pembagian babak rekaman, ada di
+[docs/panduan-rekam-dataset.md](panduan-rekam-dataset.md).
+
+```powershell
+# 1. Rekam. Tombol 1-4 = label (PATUH / TANPA_HELM / TANPA_ROMPI / TANPA_APD), 0 = jeda.
+#    Tambahkan --no-mqtt kalau cuma mau merekam tanpa menyambung ke broker.
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
+
+# 2. Cek apakah datanya sudah cukup (target tiap kelas: minimal 5 segmen dan 300 baris)
+.venv\Scripts\python training/dataset_stats.py
+
+# 3. Latih dan evaluasi. Hasilnya models/ppe-clf.joblib, plus metrik dan grafik di docs/assets/classifier/
+.venv\Scripts\python training/train_classifier.py
+```
+
+Begitu `models/ppe-clf.joblib` ada, `run_vision.py` otomatis memakainya. Kalau file itu belum ada, ia kembali ke
+aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
+
+<details>
+<summary><b>Perintah lain: simulator, uji otomatis, Wokwi, unit test</b></summary>
+
+<br>
+
+| Untuk apa | Perintah (dari root repo) |
+|---|---|
+| Simulator server vision (tanpa kamera) | `.venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo` |
+| Uji logika ESP32 di Wokwi (mode tombol) | `.venv\Scripts\python firmware/test/run_tests.py` |
+| Uji end-to-end MQTT di Wokwi | `.venv\Scripts\python firmware/test/mqtt_e2e.py gate` / `zone` |
+| Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
+| Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
+| Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_view.py`, masing-masing dengan `.venv\Scripts\python` |
+| Firmware di ESP32 tiruan (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
+| Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
+| Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
+
+Panduan uji dan demo langkah demi langkah ada di [docs/demo-runbook.md](demo-runbook.md).
+
+Satu hal yang perlu diingat: satu node cukup dilayani **satu** server vision. Kalau dua laptop sama-sama menjalankan
+`--node gate1`, ESP32 akan menerima dua aliran deteksi yang saling bertentangan. Laptop lain cukup membuka dashboard
+(boleh banyak sekaligus) atau memakai node lain, misalnya `--node zoneA`.
+
+</details>
