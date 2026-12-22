@@ -34,10 +34,14 @@ Pas giliran Delima, Nopal yang pegang laptop.
 
    ```
    git pull
-   .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi1.csv
+   .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi3.csv
    ```
 
-   Program ini jalan terus sampai selesai ronde 2. Layar hitam? Ganti `--source 0`.
+   Program ini jalan terus sampai selesai ronde 2. Layar hitam? Coba
+   `--source 2` (nomornya bergeser kalau HP tersambung); kamera 0 di laptop tim rusak.
+
+   **Sesi baru, nama berkas baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Perekam menambahkan ke berkas yang
+   sudah ada, jadi nama lama akan mencampur data baru dengan data sebelumnya.
 3. **Tes APD (1 menit):** satu orang pakai helm + rompi. Harus muncul kotak tipis **helm** dan **rompi**, kotak badan
    **hijau**. Coba juga rompi yang satunya. Barang yang nggak pernah dapat kotak, jangan dipakai.
 4. Klik jendela "IRIS vision" sekali biar tombol masuk. Pojok kiri bawah harus **JEDA**.

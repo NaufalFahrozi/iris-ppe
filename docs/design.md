@@ -169,6 +169,7 @@ stateDiagram-v2
     [*] --> FAULT
     FAULT --> NORMAL: data/heartbeat kembali
     NORMAL --> WARNING: durasi pelanggaran ≥ WARN_S
+    NORMAL --> ALARM: tanpa_apd (langsung)
     WARNING --> ALARM: durasi ≥ ALARM_S
     WARNING --> NORMAL: patuh kembali
     ALARM --> NORMAL: patuh kembali (reset otomatis)

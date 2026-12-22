@@ -429,7 +429,7 @@ angkanya.</sub>
 Uji zona juga menunjukkan kelemahannya. Karena posisi kamera, orang beberapa kali hilang sesaat dari deteksi, dan ESP32
 menganggap area yang terbaca `KOSONG` sebagai tanda pelanggaran selesai. Selain itu, `TANPA_APD` langsung memicu alarm
 tanpa ambang, jadi orang yang baru masuk frame (helm dan rompinya belum terlihat) sempat membunyikan alarm sesaat.
-Keduanya belum kami ubah di firmware; idenya ada di [log pengujian](docs/testing-log.md).
+Keduanya belum kami ubah di firmware; catatannya ada di [hasil uji zona](stage3-hardware/uji-zona/README.md).
 
 ## Coba sendiri
 
@@ -524,7 +524,7 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Uji end-to-end MQTT di Wokwi | `.venv\Scripts\python firmware/test/mqtt_e2e.py gate` / `zone` |
 | Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
 | Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
-| Unit test vision (21 tes) | `.venv\Scripts\python vision/test_compliance.py` dan `vision/test_features.py` (atau `pytest vision/`) |
+| Unit test vision (21 tes) | `.venv\Scripts\python vision/test_compliance.py` dan `vision/test_features.py` |
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
 

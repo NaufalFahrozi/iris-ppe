@@ -37,7 +37,7 @@ Webcam → laptop: YOLO26m + ByteTrack → 17 fitur per orang → classifier sci
 .venv\Scripts\python vision\test_compliance.py
 .venv\Scripts\python vision\test_features.py
 .venv\Scripts\python -m streamlit run dashboard\app.py -- --sim
-cd firmware && pio run -e esp32dev && pio run -e wokwi
+pio run -d firmware -e esp32dev -e wokwi
 ```
 
 Tes vision adalah skrip biasa, bukan pytest. Dashboard dan `vision/sim_publisher.py` bisa dipakai tanpa kamera dan ESP32.
