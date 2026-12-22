@@ -26,7 +26,7 @@ constexpr bool BUZZER_ACTIVE = false;  // buzzer Wokwi = piezo pasif, butuh nada
 constexpr bool BUZZER_ACTIVE = true;   // rakitan fisik: buzzer aktif (bunyi cukup dengan HIGH)
 #endif
 
-// ---- Jaringan & MQTT (broker publik, tidak ada rahasia; lihat CLAUDE.md bagian 5) ----
+// ---- Jaringan & MQTT (broker publik, tidak ada rahasia; lihat docs/design.md bagian 5) ----
 // SSID/password WiFi asli ada di secrets.h (tidak di-commit; salin dari secrets.example.h).
 // Tanpa secrets.h (atau pada build Wokwi), firmware memakai WiFi virtual Wokwi.
 #if !defined(IRIS_WOKWI) && __has_include("secrets.h")

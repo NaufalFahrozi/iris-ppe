@@ -220,6 +220,12 @@ Broker `broker.hivemq.com:8883` (TLS). ESP32 memverifikasi sertifikat server den
 Prefix `<prefix>` = `sic8-montblanc/iris`. Semua payload JSON dan punya `ts` (detik Unix; ESP32 memakai NTP dan
 mengirim `0` sebelum jam tersinkron).
 
+**Kenapa broker publik:** paket gratis HiveMQ Cloud Serverless sudah tidak bisa dibuat pengguna baru, dan paket
+Starter hanya trial 15 hari dengan kartu, jadi demo dan proyek Wokwi bisa mati setelah trial (dicek 2026-10-29).
+Konsekuensinya: tidak ada login, siapa pun yang tahu topic bisa membaca atau mengirim pesan, dan tidak ada jaminan
+layanan. Prefix topic hanya mencegah tabrakan, bukan pengaman. Host, port, kredensial, dan prefix dibaca dari `.env`,
+jadi server vision dan dashboard bisa pindah ke broker berautentikasi tanpa mengubah logika.
+
 | Topic | Arah | QoS / retain | Payload |
 |---|---|---|---|
 | `<prefix>/<node>/detection` | server → ESP32, dashboard | 0 | `{"ts":1793210995.2,"person_count":2,"persons":[{"id":1,"helmet":true,"vest":true,"violation_s":0.0},{"id":2,"helmet":false,"vest":true,"violation_s":4.5}],"violators":[2]}` |
