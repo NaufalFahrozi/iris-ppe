@@ -138,17 +138,17 @@ Wokwi Stage 2, jadi firmware yang sudah teruji langsung bisa dipakai.</sub>
 
 <br><br>
 
-<img src="docs/assets/readme/dashboard-sim.png" alt="Dashboard Streamlit IRIS dalam mode simulasi: kartu gerbang dan zona, prediksi model, cahaya kamera, grafik kepatuhan" width="100%">
+<img src="docs/assets/readme/dashboard-sim.png" alt="Halaman gerbang di dashboard IRIS, mode simulasi: papan merah Gerbang terkunci, Helm tidak dipakai, lalu empat langkah dari kamera sampai ESP32" width="100%">
 
-<sub><b>Dashboard Streamlit, mode simulasi.</b> Setiap titik punya kartunya sendiri: status, tebakan model beserta
-keyakinannya, seberapa terang gambar kameranya, dan tombol <i>Reset alarm</i> yang langsung dikirim ke ESP32.</sub>
+<sub><b>Dashboard Streamlit, mode simulasi.</b> Papan di atas menjawab apa yang terjadi dan kenapa. Di bawahnya jalan
+ceritanya: apa yang dilihat kamera, ciri yang mendorong keputusan, tebakan model, lalu apa yang dijalankan ESP32.</sub>
 
-<img src="docs/assets/readme/dashboard-prediksi.png" width="49%" alt="Tab Prediksi model: pita waktu kelas classifier per node dan peluang tiap kelas">
-<img src="docs/assets/readme/dashboard-pelanggaran.png" width="49%" alt="Tab Pelanggaran: jumlah event ditolak dan alarm per 30 detik menurut APD yang kurang">
+<img src="docs/assets/readme/dashboard-zona.png" width="49%" alt="Halaman zona kerja: papan kuning Peringatan, Rompi tidak dipakai, dengan hitungan detik menuju alarm">
+<img src="docs/assets/readme/dashboard-riwayat.png" width="49%" alt="Halaman Riwayat: grafik kepatuhan, pelanggaran, kelas dari model, dan cahaya kamera">
 
-<sub>Tab <b>Prediksi model</b> menunjukkan kelas dari waktu ke waktu dan peluang tiap kelas. Tab <b>Pelanggaran</b>
-menghitung kejadian per 30 detik menurut APD yang kurang. Angka di gambar ini data contoh dari mode simulasi, bukan
-hasil lapangan.</sub>
+<sub>Halaman <b>Zona kerja</b> menghitung detik menuju alarm. Halaman <b>Riwayat</b> dan <b>Rekap K3</b> merangkum
+pelanggaran untuk pengawas, lengkap dengan unduhan CSV. Angka di gambar ini data contoh dari mode simulasi, bukan hasil
+lapangan.</sub>
 
 <br><br>
 
@@ -267,6 +267,7 @@ Prefix ini bukan pengaman.
 | `<prefix>/<node>/status` | ESP32 ke dashboard | mode, state, palang, APD yang kurang, kelas yang sedang dijalankan |
 | `<prefix>/<node>/event` | ESP32 ke dashboard | `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered` |
 | `<prefix>/<node>/override` | dashboard ke ESP32 | `{"cmd":"reset"}` |
+| `<prefix>/<node>/explain` | server ke dashboard | ciri yang paling mendorong keputusan model (opsional) |
 | `<prefix>/server/heartbeat` | server ke ESP32 | `{"ts":...}` setiap detik |
 
 Contoh isi `prediction` di dalam payload `detection`:
@@ -483,6 +484,7 @@ Mode simulasi membuat data contohnya sendiri, jadi tidak butuh internet, ESP32, 
 # 2. Server vision: webcam, YOLO, classifier, lalu kirim ke MQTT
 #    --source = nomor kamera (0 = kamera bawaan; di laptop tim, webcam USB = 1).
 #    Nomornya bisa bergeser kalau ada kamera lain yang tersambung, misalnya HP jadi webcam (di laptop tim jadi 2).
+#    Tambahkan --preview-port 8765 kalau gambar kamera mau tampil di dashboard (hanya di laptop ini).
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
 
 # 3. ESP32: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.

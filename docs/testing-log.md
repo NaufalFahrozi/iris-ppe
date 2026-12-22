@@ -193,3 +193,24 @@ Temuan saat merakit dan menguji (5–10 Desember):
 - Servo SG90 mendapat 5 V dari pin `VIN`, dengan elko 16 V di jalur 5 V dekat servo. Selama uji 5 dan 9 Des, servo
   bergerak tanpa membuat ESP32 restart.
 - Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor webcam bergeser (webcam USB jadi indeks 2).
+
+## Stage 4 — Dashboard baru (D1–D9)
+
+Diuji 23 Desember 2026 di laptop, **semuanya dengan data simulasi**: tanpa ESP32, webcam, maupun model yang berjalan.
+MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|
+| D1 | Semua keadaan satu layar | Simulasi: gerbang menunggu, terbuka, ditolak, dua orang, server hilang; zona aman, peringatan, alarm; tanpa data; di 1920x1080 dan 1280x720 | Tanpa scroll, tidak ada teks bertabrakan atau terpotong | Sesuai, diperiksa dari tangkapan layar | Lulus (simulasi) |
+| D2 | Logika tampilan dan rekap | `dashboard/test_view.py` | Semua lulus | 18/18 | Lulus |
+| D3 | Alur lewat broker | ESP32 dan server vision tiruan mengirim `status`, `detection`, `explain`, `event`, `heartbeat` | Tampil di mode Live dan ditandai SIMULASI | Sesuai | Lulus (simulasi) |
+| D4 | Reset alarm | Tombol ditekan saat zona ALARM | `override` `{"cmd":"reset"}` diterima di broker | Diterima 1 kali | Lulus (simulasi) |
+| D5 | Pratinjau kamera | Frame sintetis di port 8765 dan 8766; `vision/test_preview_server.py` | Tampil di kedua halaman, tertutup dari IP lain, port dan thread lepas setelah ditutup | Tampil; 10/10 tes; koneksi ke IP LAN laptop ditolak | Lulus (frame sintetis) |
+| D6 | Rekap K3 dari log asli | Salinan `events.csv` Stage 2–3 (1.668 baris), rentang 30 hari | Sama dengan hitungan terpisah langsung dari CSV | 660 pelanggaran, puncak pukul 21 (380); cocok | Lulus |
+| D7 | Server Streamlit mati | Proses dihentikan saat halaman terbuka | Halaman tidak tampak seperti data langsung | Tertutup "Tampilan berhenti diperbarui" | Lulus |
+| D8 | Tahan lama | Dua browser terbuka ±4 menit, pindah halaman | Tidak ada exception aplikasi | Tidak ada exception dari aplikasi di log Streamlit maupun halaman. Dua server lain mencatat `ConnectionResetError` dari asyncio Windows saat browser uji ditutup paksa; server tetap jalan | Lulus (simulasi) |
+| D9 | Tes vision lama | `test_compliance.py`, `test_features.py` | Tetap lulus | 12/12 dan 9/9 | Lulus |
+
+Yang ditemukan dan diperbaiki saat menguji: pratinjau di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
+lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap
+sekarang membuang baris yang persis sama (22 baris di log lama).
