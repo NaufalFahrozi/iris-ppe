@@ -59,7 +59,7 @@ def test_refuses_without_person_information():
         half = d / "peta" / "peta.csv"
         half.write_text("segment,person,evidence\ns-01,A,x\ns-02,,belum jelas\n", encoding="utf-8")
         msg = run(d, "--leave-one-out", "person", "--person-map", str(half))
-        assert "belum diketahui orangnya" in msg and "s-02" in msg and "s-01" not in msg, msg
+        assert "belum jelas orangnya" in msg and "s-02" in msg and "s-01" not in msg, msg
         assert not (d / "m.joblib").exists() and not (d / "out").exists()
 
 
@@ -92,6 +92,25 @@ def test_map_and_column_can_be_mixed():
         clash = m.read_text(encoding="utf-8") + f"{new['segment'].iloc[0]},A\n{segs[-1]},A\n"
         m.write_text(clash, encoding="utf-8")
         assert "berbeda dengan berkas pemetaan" in run(d, "--leave-one-out", "person", "--person-map", str(m))
+
+
+def test_either_or_segments_train_only_when_neither_is_tested():
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t)
+        df = synthetic(["A", "B", "C"])
+        old = df["person"] != "C"
+        df[old].drop(columns="person").to_csv(d / "lama.csv", index=False)
+        df[~old].to_csv(d / "baru.csv", index=False)
+        (d / "peta").mkdir()
+        m = d / "peta" / "peta.csv"
+        m.write_text("segment,person\n" + "".join(  # putaran kedua: salah satu dari A atau B
+            f"{s},{'A/B' if g['ts'].min() > 1200 else g['person'].iloc[0]}\n" for s, g in df[old].groupby("segment")),
+            encoding="utf-8")
+        assert run(d, "--holdout-person", "C", "--person-map", str(m)) == ""
+        assert json.loads((d / "out" / "metrics.json").read_text(encoding="utf-8"))["segments"] == {"train": 16, "test": 8}
+        assert "belum jelas orangnya" in run(d, "--holdout-person", "B", "--person-map", str(m))
+        assert run(d, "--holdout-person", "B", "--person-map", str(m), "--mapped-only") == ""
+        assert json.loads((d / "out" / "metrics.json").read_text(encoding="utf-8"))["segments"] == {"train": 12, "test": 4}
 
 
 def test_no_person_in_both_train_and_test():

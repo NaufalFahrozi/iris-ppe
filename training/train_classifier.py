@@ -301,7 +301,7 @@ def main() -> None:
     ap.add_argument("--leave-one-out", choices=["segment", "session", "person"], default=None,
                     help="evaluasi bergiliran per segmen/sesi/orang, tanpa menyimpan model")
     ap.add_argument("--person-map", type=Path, default=ce.PERSON_MAP, help="CSV segment,person untuk rekaman tanpa kolom person")
-    ap.add_argument("--mapped-only", action="store_true", help="buang segmen yang orangnya belum diketahui, bukan menolak jalan")
+    ap.add_argument("--mapped-only", action="store_true", help="buang segmen yang orangnya belum jelas, bukan menolak jalan")
     args = ap.parse_args()
     holdout = [x.strip() for x in args.holdout_person.split(",") if x.strip()]
     if holdout and args.leave_one_out:
@@ -323,7 +323,7 @@ def main() -> None:
         print("[DATA] PERINGATAN: kurang dari 150 baris (syarat minimum Stage 3).")
     if holdout or args.leave_one_out == "person":
         try:
-            df = ce.require_persons(df, args.person_map, args.mapped_only)
+            df = ce.require_persons(df, args.person_map, args.mapped_only, holdout or None)
         except ce.PersonMapError as exc:
             sys.exit(f"[ORANG] {exc}")
         print("[ORANG] " + ", ".join(f"{p}: {g['segment'].nunique()} segmen/{len(g)} baris" for p, g in df.groupby("person")))

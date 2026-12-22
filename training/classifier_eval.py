@@ -28,7 +28,8 @@ class PersonMapError(ValueError):
 # ---------------------------------------------------------------- orang
 
 def load_person_map(path: Path) -> dict[str, str]:
-    """CSV berkolom segment,person[,evidence]. Baris dengan person kosong = belum diketahui (tidak dimasukkan)."""
+    """CSV berkolom segment,person[,evidence]. person kosong = belum diketahui sama sekali; "A/B" = salah satu dari A
+    atau B, tapi tidak jelas yang mana (boleh jadi data latih kalau yang diuji bukan A maupun B)."""
     if not Path(path).exists():
         raise PersonMapError(f"berkas pemetaan orang tidak ada: {path}")
     m = pd.read_csv(path, dtype=str, keep_default_na=False)
@@ -59,17 +60,19 @@ def person_of_rows(df: pd.DataFrame, map_path: Path) -> pd.Series:
     return who
 
 
-def require_persons(df: pd.DataFrame, map_path: Path, mapped_only: bool) -> pd.DataFrame:
-    """Tambahkan kolom `person` yang lengkap. Menolak kalau ada segmen tanpa keterangan orang, kecuali mapped_only:
-    segmen itu dibuang seluruhnya (tidak masuk train juga, karena bisa saja milik orang yang sedang diuji)."""
+def require_persons(df: pd.DataFrame, map_path: Path, mapped_only: bool, tested: list[str] | None = None) -> pd.DataFrame:
+    """Tambahkan kolom `person` yang lengkap. `tested` = orang yang akan jadi data uji (None = semua bergiliran).
+    Menolak kalau ada segmen yang mungkin milik orang yang diuji tapi tidak jelas, kecuali mapped_only: segmen itu
+    dibuang seluruhnya, dari data latih juga, supaya orang yang diuji tidak bocor ke latihan."""
     df = df.assign(person=person_of_rows(df, map_path))
-    unknown = sorted(df.loc[df["person"] == "", "segment"].unique())
+    unclear = df["person"].map(lambda p: p == "" or ("/" in p and (tested is None or bool(set(p.split("/")) & set(tested)))))
+    unknown = sorted(df.loc[unclear, "segment"].unique())
     if unknown and not mapped_only:
         raise PersonMapError(
-            f"{len(unknown)} dari {df['segment'].nunique()} segmen belum diketahui orangnya: {', '.join(unknown)}.\n"
+            f"{len(unknown)} dari {df['segment'].nunique()} segmen belum jelas orangnya: {', '.join(unknown)}.\n"
             f"Isi kolom person di {map_path} (tanyakan ke yang direkam, jangan menebak dari angka), atau pakai "
             "--mapped-only untuk menguji segmen yang sudah jelas saja.")
-    df = df[df["person"] != ""].reset_index(drop=True)
+    df = df[~unclear].reset_index(drop=True)
     if df["person"].nunique() < 2:
         raise PersonMapError(f"butuh minimal 2 orang yang sudah dipetakan, baru ada {df['person'].nunique()}")
     return df
