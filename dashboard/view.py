@@ -215,7 +215,7 @@ def _explain(explain, persons, pred):
         who = f"Orang {explain['track']}" if explain["track"] is not None else "Orang di area"
         out["for"] = f"{who}: {_in_sentence(explain['cls'])}"
         out["zero"] = round(zero, 4)
-        out["rows"] = [{"label": r["label"], "value": _value_text(r["value"], r["feature"]),
+        out["rows"] = [{"label": r["label"][:1].upper() + r["label"][1:], "value": _value_text(r["value"], r["feature"]),
                         "pro": round(max(0.0, r["contrib"]) / (scale * (1 - zero)), 4),
                         "con": round(max(0.0, -r["contrib"]) / (scale * zero), 4),
                         "text": f"{r['contrib']:+.1f}".replace(".", ",").replace("-", "−")} for r in explain["top"]]
@@ -230,7 +230,7 @@ def _explain(explain, persons, pred):
 
 def _model(pred, explain, metrics):
     if not pred:
-        return {"cls": None, "conf": None, "name": "", "probs": _no_probs(), "score": ""}
+        return {"shift": "", "cls": None, "conf": None, "name": "", "probs": _no_probs(), "score": ""}
     probs = pred.get("probs")
     if not (isinstance(probs, dict) and probs) and explain and explain["cls"] == pred["cls"]:
         probs = explain["p"]
@@ -242,7 +242,11 @@ def _model(pred, explain, metrics):
     if chosen and isinstance(chosen.get("f1_macro"), (int, float)):
         score = f"F1 {chosen['f1_macro']:.2f} di data uji".replace(".", ",")
     empty = pred["cls"] == "KOSONG"
-    return {"cls": class_label(pred["cls"]), "conf": None if empty or pred["conf"] is None else round(pred["conf"] * 100),
+    # Keputusan mengikuti mayoritas 1 detik terakhir, jadi sesaat bisa berbeda dari peluang tertinggi. Itu ditulis apa adanya
+    known = {c: probs[c] for c in order if isinstance(probs[c], (int, float))}
+    top = max(known, key=known.get) if known else pred["cls"]
+    shift = "" if empty or top == pred["cls"] else f"Mulai berubah ke {_in_sentence(top)} {known[top] * 100:.0f}%"
+    return {"shift": shift, "cls": class_label(pred["cls"]), "conf": None if empty or pred["conf"] is None else round(pred["conf"] * 100),
             "name": MODEL_LABEL.get(name, name.replace("_", " ")), "score": score, "empty": empty,
             "probs": _no_probs() if empty or not order else
             [{"label": class_label(c), "p": probs[c], "chosen": c == pred["cls"]} for c in order
@@ -274,7 +278,7 @@ def _device(zone, node, state, status, now):
 
 
 def oled_lines(node, state, status) -> list[str]:
-    """Isi OLED menurut drawDisplay() di firmware/src/main.cpp: [kepala, judul, baris 1, baris 2]."""
+    """Isi OLED menurut drawDisplay() di firmware/src/display.cpp: [kepala, judul, baris 1, baris 2]."""
     missing, cls, conf = status.get("missing") or [], str(status.get("cls") or ""), status.get("conf")
     item = " + ".join(n for k, n in (("helmet", "HELM"), ("vest", "ROMPI")) if k in missing) or f"kelas {cls}"
     ml = {"ml": "ML", "rule": "RULE", "test": "TEST"}.get(status.get("driver"), "ML")

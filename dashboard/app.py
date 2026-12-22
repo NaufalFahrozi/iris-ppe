@@ -92,7 +92,7 @@ with st.sidebar:
     if "mode" not in st.session_state:
         st.session_state.mode = "sim" if OPT.sim else "live"
     st.radio("Sumber data", list(MODES), format_func=MODES.get, key="mode")
-    st.caption("**Live**: data asli dari ESP32, server vision, dan classifier lewat broker HiveMQ.  \n"
+    st.caption("**Live**: data asli dari ESP32, server vision, dan classifier lewat broker MQTT.  \n"
                "**Simulasi**: data contoh di laptop ini, tanpa internet, ESP32, atau kamera.")
     mode = st.session_state.mode
     store, source = sim_source() if mode == "sim" else live_source()

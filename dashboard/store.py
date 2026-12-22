@@ -1,7 +1,7 @@
 """Penampung data dashboard IRIS: simpan pesan terbaru di memori, catat event ke CSV.
 
 Store tidak peduli dari mana datanya. Ada dua sumber yang bisa mengisinya lewat `ingest()`:
-  - MqttSource  : subscribe broker HiveMQ (data asli dari ESP32, server vision, classifier)
+  - MqttSource  : subscribe broker MQTT (data asli dari ESP32, server vision, classifier)
   - sim.Simulator : data contoh di dalam proses, tanpa internet (mode simulasi)
 
 Topic (docs/design.md bagian 5), semua di bawah <prefix>/<node>/...:
@@ -17,7 +17,6 @@ import csv
 import json
 import math
 import os
-import ssl
 import sys
 import threading
 import time
@@ -30,7 +29,7 @@ import paho.mqtt.client as mqtt
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vision"))
 import iris_mqtt  # noqa: E402  (konfigurasi broker & prefix dari .env)
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(os.getenv("IRIS_DATA_DIR") or Path(__file__).resolve().parent / "data")  # diganti saat uji
 EVENT_CSV = DATA_DIR / "events.csv"
 HISTORY_S = 30 * 60  # data yang disimpan di memori
 STATUS_STALE_S = 15  # status node lebih tua dari ini dianggap putus (ESP32 mengirim tiap 5 s)
@@ -193,11 +192,7 @@ class MqttSource:
         self.error: str | None = None
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   client_id=f"iris-dashboard-{uuid.uuid4().hex[:6]}")
-        if iris_mqtt.PORT == 8883:
-            self.client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
-        user = os.getenv("MQTT_USERNAME")
-        if user:
-            self.client.username_pw_set(user, os.getenv("MQTT_PASSWORD"))
+        iris_mqtt.secure(self.client)
         self.client.on_connect = self._on_connect  # langganan hilang saat putus, ulangi saat tersambung lagi
         self.client.on_message = self._on_message
         self.client.reconnect_delay_set(1, 10)

@@ -301,3 +301,15 @@ model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4da
 Yang ditemukan dan diperbaiki saat menguji: pratinjau di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
 lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap
 sekarang membuang baris yang persis sama (22 baris di log lama).
+
+## Stage 4 — Rantai gabungan tanpa internet (23 Desember 2026)
+
+Semua bagian baru dijalankan bersama: `run_vision.py` dengan YOLO dan classifier asli dari berkas video, broker lokal
+tanpa jembatan, ESP32 virtual, dan dashboard. Webcam dan board fisik belum ikut.
+
+| ID | Test Case | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| G1 | Rantai penuh lewat broker lokal, tanpa broker publik | Prediksi, `explain`, status ESP32, dan pratinjau tampil di satu layar | Sesuai; vision ±50 FPS; ESP32 virtual menolak saat ada orang tanpa helm | Lulus di laptop, **belum diuji di board** |
+| G2 | Dashboard memakai broker lokal | Tersambung dengan sertifikat dan login broker lokal | Dari pembacaan kode, dashboard belum memuat sertifikat broker lokal. Sekarang memakai pengaturan yang sama dengan vision | Lulus setelah diperbaiki |
+| G3 | Peluang model berbalik, putusan masih ditahan voting 1 detik | Layar tidak tampak bertentangan | Awalnya tertulis "Tanpa helm, yakin 41%" padahal patuh 55%. Sekarang tertulis "Mulai berubah ke patuh 55%" | Lulus setelah diperbaiki |
+| G4 | Dashboard dari perangkat lain di WiFi | Tidak bisa dibuka, karena ada tombol Reset alarm tanpa login | Awalnya terbuka ke jaringan. Sekarang hanya mendengar di 127.0.0.1 | Lulus setelah diperbaiki |

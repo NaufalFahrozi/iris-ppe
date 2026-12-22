@@ -113,7 +113,7 @@ function createView(root) {
   function model(m) {
     text($(".name"), m.name || "scikit-learn");
     text($(".cls"), m.cls ?? "Belum ada data");
-    text($(".conf"), m.cls === null ? "" : m.empty ? "Tidak ada orang untuk dinilai" : m.conf === null ? "Keyakinan tidak dikirim" : `Yakin ${m.conf}%`);
+    text($(".conf"), m.cls === null ? "" : m.empty ? "Tidak ada orang untuk dinilai" : m.conf === null ? "Keyakinan tidak dikirim" : m.shift || `Yakin ${m.conf}%`);
     sync($(".probs"), m.probs, () => html(`<div class="prob"><span></span><b></b><i></i></div>`), (el, p) => {
       el.classList.toggle("chosen", p.chosen);
       text(el.querySelector("span"), p.label);

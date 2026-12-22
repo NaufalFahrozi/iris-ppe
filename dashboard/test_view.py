@@ -142,6 +142,15 @@ def test_explain_contract():
     assert abs(e["rows"][0]["pro"] * (1 - e["zero"]) - e["rows"][1]["con"] * e["zero"]) < 0.001
 
 
+def test_vote_lag_is_shown():
+    s = store()
+    probs = {"PATUH": 0.55, "TANPA_HELM": 0.41, "TANPA_ROMPI": 0.03, "TANPA_APD": 0.01}
+    detect(s, [(False, True, 8.3)], probs=probs)  # putusan mayoritas 1 detik, peluang terbaru sudah berbalik
+    assert build(s)["model"]["shift"] == "Mulai berubah ke patuh 55%"
+    detect(s, [(False, True, 8.3)], probs={**probs, "PATUH": 0.1, "TANPA_HELM": 0.86})
+    assert build(s)["model"]["shift"] == ""
+
+
 def test_bad_payloads_are_ignored():
     s = store()
     detect(s, [(False, True, 1.0)])

@@ -34,6 +34,14 @@ def topic(node: str, leaf: str) -> str:
 HEARTBEAT_TOPIC = topic("server", "heartbeat")
 
 
+def secure(client: mqtt.Client) -> None:
+    """TLS dan login sesuai konfigurasi, untuk broker publik maupun lokal."""
+    if PORT == 8883:
+        client.tls_set(ca_certs=os.getenv("MQTT_CA_FILE") or None, cert_reqs=ssl.CERT_REQUIRED)
+    if os.getenv("MQTT_USERNAME"):
+        client.username_pw_set(os.getenv("MQTT_USERNAME"), os.getenv("MQTT_PASSWORD"))
+
+
 def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
     """Buat client paho, sambung TLS ke broker, jalankan loop di thread latar.
 
@@ -48,10 +56,7 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
             for t in subscriptions or {}:
                 c.subscribe(t)
     client.on_connect = on_connect
-    if PORT == 8883:
-        client.tls_set(ca_certs=os.getenv("MQTT_CA_FILE") or None, cert_reqs=ssl.CERT_REQUIRED)
-    if os.getenv("MQTT_USERNAME"):
-        client.username_pw_set(os.getenv("MQTT_USERNAME"), os.getenv("MQTT_PASSWORD"))
+    secure(client)
     client.connect(HOST, PORT, keepalive=30)
     client.loop_start()
     deadline = time.time() + 15
