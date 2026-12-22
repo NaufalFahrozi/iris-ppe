@@ -3,6 +3,7 @@
 #include "actuators.h"
 #include "app.h"
 #include "display.h"
+#include "net_mqtt.h"
 #include "report.h"
 #include "trace.h"
 
@@ -35,6 +36,12 @@ void enterState(State next) {
   traceMark(TracePoint::DONE);
 }
 
+// Izin baru hanya dari data yang masih mengalir. Batas FAULT (8 s) terlalu longgar untuk membuka palang: orangnya bisa
+// sudah berganti sejak data terakhir.
+static bool canGrant() {
+  return isTest() || (mqttConnected() && millis() - app.snap.receivedMs <= GRANT_FRESH_MS);
+}
+
 // Aksi gerbang diambil dari baris kelas prediksi (CLASS_TABLE)
 static State evaluateGate() {
   switch (currentRule().gate) {
@@ -44,7 +51,7 @@ static State evaluateGate() {
       if (app.state == State::GRANTED) {
         return millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;  // jendela buka habis
       }
-      return millis() < app.gateRearmUntil ? State::IDLE : State::GRANTED;
+      return millis() < app.gateRearmUntil || !canGrant() ? State::IDLE : State::GRANTED;
   }
   return State::FAULT;
 }
@@ -53,6 +60,12 @@ static State evaluateGate() {
 static unsigned long heldFor(unsigned long& since) {
   if (since == 0) since = millis();
   return millis() - since;
+}
+
+// Pelanggaran yang sudah pantas membunyikan alarm: lewat ZONE_ALARM_S, atau tanpa helm dan rompi sekaligus
+static bool alarmDue() {
+  bool noPpe = currentRule().zone == ZoneAct::ALARM && heldFor(app.noPpeSinceMs) >= ZONE_NO_PPE_HOLD_MS;
+  return noPpe || violationSeconds() >= ZONE_ALARM_S;
 }
 
 // Aksi zona juga dari baris kelas; ESCALATE memakai durasi pelanggaran (kebijakan eskalasi, bukan klasifikasi).
@@ -70,11 +83,17 @@ static State evaluateZone() {
   app.emptySinceMs = 0;
   if (app.violationStartMs == 0) app.violationStartMs = millis();
 
-  float d = violationSeconds();
-  if (d >= ZONE_ALARM_S || app.state == State::ALARM) return State::ALARM;
-  if (act == ZoneAct::ALARM && heldFor(app.noPpeSinceMs) >= ZONE_NO_PPE_HOLD_MS) return State::ALARM;
-  if (d >= ZONE_WARN_S || app.state == State::WARNING) return State::WARNING;
+  if (alarmDue() || app.state == State::ALARM) return State::ALARM;
+  if (violationSeconds() >= ZONE_WARN_S || app.state == State::WARNING) return State::WARNING;
   return State::NORMAL;  // pelanggaran singkat diabaikan (hindari alarm palsu)
+}
+
+// Selama alarm ditahan, orangnya bisa berganti tanpa state berubah. Bungkaman hanya berlaku untuk pelanggaran yang sudah
+// ada saat RESET ditekan; pelanggaran sesudahnya membunyikan alarm lagi dengan batas yang sama seperti biasa.
+bool ackExpired() {
+  if (isGate() || app.state != State::ALARM || !app.alarmAcked || app.snap.maxViolationS < 0) return false;
+  long startedAfterAck = (long)(app.snap.receivedMs - app.ackedMs) - (long)(app.snap.maxViolationS * 1000);
+  return startedAfterAck > 0 && alarmDue();
 }
 
 State evaluate() {

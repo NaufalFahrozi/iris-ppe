@@ -50,6 +50,7 @@ void beginInputs() {
 void handleReset(const char* origin) {
   if ((app.state == State::DENIED || app.state == State::ALARM) && !app.alarmAcked) {
     app.alarmAcked = true;
+    app.ackedMs = millis();
     Serial.printf("[INPUT] reset (%s) -> alarm acknowledged (buzzer off)\n", origin);
   } else {
     Serial.printf("[INPUT] reset (%s) pressed (no active alarm)\n", origin);
@@ -64,8 +65,7 @@ static void readModeSwitches() {
   app.role = r;
   app.source = s;
   Serial.printf("[MODE] role=%s source=%s node=%s\n", isGate() ? "GATE" : "ZONE", isTest() ? "TEST" : "LIVE", nodeName());
-  app.snap = Snapshot();  // data mode lama tidak berlaku
-  app.violationStartMs = app.noPpeSinceMs = app.emptySinceMs = 0;
+  forgetData();  // data mode lama tidak berlaku
   app.gateRearmUntil = 0;
   if (roleChanged) mqttReconnect();
   enterState(State::FAULT);

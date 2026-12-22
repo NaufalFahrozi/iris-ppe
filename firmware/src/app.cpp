@@ -34,6 +34,11 @@ bool dataStale() {
   return app.lastHeartbeatMs == 0 || now - app.lastHeartbeatMs > FAILSAFE_TIMEOUT_MS;
 }
 
+void forgetData() {
+  app.snap = Snapshot();
+  app.violationStartMs = app.noPpeSinceMs = app.emptySinceMs = 0;
+}
+
 // Utamakan nilai server (tracking per orang), fallback timer lokal
 float violationSeconds() {
   if (currentRule().zone == ZoneAct::NORMAL) return 0;

@@ -3,11 +3,12 @@
 import json
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import invalid_cases as inv  # noqa: E402
-from run_host import GATE, ZONE, Scenario, events, run, servo_opened, state_at  # noqa: E402
+from run_host import GATE, PIN_SOURCE, ZONE, Scenario, events, random_scenario, run, servo_opened, state_at  # noqa: E402
 
 SEND_FROM, SEND_TO = 8000, 18000
 
@@ -147,8 +148,109 @@ def test_brokers(exe):
     return bad
 
 
+def servo_moves(trace):
+    return [(int(m[1]), int(m[2])) for x in trace if (m := re.match(r"(\d+) SERVO (\d+)$", x))]
+
+
+def test_disconnect(exe, local_exe):
+    """Palang tidak boleh terbuka dari data lama. Semua gerakan servo diperiksa, bukan hanya keadaan akhirnya."""
+    def patuh(until, *steps, resume=None):
+        s = Scenario().add(0, "lokal", "1").cls(4000, until, "PATUH")
+        s.hb_off = [(until, resume or 99999)]
+        for t, op, v in steps:
+            s.add(t, op, v)
+        return s.cls(resume, 40000, "PATUH") if resume else s
+
+    cases = [  # nama, versi firmware, skenario, palang boleh terbuka lagi mulai (None = tidak boleh)
+        ("hotspot mati saat palang terbuka", exe, patuh(8000, (8000, "wifi", "0")), None),
+        ("server vision mati saat palang terbuka", exe, patuh(8000), None),
+        ("broker putus 0,3 s, lalu tidak ada data", exe, patuh(15000, (15000, "broker", "0"), (15300, "broker", "1")), None),
+        ("broker mati seterusnya", exe, patuh(15000, (15000, "broker", "0")), None),
+        ("broker putus 0,3 s, data masuk lagi", exe,
+         patuh(15000, (15000, "broker", "0"), (15300, "broker", "1"), resume=24000), 24000),
+    ]
+    if local_exe:
+        cases.append(("broker lokal mati, pindah ke publik tanpa data", local_exe, patuh(15000, (15000, "lokal", "0")), None))
+    bad = 0
+    for name, version, s, again in cases:
+        lost = s.hb_off[0][0]
+        opens = [t for t, deg in servo_moves(run(version, s.text(40000))) if deg == 90 and t > lost]
+        ok = opens == [] if again is None else bool(opens) and opens[0] >= again
+        bad += not ok
+        print(f"  {'LULUS' if ok else 'GAGAL'}  {name}" + ("" if ok else f": terbuka di {opens}"))
+    print(f"palang saat putus: {len(cases) - bad}/{len(cases)} lulus")
+    return bad
+
+
+def test_random_gate(exe, seeds=150):
+    """Skenario acak dengan jaringan yang putus-putus: tiap kali palang terbuka, datanya harus segar dan broker tersambung."""
+    def check(seed):
+        s, end = random_scenario(seed, gate_only=True)
+        items, wrong, opened = sorted(s.items, key=lambda x: x[0]), [], 0
+        for t, deg in servo_moves(run(exe, s.text(end))):
+            past = [op.split() for at, op in items if at <= t]
+            live = [op for op in past if op[:2] == ["pin", str(PIN_SOURCE)]][-1][2] == "0"
+            if deg != 90 or not live:
+                continue
+            opened += 1
+            down = {op[0] for op in past if op[0] in ("wifi", "broker") and op[1] == "0"} - \
+                   {op[0] for op in past if op[0] in ("wifi", "broker") and op[1] == "1"}
+            fresh = any(op.startswith("hex") and "/gate1/detection" in op and t - 2100 <= at <= t for at, op in items)
+            if down or not fresh:
+                wrong.append(t)
+        return seed, wrong, opened
+
+    with ThreadPoolExecutor(6) as pool:
+        out = list(pool.map(check, range(seeds)))
+    bad = [(seed, wrong) for seed, wrong, _ in out if wrong]
+    print(f"palang di {seeds} skenario acak: terbuka {sum(o for *_, o in out)} kali, "
+          + (f"SALAH di {len(bad)} skenario, mis. {bad[:3]}" if bad else "selalu dari data segar"))
+    return len(bad)
+
+
+def test_ack(exe):
+    """RESET membungkam pelanggaran yang sedang berlangsung, bukan pelanggaran orang berikutnya."""
+    def beeps(*after, first="TANPA_APD"):
+        s, t = Scenario(ZONE).cls(4000, 10000, first, violation0=0).press(7000, "reset"), 10000
+        for dur, cls, v in after:
+            s.cls(t, t + dur * 1000, cls, violation0=v)
+            t += int(dur * 1000)
+        tr = run(exe, s.text(t))
+        on = [int(m[1]) for x in tr if (m := re.match(r"(\d+) GPIO 23=1$", x)) and int(m[1]) > 7200]
+        return (on or [None])[0], [k for at, k in events(tr) if at > 7200 and k in ("alarm", "warning", "cleared")]
+
+    cases = [  # nama, langkah setelah detik 10, buzzer harus mulai lagi di rentang ini (None = tetap diam), event
+        ("orang yang sama tetap dibungkam", [(20, "TANPA_APD", 6)], None, []),
+        ("orang yang sama, helm sudah dipakai", [(20, "TANPA_ROMPI", 6)], None, []),
+        ("orang yang sama hilang 1 s dari kamera", [(1, "KOSONG", None), (10, "TANPA_APD", 7)], None, []),
+        ("pelanggar baru tanpa helm, orang lama sudah patuh", [(20, "TANPA_HELM", 0)], (18000, 18500), ["alarm"]),
+        ("pelanggar baru tanpa helm setelah kosong 1,5 s", [(1.5, "KOSONG", None), (20, "TANPA_HELM", 0)], (19500, 20000), ["alarm"]),
+        ("pelanggar baru tanpa APD setelah kosong 1,5 s", [(1.5, "KOSONG", None), (20, "TANPA_APD", 0)], (12500, 13000), ["alarm"]),
+        ("semua patuh, lalu pelanggar baru", [(2, "PATUH", None), (5, "TANPA_APD", 0)], (13000, 13500), ["cleared", "alarm"]),
+    ]
+    bad = 0
+    for name, steps, want, want_events in cases:
+        at, got = beeps(*steps)
+        ok = got == want_events and (at is None if want is None else at is not None and want[0] <= at <= want[1])
+        bad += not ok
+        print(f"  {'LULUS' if ok else 'GAGAL'}  {name}" + ("" if ok else f": buzzer mulai {at}, event {got}"))
+    print(f"bungkam alarm: {len(cases) - bad}/{len(cases)} lulus")
+    return bad
+
+
+def test_zone_reconnect(exe):
+    """Broker putus sesaat tidak boleh membuat zona yang sedang dilanggar tampak aman."""
+    s = Scenario(ZONE).cls(4000, 9000, "TANPA_APD", violation0=0).cls(9000, 30000, "TANPA_HELM", violation0=0)
+    tr = run(exe, s.add(12000, "broker", "0").add(12100, "broker", "1").text(30000))
+    states = [m[2] for x in tr if (m := re.match(r"(\d+) SER \[STATE\] \w+ -> (\w+)", x)) and int(m[1]) >= 12000]
+    ok = "NORMAL" not in states and state_at(tr, 30000) == "ALARM"
+    print(f"  {'LULUS' if ok else 'GAGAL'}  zona dilanggar, broker putus 0,1 s" + ("" if ok else f": {states}"))
+    return int(not ok)
+
+
 def main(exe, local_exe=None) -> int:
-    bad = test_invalid(exe) + test_zone(exe) + test_leds(exe)
+    bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
+    bad += test_zone_reconnect(exe) + test_random_gate(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     return 1 if bad else 0

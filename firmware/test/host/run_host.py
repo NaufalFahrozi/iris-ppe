@@ -147,8 +147,8 @@ def fixed_scenarios():
     yield "rule_fallback", s, 30000
 
 
-def random_scenario(seed: int, gate_only=False):
-    """Pesan sah, gangguan jaringan, tombol, dan pindah mode secara acak."""
+def random_scenario(seed: int, gate_only=False, steady=False):
+    """Pesan sah, gangguan jaringan, tombol, dan pindah mode secara acak. steady: data tidak pernah putus."""
     r = random.Random(seed)
     node, source = r.choice([GATE, ZONE]), r.choice(["live", "live", "live", "test"])
     node = GATE if gate_only else node
@@ -164,16 +164,17 @@ def random_scenario(seed: int, gate_only=False):
         else:
             s.cls(t, t + dur, r.choice([c, c.lower(), " " + c]), 0 if c == "KOSONG" else n, r.choice([100, 200, 350]),
                   r.choice([None, 0, 2.5, 7.0]) if c.startswith("TANPA") else r.choice([None, 0]), round(r.random(), 3))
-        t += dur + r.choice([0, 0, 0, 500, 9000])
+        t += dur + r.choice([0, 0, 0, 500, 500 if steady else 9000])
+    end = t if steady else end
     for _ in range(r.randint(0, 8)):
         s.press(r.randrange(3000, end), r.choice(list(BUTTONS)), r.choice([10, 60, 300]))
     for _ in range(r.randint(0, 3)):
         s.pin(r.randrange(3000, end), PIN_SOURCE if gate_only else r.choice([PIN_ROLE, PIN_SOURCE]), r.randint(0, 1))
-    if r.random() < 0.5:
+    if not steady and r.random() < 0.5:
         a = r.randrange(5000, end - 20000)
         op = r.choice(["wifi", "broker"])
         s.add(a, op, "0").add(a + r.choice([500, 6000, 15000]), op, "1")
-    if r.random() < 0.4:
+    if not steady and r.random() < 0.4:
         a = r.randrange(5000, end - 20000)
         s.hb_off = [(a, a + r.choice([4000, 9500, 15000]))]
     if r.random() < 0.5:
@@ -182,8 +183,12 @@ def random_scenario(seed: int, gate_only=False):
 
 
 # ---------- Bandingkan dua versi ----------
-def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool) -> int:
-    cases = [(n, s, e) for n, s, e in fixed_scenarios()] + [(f"random_{i}", *random_scenario(i, gate_only)) for i in range(seeds)]
+STEADY_END = {"gate_basic": 30000, "zone_escalation": 33000, "test_buttons": 30000}  # sampai data terakhir
+
+
+def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool, steady: bool) -> int:
+    cases = [(n, s, STEADY_END.get(n, e) if steady else e) for n, s, e in fixed_scenarios() if not steady or n in STEADY_END]
+    cases += [(f"random_{i}", *random_scenario(i, gate_only, steady)) for i in range(seeds)]
     norm = lambda tr: [x for x in tr if not (no_leds and " GPIO " in x)]
     if gate_only:
         cases = [c for c in cases if not any(op.startswith(f"pin {PIN_ROLE} 1") for _, op in c[1].items)]
@@ -236,6 +241,8 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=300, help="jumlah skenario acak untuk --base")
     ap.add_argument("--gate-only", action="store_true",
                     help="untuk --base: hanya mode gerbang (mode zona sengaja berubah sejak Stage 4)")
+    ap.add_argument("--steady", action="store_true",
+                    help="untuk --base: data tidak pernah putus (palang saat putus sengaja berubah sejak Stage 4)")
     ap.add_argument("--no-leds", action="store_true",
                     help="untuk --base: abaikan LED dan buzzer (sejak Stage 4 dinyalakan sebelum MQTT dan OLED)")
     ap.add_argument("--flags", default="", help="opsi g++ tambahan untuk versi sekarang")
@@ -257,7 +264,7 @@ def main() -> None:
         with ThreadPoolExecutor(2) as pool:
             new, *other = pool.map(lambda j: build(*j), jobs)
         if args.base:
-            sys.exit(1 if compare(other[0], new, args.seeds, args.gate_only, args.no_leds) else 0)
+            sys.exit(1 if compare(other[0], new, args.seeds, args.gate_only, args.no_leds, args.steady) else 0)
         import test_behavior
         sys.exit(test_behavior.main(new, *other))
 

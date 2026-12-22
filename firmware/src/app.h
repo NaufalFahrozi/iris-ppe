@@ -12,6 +12,7 @@ struct App {
   Snapshot snap;
   bool gateOpen = false;
   bool alarmAcked = false;            // buzzer dibungkam supervisor
+  unsigned long ackedMs = 0;          // kapan dibungkam
   unsigned long violationStartMs = 0; // timer lokal pelanggaran zona
   unsigned long noPpeSinceMs = 0;     // sejak kapan kelas beraksi ALARM (tanpa_apd) terlihat terus; 0 = tidak sedang
   unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi peringatan/alarm; 0 = tidak sedang
@@ -31,4 +32,5 @@ const char* driverName(Driver d);
 String topicFor(const char* leaf);   // <prefix>/<node>/<leaf>
 String heartbeatTopic();
 bool dataStale();                    // deteksi (atau heartbeat server, mode LIVE) berhenti melewati batas
+void forgetData();                   // buang data deteksi dan hitungan waktunya; node FAULT sampai data baru masuk
 float violationSeconds();            // durasi pelanggaran zona

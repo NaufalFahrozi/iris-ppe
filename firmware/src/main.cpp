@@ -33,7 +33,7 @@ void loop() {
   readInputs();
 
   State next = evaluate();
-  if (next != app.state) {
+  if (next != app.state || ackExpired()) {
     enterState(next);
   } else if (app.snap.cls != lastCls) {
     Serial.printf("[STATE] %s cls=%s missing=%s\n", stateName(app.state), app.snap.cls.c_str(), missingList().c_str());

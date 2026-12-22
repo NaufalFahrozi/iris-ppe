@@ -50,10 +50,10 @@ jobs:
           python-version: "3.12"
       - run: pip install platformio
       - run: pio pkg install -d firmware -e wokwi --library "bblanchon/ArduinoJson@^7.0.0" --no-save
-      - name: Invalid data, zone alarm, LEDs, broker fallback
+      - name: Invalid data, zone alarm, LEDs, broker fallback, stale data never opens the gate
         run: python firmware/test/host/run_host.py
-      - name: Gate behaves exactly like the Stage 3 firmware
-        run: python firmware/test/host/run_host.py --base a82e9d9 --gate-only --no-leds
+      - name: While data keeps flowing, the gate behaves exactly like the Stage 3 firmware
+        run: python firmware/test/host/run_host.py --base a82e9d9 --gate-only --no-leds --steady
 
   firmware-build:
     name: Build ${{ matrix.env }}

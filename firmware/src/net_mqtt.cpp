@@ -124,8 +124,13 @@ static bool wifiReady(unsigned long now) {
 }
 
 static bool connectMqtt() {
-  // Handshake TLS bisa menahan loop lama: kunci gerbang dulu agar tidak tertahan dalam keadaan terbuka
-  if (!isTest() && app.state != State::FAULT) enterState(State::FAULT);
+  // Handshake TLS bisa menahan loop lama: kunci gerbang dulu agar tidak tertahan dalam keadaan terbuka. Data lama ikut
+  // dibuang, supaya palang tidak terbuka lagi sebelum ada data dan heartbeat baru.
+  if (!isTest()) {
+    if (app.state != State::FAULT) enterState(State::FAULT);
+    forgetData();
+    app.lastHeartbeatMs = 0;
+  }
   String clientId = String("iris-") + nodeName() + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
   String willTopic = topicFor("status");
   String will = String("{\"node\":\"") + nodeName() + "\",\"state\":\"OFFLINE\"}";
