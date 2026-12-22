@@ -194,10 +194,10 @@ Temuan saat merakit dan menguji (5–10 Desember):
   bergerak tanpa membuat ESP32 restart.
 - Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor webcam bergeser (webcam USB jadi indeks 2).
 
-## Stage 4 — Dashboard baru (D1–D9)
+## Stage 4 — Dashboard baru (D1–D10)
 
-Diuji 23 Desember 2026 di laptop, **semuanya dengan data simulasi**: tanpa ESP32, webcam, maupun model yang berjalan.
-MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
+Diuji 23 Desember 2026 di laptop, **dengan data simulasi**: tanpa ESP32 dan webcam. Hanya D10 yang memakai
+model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
 
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
@@ -210,6 +210,7 @@ MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik d
 | D7 | Server Streamlit mati | Proses dihentikan saat halaman terbuka | Halaman tidak tampak seperti data langsung | Tertutup "Tampilan berhenti diperbarui" | Lulus |
 | D8 | Tahan lama | Dua browser terbuka ±4 menit, pindah halaman | Tidak ada exception aplikasi | Tidak ada exception dari aplikasi di log Streamlit maupun halaman. Dua server lain mencatat `ConnectionResetError` dari asyncio Windows saat browser uji ditutup paksa; server tetap jalan | Lulus (simulasi) |
 | D9 | Tes vision lama | `test_compliance.py`, `test_features.py` | Tetap lulus | 12/12 dan 9/9 | Lulus |
+| D10 | `run_vision.py` dengan dan tanpa `--preview-port` | Video 480 frame, YOLO26m + classifier, tanpa MQTT | Pratinjau berisi frame beranotasi; selesai normal dan port lepas | 40 frame diterima (±52 FPS terbaca di gambar); port bebas setelah selesai | Lulus (video) |
 
 Yang ditemukan dan diperbaiki saat menguji: pratinjau di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
 lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap
