@@ -1,17 +1,36 @@
 # Konfigurasi Streamlit untuk dashboard IRIS (dibaca saat streamlit dijalankan dari root repo).
 [server]
-headless = true          # jangan tanya email saat pertama kali jalan; launcher yang membuka browser
+headless = true             # jangan tanya email saat pertama kali jalan; launcher yang membuka browser
 port = 8501
+enableStaticServing = true  # font di dashboard/static, supaya tampilan sama walau tanpa internet
 
 [browser]
 gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#2a78d6"
-backgroundColor = "#f9f9f7"
-secondaryBackgroundColor = "#efeee9"
-textColor = "#0b0b0b"
+primaryColor = "#1763a6"
+backgroundColor = "#ffffff"  # panel; dasar halaman diatur di dashboard/app.css
+secondaryBackgroundColor = "#eef1f3"
+textColor = "#16202a"
+borderColor = "#b9c2c8"
+baseFontSize = 20
+font = "barlow, 'Segoe UI', system-ui, sans-serif"
+
+[[theme.fontFaces]]
+family = "barlow"
+url = "app/static/barlow-500.woff2"
+weight = "400 500"
+
+[[theme.fontFaces]]
+family = "barlow"
+url = "app/static/barlow-600.woff2"
+weight = "600"
+
+[[theme.fontFaces]]
+family = "barlow"
+url = "app/static/barlow-700.woff2"
+weight = "700"
 
 [client]
 toolbarMode = "minimal"  # sembunyikan tombol Deploy & menu developer

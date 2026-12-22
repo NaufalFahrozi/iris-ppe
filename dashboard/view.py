@@ -1,0 +1,325 @@
+"""Mengubah isi Store menjadi data siap gambar untuk tampilan langsung (live/live.js).
+
+Semua kalimat dan keputusan tampilan dibuat di sini, bukan di JavaScript, supaya bisa diuji tanpa browser
+(test_view.py). Aturan yang dijaga:
+  - Papan putusan mengikuti state yang DILAPORKAN ESP32, bukan tebakan dari prediksi model.
+  - Data kamera/model yang sudah lama tidak ditampilkan sebagai data langsung.
+  - Tidak ada angka pengganti: yang tidak ada dikirim sebagai None dan digambar "belum ada data".
+"""
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from features import MODEL_FEATURES
+from rules import (FAILSAFE_S, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_WARN_S, missing_text, seconds_text)
+from store import STATUS_STALE_S
+
+METRICS_JSON = Path(__file__).resolve().parents[1] / "docs" / "assets" / "classifier" / "metrics.json"
+
+HEARTBEAT_STALE_S = 5   # lebih awal dari batas FAULT di ESP32
+DETECTION_STALE_S = 3   # detection normalnya datang ±5 kali per detik
+EXPLAIN_STALE_S = 3
+RIBBON_S = 120
+MAX_PEOPLE = 4
+MARK = {"ok": "✓", "stop": "✕", "warn": "!", "fault": "–", "off": "–"}
+
+CLASS_LABEL = {"PATUH": "Patuh", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "Tanpa rompi", "TANPA_APD": "Tanpa APD",
+               "KOSONG": "Kosong"}
+MODEL_LABEL = {"logistic_regression": "Logistic Regression", "random_forest": "Random Forest",
+               "decision_tree": "Decision Tree", "rule": "Aturan geometri", "sim": "Data contoh"}
+FEATURE_GROUPS = [(name, sum(f.startswith(prefix) for f in MODEL_FEATURES), about) for name, prefix, about in (
+    ("Helm", "hel_", "keyakinan, letak, ukuran, jumlah"), ("Rompi", "vest_", "keyakinan, letak, ukuran, jumlah"),
+    ("Kepala", "head_", "terlihat tanpa helm atau tidak"))]
+MODEL_CLASSES = ("PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD")
+
+
+def class_label(cls) -> str:
+    cls = str(cls or "")
+    return CLASS_LABEL.get(cls, cls.replace("_", " ").capitalize())
+
+
+def _in_sentence(cls) -> str:
+    label = class_label(cls)
+    return label[:1].lower() + label[1:]  # "tanpa APD", bukan "tanpa apd"
+
+
+@lru_cache(maxsize=2)
+def _read_metrics(path: str, _mtime: float) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_metrics(path: Path = METRICS_JSON) -> dict:
+    """metrics.json hasil training, dibaca ulang kalau berkasnya berubah. {} kalau tidak ada."""
+    try:
+        return _read_metrics(str(path), path.stat().st_mtime)
+    except OSError:
+        return {}
+
+
+def is_sim(snap: dict, node: str) -> bool:
+    """True kalau datanya buatan: mode simulasi dashboard, atau sim_publisher.py di jalur live."""
+    hb, pred = snap["heartbeat"] or {}, snap["latest_prediction"].get(node) or {}
+    return hb.get("source") == "sim" or pred.get("model") == "sim"
+
+
+def node_state(snap: dict, node: str, now: float) -> str | None:
+    """State yang dilaporkan ESP32, "OFFLINE" kalau statusnya basi, None kalau belum pernah ada status."""
+    s = snap["nodes"].get(node)
+    if not s:
+        return None
+    return str(s.get("state", "OFFLINE")) if now - s["_rx"] <= STATUS_STALE_S else "OFFLINE"
+
+
+def vision_on(snap: dict, now: float) -> bool:
+    hb = snap["heartbeat"]
+    return hb is not None and now - hb["_rx"] <= HEARTBEAT_STALE_S
+
+
+def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict | None = None) -> dict:
+    zone = not node.startswith("gate")
+    status = snap["nodes"].get(node) or {}
+    state = node_state(snap, node, now)
+    seen_at, persons = snap["latest_persons"].get(node, (0, []))
+    camera_live = now - seen_at <= DETECTION_STALE_S
+    pred = snap["latest_prediction"].get(node)
+    if not camera_live:
+        persons = []
+    if not pred or now - pred["_rx"] > DETECTION_STALE_S:
+        pred = None
+    explain = snap["latest_explain"].get(node)
+    if not explain or now - explain["_rx"] > EXPLAIN_STALE_S or not persons:
+        explain = None
+
+    light = snap["latest_brightness"].get(node)
+    # durasi dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s)
+    violation = pred.get("violation_s") if pred else status.get("violation_s")
+    violation = float(violation) if isinstance(violation, (int, float)) else 0.0
+    return {
+        "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
+        "board": _board(zone, state, status, persons, pred, violation, vision_on(snap, now)),
+        "gate": {"position": status.get("gate") if state not in (None, "OFFLINE") else None},
+        "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation,
+                 "known": state not in (None, "OFFLINE", "FAULT")},
+        "camera": _camera(persons, camera_live, light, now, list(preview_ports)),
+        "explain": _explain(explain, persons, pred),
+        "model": _model(pred, explain, metrics or {}),
+        "device": _device(zone, node, state, status, now),
+        "ribbon": ribbon(snap["states"], node, now),
+        "totals": _totals(snap["totals"].get(node, {}), zone),
+    }
+
+
+# ---------- Papan putusan ----------
+def _board(zone, state, status, persons, pred, violation, vision):
+    missing = status.get("missing") or []
+    item = missing_text(missing)
+    count = status.get("person_count") or 0
+    cls = str(status.get("cls") or "").upper()
+    ppe = _ppe(state, missing, count)
+    tone = STATE_VIEW.get(state, ("off", ""))[0] if state else "none"
+
+    def board(title, reason, detail=""):
+        return {"tone": tone, "title": title, "reason": reason, "detail": detail, "ppe": ppe,
+                "can_reset": state in ("DENIED", "ALARM")}
+
+    if state is None:
+        return board("Belum ada data", "ESP32 belum mengirim status",
+                     "Nyalakan ESP32 dan server vision, atau pilih Simulasi di panel kiri.")
+    if state == "OFFLINE":
+        return board("ESP32 tidak terhubung", "Keadaan alat di lapangan tidak diketahui",
+                     f"Model masih membaca kamera: {_in_sentence(pred['cls'])}." if pred else
+                     "Cek daya ESP32 dan hotspot WiFi.")
+    if state == "FAULT":
+        reason = "ESP32 belum menerima data kamera" if vision else "Server vision tidak mengirim data"
+        return board("Pemantauan berhenti" if zone else "Gerbang terkunci", reason,
+                     "Alarm zona tidak bekerja sampai data masuk lagi." if zone else
+                     f"Tanpa data {FAILSAFE_S:.0f} detik, palang mengunci sendiri. Terbuka lagi setelah data kembali.")
+
+    if state == "GRANTED":
+        return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
+                     f"Semua {count} orang memakai helm dan rompi",
+                     f"Palang menutup sendiri setelah {OPEN_WINDOW_S:.0f} detik.")
+    if state == "DENIED":
+        bad = sum(1 for p in persons if not (p.get("helmet") and p.get("vest")))
+        return board("Gerbang terkunci", f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}",
+                     f"{bad} dari {len(persons)} orang belum lengkap. Palang menunggu semuanya patuh."
+                     if len(persons) > 1 and bad else "Palang terbuka setelah helm dan rompi dipakai.")
+    if state == "IDLE":
+        if cls == "PATUH":
+            return board("Palang ditutup lagi", "APD lengkap, jeda sebelum izin berikutnya",
+                         f"Satu izin membuka palang paling lama {OPEN_WINDOW_S:.0f} detik.")
+        return board("Gerbang menunggu", "Belum ada orang di area", "Palang tertutup sampai ada yang datang ber-APD lengkap.")
+
+    warn, alarm = f"{ZONE_WARN_S:.0f}", f"{ZONE_ALARM_S:.0f}"
+    if state == "NORMAL":
+        if item:
+            return board("Zona aman", f"{item} baru saja tidak terlihat",
+                         f"Di bawah {warn} detik belum dihitung pelanggaran.")
+        return board("Zona aman", "Tidak ada orang di zona" if not count else "Helm dan rompi dipakai" if count == 1
+                     else f"Semua {count} orang memakai helm dan rompi",
+                     f"Peringatan mulai {warn} detik, alarm mulai {alarm} detik tanpa APD.")
+    if state == "WARNING":
+        return board("Peringatan", f"{item} tidak dipakai", f"Alarm berbunyi kalau lewat {alarm} detik.")
+    if state == "ALARM":
+        return board("Alarm", f"{item} tidak dipakai",
+                     f"Tanpa helm dan rompi langsung alarm, tidak menunggu {alarm} detik."
+                     if len(missing) > 1 and violation < ZONE_ALARM_S else
+                     "Alarm berhenti sendiri begitu APD dipakai lagi.")
+    return board(state.capitalize(), "State ini belum dikenal dashboard")
+
+
+def _ppe(state, missing, count):
+    """Helm/rompi orang terburuk menurut ESP32: "ok", "missing", atau "unknown"."""
+    if state in (None, "OFFLINE", "FAULT") or not count:
+        return {"helmet": "unknown", "vest": "unknown"}
+    return {k: "missing" if k in missing else "ok" for k in ("helmet", "vest")}
+
+
+# ---------- Empat langkah ----------
+def _camera(persons, live, light, now, ports):
+    people = [{"id": p.get("id"), "helmet": bool(p.get("helmet")), "vest": bool(p.get("vest")),
+               "label": class_label(str(p.get("cls") or "").upper()),
+               "violation": f"{seconds_text(p['violation_s'])} detik"
+               if isinstance(p.get("violation_s"), (int, float)) and p["violation_s"] > 0 else ""}
+              for p in persons]
+    # pelanggar dulu, supaya tidak terpotong kalau orangnya banyak
+    people.sort(key=lambda p: p["helmet"] and p["vest"])
+    return {"live": live, "count": len(persons), "people": people[:MAX_PEOPLE], "more": max(0, len(people) - MAX_PEOPLE),
+            "light": f"{light[1] * 100:.0f}%" if live and light and now - light[0] <= DETECTION_STALE_S else None,
+            "ports": ports}
+
+
+def _value_text(v, feature=""):
+    if v is None:
+        return ""
+    if feature.endswith("_n"):  # jumlah item
+        return f"{v:.0f}"
+    if v == -1:  # features.MISSING_VALUE: posisi item yang tidak terdeteksi
+        return "tidak ada"
+    return str(int(v)) if v == int(v) and abs(v) >= 1 else f"{v:.2f}".replace(".", ",")
+
+
+def _explain(explain, persons, pred):
+    out = {"rows": [], "zero": 0.2, "for": "", "note": "", "groups": FEATURE_GROUPS, "total": len(MODEL_FEATURES)}
+    if explain:
+        # satu skala untuk dua arah; `zero` = letak garis nol dari kiri, digeser menurut data
+        pos = max(0.0, *(r["contrib"] for r in explain["top"]))
+        neg = max(0.0, *(-r["contrib"] for r in explain["top"]))
+        zero = min(0.8, max(0.2, neg / (pos + neg))) if pos + neg else 0.2
+        scale = max(pos / (1 - zero), neg / zero) or 1.0
+        who = f"Orang {explain['track']}" if explain["track"] is not None else "Orang di area"
+        out["for"] = f"{who}: {_in_sentence(explain['cls'])}"
+        out["zero"] = round(zero, 4)
+        out["rows"] = [{"label": r["label"], "value": _value_text(r["value"], r["feature"]),
+                        "pro": round(max(0.0, r["contrib"]) / (scale * (1 - zero)), 4),
+                        "con": round(max(0.0, -r["contrib"]) / (scale * zero), 4),
+                        "text": f"{r['contrib']:+.1f}".replace(".", ",").replace("-", "−")} for r in explain["top"]]
+    elif not pred:
+        out["note"] = "Belum ada data dari kamera."
+    elif not persons:
+        out["note"] = "Tidak ada orang, jadi tidak ada yang dinilai."
+    else:
+        out["note"] = "Alasan per ciri belum dikirim server vision."
+    return out
+
+
+def _model(pred, explain, metrics):
+    if not pred:
+        return {"cls": None, "conf": None, "name": "", "probs": _no_probs(), "score": ""}
+    probs = pred.get("probs")
+    if not (isinstance(probs, dict) and probs) and explain and explain["cls"] == pred["cls"]:
+        probs = explain["p"]
+    probs = probs if isinstance(probs, dict) else {}
+    order = [c for c in CLASS_LABEL if c in probs]
+    name = str(pred.get("model") or "")
+    score = ""
+    chosen = (metrics.get("models") or {}).get(name) if name and name == metrics.get("selected_model") else None
+    if chosen and isinstance(chosen.get("f1_macro"), (int, float)):
+        score = f"F1 {chosen['f1_macro']:.2f} di data uji".replace(".", ",")
+    empty = pred["cls"] == "KOSONG"
+    return {"cls": class_label(pred["cls"]), "conf": None if empty or pred["conf"] is None else round(pred["conf"] * 100),
+            "name": MODEL_LABEL.get(name, name.replace("_", " ")), "score": score, "empty": empty,
+            "probs": _no_probs() if empty or not order else
+            [{"label": class_label(c), "p": probs[c], "chosen": c == pred["cls"]} for c in order
+             if isinstance(probs[c], (int, float))]}
+
+
+def _no_probs():
+    """Nama kelas tanpa angka: tetap menjelaskan pilihan model walau belum ada yang dinilai."""
+    return [{"label": class_label(c), "p": None, "chosen": False} for c in MODEL_CLASSES]
+
+
+def _device(zone, node, state, status, now):
+    """Keluaran alat menurut tabel state di docs/design.md 4.1-4.2. ESP32 hanya melaporkan state, palang, dan kelas."""
+    if state in (None, "OFFLINE"):
+        age = now - status["_rx"] if "_rx" in status else None
+        return {"known": False, "age": None if age is None or age > 3000 else f"Status terakhir {age:.0f} detik lalu"}
+    leds = {"GRANTED": "green", "NORMAL": "green", "WARNING": "yellow", "FAULT": "yellow", "DENIED": "red",
+            "ALARM": "red"}
+    buzzer = {"GRANTED": "Satu bip", "DENIED": "Bip berulang", "ALARM": "Bip berulang"}
+    conf = status.get("conf")
+    received = class_label(str(status.get("cls") or "").upper())
+    return {"known": True, "state": state, "led": leds.get(state), "blink": state == "FAULT",
+            "buzzer": buzzer.get(state, "Diam"),
+            "servo": None if zone else ("Terbuka 90°" if status.get("gate") == "open" else "Tertutup 0°"),
+            "oled": oled_lines(node, state, status), "test": status.get("source") == "test",
+            "received": f"{received} {conf * 100:.0f}%" if received and isinstance(conf, (int, float)) and
+            received != "Kosong" else received,
+            "age": f"{seconds_text(max(0.0, now - status['_rx']))} detik lalu"}
+
+
+def oled_lines(node, state, status) -> list[str]:
+    """Isi OLED menurut drawDisplay() di firmware/src/main.cpp: [kepala, judul, baris 1, baris 2]."""
+    missing, cls, conf = status.get("missing") or [], str(status.get("cls") or ""), status.get("conf")
+    item = " + ".join(n for k, n in (("helmet", "HELM"), ("vest", "ROMPI")) if k in missing) or f"kelas {cls}"
+    ml = {"ml": "ML", "rule": "RULE", "test": "TEST"}.get(status.get("driver"), "ML")
+    pred = f"{ml} {cls}" + (f" {conf * 100:.0f}%" if isinstance(conf, (int, float)) else "") if cls else ""
+    held = f"{item} {float(status.get('violation_s') or 0):.0f}s"
+    title, line1, line2 = {
+        "FAULT": ("OFFLINE", "Vision tidak aktif",
+                  "Gerbang terkunci" if node.startswith("gate") else "Monitoring berhenti"),
+        "IDLE": ("SIAP", "Silakan mendekat", ""),
+        "GRANTED": ("MASUK", "APD lengkap", pred),
+        "DENIED": ("DITOLAK", f"Kurang: {item}", pred),
+        "NORMAL": ("AMAN", f"Orang: {status.get('person_count', 0)}", pred),
+        "WARNING": ("AWAS", held, pred),
+        "ALARM": ("ALARM!", held, pred),
+    }.get(state, (state, "", ""))
+    return [f"IRIS {node} [{'TEST' if status.get('source') == 'test' else 'LIVE'}] *", title, line1, line2]
+
+
+# ---------- Baris bawah ----------
+def ribbon(states, node, now, window=RIBBON_S) -> list[dict]:
+    """Potongan state node selama `window` detik terakhir, posisi dalam persen lebar pita."""
+    mine, start, out = [s for s in states if s[1] == node], now - window, []
+    for i, (t0, _node, state, last) in enumerate(mine):
+        # status dikirim tiap 5 s, jadi state terakhir dianggap berlaku sampai sekarang selama belum basi
+        t1 = now if i == len(mine) - 1 and now - last <= STATUS_STALE_S else last
+        a, b = max(t0, start), min(t1, now)
+        if b <= a:
+            continue
+        tone, label = STATE_VIEW.get(state, ("off", state))
+        out.append({"tone": tone, "label": label, "mark": MARK.get(tone, ""), "left": round(100 * (a - start) / window, 2),
+                    "width": round(100 * (b - a) / window, 2)})
+    return out
+
+
+def summary(snap, node, now) -> dict:
+    """Satu baris keadaan node lain, supaya pelanggaran di sana tetap terlihat dari halaman ini."""
+    state = node_state(snap, node, now)
+    tone, label = STATE_VIEW.get(state, ("off", "Belum ada data" if state is None else state))
+    item = missing_text((snap["nodes"].get(node) or {}).get("missing"))
+    return {"tone": tone, "label": label, "reason": f"{item} tidak dipakai" if item and tone in ("stop", "warn") else ""}
+
+
+def _totals(t, zone):
+    persons = t.get("persons", 0)
+    rate = f"{100 * t.get('compliant', 0) / persons:.0f}%" if persons else None
+    pairs = [("Peringatan", t.get("warning", 0)), ("Alarm", t.get("alarm", 0))] if zone else \
+            [("Izin masuk", t.get("granted", 0)), ("Ditolak", t.get("denied", 0))]
+    return [{"label": k, "value": str(v)} for k, v in pairs] + [{"label": "Deteksi patuh", "value": rate}]

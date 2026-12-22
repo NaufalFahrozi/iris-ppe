@@ -1,4 +1,4 @@
-"""Simulator server vision: kirim heartbeat + detection palsu ke MQTT (tanpa kamera/YOLO).
+"""Simulator server vision: kirim heartbeat, detection, dan explain palsu ke MQTT (tanpa kamera/YOLO).
 
 Dipakai untuk menguji ESP32 (mode LIVE) dan dashboard sebelum pipeline vision siap.
 
@@ -14,10 +14,12 @@ import time
 import iris_mqtt
 from features import cls_from_ppe
 from ppe_classifier import node_prediction
+from sim_explain import example_explain, example_probs
 
 OK = {"helmet": True, "vest": True}
 NO_VEST = {"helmet": True, "vest": False}
 NO_HELMET = {"helmet": False, "vest": True}
+EXPLAIN_PERIOD_S = 0.5  # topic explain paling banyak 2 kali per detik
 
 # Tiap scenario: daftar (durasi detik, daftar orang). Daftar kosong = ROI kosong.
 SCENARIOS = {
@@ -36,7 +38,7 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
     det_topic = iris_mqtt.topic(node, "detection")
     print(f"terhubung {iris_mqtt.HOST}:{iris_mqtt.PORT}, publish ke {det_topic}")
     violation_since: dict[int, float] = {}
-    last_hb = 0.0
+    last_hb = last_explain = 0.0
     for duration, people in steps:
         persons = [{"id": i + 1, **p} for i, p in enumerate(people)]
         print(f"-> {duration}s: {persons or 'ROI kosong'}")
@@ -49,10 +51,19 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
                     p["violation_s"] = 0.0
                 else:
                     p["violation_s"] = round(now - violation_since.setdefault(p["id"], now), 1)
-                p["cls"], p["conf"] = cls_from_ppe(p["helmet"], p["vest"]), 1.0
-            payload = iris_mqtt.detection_payload(persons)
-            payload["prediction"] = node_prediction(persons, "sim")  # format sama dengan server vision stage 3
+                p["cls"] = cls_from_ppe(p["helmet"], p["vest"])
+                p["probs"] = example_probs(p["cls"], now)
+                p["conf"] = p["probs"][p["cls"]]
+            # format sama dengan server vision stage 3: probs hanya di level node, payload per orang tetap kecil
+            prediction = node_prediction(persons, "sim")
+            payload = iris_mqtt.detection_payload([{k: v for k, v in p.items() if k != "probs"} for p in persons])
+            payload["prediction"] = prediction
             iris_mqtt.publish_json(client, det_topic, payload)
+            if persons and now - last_explain >= EXPLAIN_PERIOD_S:
+                worst = next(p for p in persons if p["cls"] == prediction["cls"])
+                iris_mqtt.publish_json(client, iris_mqtt.topic(node, "explain"),
+                                       example_explain(node, worst["id"], worst["cls"], worst["probs"], now))
+                last_explain = now
             if now - last_hb >= 1:
                 iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": rate_hz, "source": "sim"})
                 last_hb = now

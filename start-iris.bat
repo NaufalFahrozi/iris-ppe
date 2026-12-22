@@ -41,10 +41,11 @@ set "CHOICE="
 set /p "CHOICE=Pilih nomor: "
 
 set "NODE=gate1"
+set "PREVIEW=8765"
 set "ROLE=GATE (kiri)"
 set "JUMPER=dicolok ke GND"
 if "%CHOICE%"=="1" goto :vision
-if "%CHOICE%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & goto :vision)
+if "%CHOICE%"=="2" (set "NODE=zoneA" & set "PREVIEW=8766" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & goto :vision)
 if "%CHOICE%"=="3" goto :simulator
 if "%CHOICE%"=="4" (call :broker & call :dashboard & goto :end)
 if "%CHOICE%"=="5" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
@@ -62,7 +63,7 @@ call :esp32
 echo.
 echo Menjalankan vision: kamera %CAM%, node %NODE%
 echo Tutup dengan menekan q di jendela "IRIS vision".
-start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source %CAM% --node %NODE% --show"
+start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source %CAM% --node %NODE% --show --preview-port %PREVIEW%"
 goto :end
 
 :simulator

@@ -1,0 +1,279 @@
+"""Uji logika tampilan dan rekap dashboard, tanpa browser dan tanpa broker:
+    .venv\\Scripts\\python dashboard/test_view.py
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from store import MqttSource, Store  # noqa: E402
+
+import charts  # noqa: E402
+import history  # noqa: E402
+import rules  # noqa: E402
+import view  # noqa: E402
+from sim import SCENES, Simulator  # noqa: E402
+from sim_explain import example_explain, example_probs  # noqa: E402
+
+T = 1_800_000_000.0
+
+
+def store():
+    return Store(log_csv=False, started=T)
+
+
+def status(s, state, now=T, node="gate1", **kw):
+    s.ingest(node, "status", {"state": state, "gate": "open" if state == "GRANTED" else "closed", "missing": [],
+                              "person_count": 0, "cls": "kosong", "driver": "ml", "source": "live", **kw}, now=now)
+
+
+def detect(s, people, now=T, node="gate1", model="logistic_regression", probs=None):
+    persons = [{"id": i + 1, "helmet": h, "vest": v, "violation_s": t} for i, (h, v, t) in enumerate(people)]
+    cls = "KOSONG" if not people else "PATUH" if all(h and v for h, v, _ in people) else "TANPA_HELM"
+    pred = {"cls": cls, "conf": 0.9, "model": model, "violation_s": max((t for *_, t in people), default=0.0)}
+    if probs:
+        pred["probs"] = probs
+    s.ingest(node, "detection", {"persons": persons, "prediction": pred, "frame_brightness": 0.5}, now=now)
+
+
+def heartbeat(s, now=T):
+    s.ingest("server", "heartbeat", {"fps": 21.0, "source": "vision"}, now=now)
+
+
+def build(s, node="gate1", now=T, **kw):
+    out = view.build(s.latest(), node, now, **kw)
+    json.dumps(out, allow_nan=False)  # harus bisa dikirim ke browser
+    return out
+
+
+def test_no_data_shows_no_numbers():
+    for node in ("gate1", "zoneA"):
+        v = build(store(), node)
+        assert v["board"]["tone"] == "none" and v["board"]["title"] == "Belum ada data"
+        assert v["model"]["cls"] is None and v["model"]["conf"] is None
+        assert all(p["p"] is None for p in v["model"]["probs"])
+        assert not v["device"]["known"] and v["camera"]["light"] is None and not v["zone"]["known"]
+        assert v["totals"][-1]["value"] is None and v["ribbon"] == [] and v["gate"]["position"] is None
+
+
+def test_board_follows_esp32_not_model():
+    s = store()
+    heartbeat(s)
+    detect(s, [(False, True, 1.0)])          # model sudah melihat pelanggar
+    status(s, "GRANTED", cls="patuh", person_count=1)  # ESP32 masih membuka palang
+    v = build(s)
+    assert v["board"]["title"] == "Gerbang terbuka" and v["gate"]["position"] == "open"
+    assert v["model"]["cls"] == "Tanpa helm"
+
+
+def test_denied_explains_who():
+    s = store()
+    detect(s, [(True, True, 0.0), (False, True, 2.0)])
+    status(s, "DENIED", missing=["helmet"], person_count=2, cls="tanpa_helm", conf=0.9)
+    v = build(s)
+    assert v["board"]["reason"] == "Helm tidak dipakai" and v["board"]["detail"].startswith("1 dari 2 orang")
+    assert v["board"]["ppe"] == {"helmet": "missing", "vest": "ok"} and v["board"]["can_reset"]
+    assert v["camera"]["people"][0]["id"] == 2, "pelanggar harus tampil paling depan"
+    assert v["device"]["led"] == "red" and v["device"]["oled"][1:3] == ["DITOLAK", "Kurang: HELM"]
+    both = store()
+    status(both, "DENIED", missing=["helmet", "vest"], person_count=1, cls="tanpa_apd")
+    assert build(both)["board"]["reason"] == "Helm dan rompi tidak dipakai"
+
+
+def test_stale_camera_is_not_live():
+    s = store()
+    detect(s, [(True, True, 0.0)])
+    s.ingest("gate1", "explain", example_explain("gate1", 1, "PATUH", example_probs("PATUH", T), T), now=T)
+    assert build(s)["explain"]["rows"] and build(s)["camera"]["count"] == 1
+    v = build(s, now=T + 4)
+    assert not v["camera"]["live"] and v["camera"]["people"] == [] and v["model"]["cls"] is None
+    assert v["explain"]["rows"] == [] and v["explain"]["note"]
+
+
+def test_fault_and_offline():
+    s = store()
+    status(s, "FAULT")
+    v = build(s)
+    assert v["board"]["tone"] == "fault" and v["board"]["title"] == "Gerbang terkunci"
+    assert v["board"]["reason"] == "Server vision tidak mengirim data" and v["device"]["blink"]
+    heartbeat(s)
+    assert build(s)["board"]["reason"] == "ESP32 belum menerima data kamera"
+    v = build(s, now=T + 20)
+    assert v["board"]["title"] == "ESP32 tidak terhubung" and v["gate"]["position"] is None
+    lwt = store()
+    lwt.ingest("gate1", "status", {"node": "gate1", "state": "OFFLINE"}, now=T)
+    assert build(lwt)["board"]["tone"] == "off"
+    old = store()
+    old.ingest("gate1", "status", {"state": "GRANTED", "gate": "open"}, retained=True, now=T)
+    assert build(old)["gate"]["position"] is None, "status retained lama bukan keadaan sekarang"
+
+
+def test_zone_escalation():
+    for seconds, state, title in ((1.5, "NORMAL", "Zona aman"), (4.0, "WARNING", "Peringatan"), (9.0, "ALARM", "Alarm")):
+        s = store()
+        detect(s, [(False, True, seconds)], node="zoneA")
+        status(s, state, node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
+        v = build(s, "zoneA")
+        assert v["board"]["title"] == title and v["zone"]["seconds"] == seconds and v["device"]["servo"] is None
+    s = store()
+    status(s, "ALARM", node="zoneA", missing=["helmet", "vest"], person_count=1, cls="tanpa_apd", violation_s=0.4)
+    assert "langsung alarm" in build(s, "zoneA")["board"]["detail"]
+
+
+def test_explain_contract():
+    s = store()
+    detect(s, [(False, True, 1.0)])
+    payload = example_explain("gate1", 1, "TANPA_HELM", example_probs("TANPA_HELM", T), T)
+    assert set(payload) == {"ts", "node", "track", "cls", "p", "top"} and len(payload["top"]) <= 5
+    assert abs(sum(payload["p"].values()) - 1) < 0.002
+    s.ingest("gate1", "explain", payload, now=T)
+    e = build(s)["explain"]
+    assert e["for"] == "Orang 1: tanpa helm" and len(e["rows"]) == 5
+    assert max(r["pro"] for r in e["rows"]) <= 1 and max(r["con"] for r in e["rows"]) <= 1
+    assert [p["p"] for p in build(s)["model"]["probs"]], "tanpa probs di detection, dipakai p dari explain"
+    # skala dua arah harus sama: dorongan sama besar -> panjang batang sama
+    payload["top"] = [{"feature": "hel_conf", "label": "a", "value": 1, "contrib": 2.0},
+                      {"feature": "hel_n", "label": "b", "value": 0, "contrib": -2.0}]
+    s.ingest("gate1", "explain", payload, now=T)
+    e = build(s)["explain"]
+    assert abs(e["rows"][0]["pro"] * (1 - e["zero"]) - e["rows"][1]["con"] * e["zero"]) < 0.001
+
+
+def test_bad_payloads_are_ignored():
+    s = store()
+    detect(s, [(False, True, 1.0)])
+    for bad in ({}, {"cls": "PATUH"}, {"cls": "PATUH", "top": "x"}, {"cls": "PATUH", "top": [1, None]},
+                {"cls": "PATUH", "top": [{"feature": "hel_conf", "contrib": "besar"}]},
+                {"cls": "PATUH", "top": [{"feature": "hel_conf", "contrib": float("nan")}]}):
+        s.ingest("gate1", "explain", bad, now=T)
+        assert build(s)["explain"]["rows"] == []
+    s.ingest("gate1", "detection", {"persons": None, "prediction": {"cls": "PATUH", "conf": "x", "probs": [1]}}, now=T)
+    s.ingest("gate1", "detection", {"persons": [1, {"id": 1}], "frame_brightness": "terang"}, now=T)
+    status(s, "HAL_BARU", missing=None)
+    build(s)
+
+    class Msg:
+        topic, payload, retain = "p/gate1/event", b'{"missing": 5, "type": ["x"]}', False
+    source = MqttSource.__new__(MqttSource)
+    source.store = store()
+    source._on_message(None, None, Msg)  # tidak boleh melempar galat ke thread paho
+
+
+def test_metrics_only_for_matching_model():
+    m = {"selected_model": "logistic_regression", "models": {"logistic_regression": {"f1_macro": 0.7904}}}
+    s = store()
+    detect(s, [(True, True, 0.0)])
+    assert build(s, metrics=m)["model"]["score"] == "F1 0,79 di data uji"
+    detect(s, [(True, True, 0.0)], model="rule")
+    assert build(s, metrics=m)["model"]["score"] == ""
+    assert view.load_metrics(Path("tidak-ada.json")) == {}
+
+
+def test_sim_data_is_marked():
+    s = store()
+    detect(s, [], model="sim")
+    assert build(s)["sim"]
+    s = store()
+    detect(s, [])
+    heartbeat(s)
+    assert not build(s)["sim"]
+
+
+def test_ribbon():
+    s = store()
+    for t in range(0, 30, 5):
+        status(s, "IDLE", T + t)
+    status(s, "DENIED", T + 30)
+    for t in range(35, 60, 5):
+        status(s, "DENIED", T + t)
+    r = build(s, now=T + 60)["ribbon"]
+    assert [x["label"] for x in r] == ["Menunggu", "Ditolak"]
+    assert abs(r[-1]["left"] + r[-1]["width"] - 100) < 0.1
+    assert build(s, now=T + 100)["ribbon"][-1]["width"] == 20.83, "berhenti di status terakhir kalau ESP32 putus"
+
+
+def test_totals_survive_trim():
+    s = store()
+    detect(s, [(True, True, 0.0), (False, True, 1.0)], now=T)
+    s.ingest("gate1", "event", {"type": "denied"}, now=T)
+    detect(s, [], now=T + 3600)
+    assert not s.events and [t["value"] for t in build(s, now=T + 3600)["totals"]] == ["0", "1", "50%"]
+
+
+def test_firmware_constants():
+    c = rules.read_constants()
+    assert c == rules.read_constants(Path("tidak-ada.h")), "cadangan di rules.py berbeda dengan config.h"
+
+
+def frame(*rows):
+    return history._clean(pd.DataFrame([(t, n, k, 0, m, 1, d) for t, n, k, m, d in rows], columns=history.COLUMNS))
+
+
+def test_per_hour_and_kinds():
+    df = frame(("2026-12-10 08:01:00", "gate1", "denied", "helmet", 0), ("2026-12-11 08:59:59", "gate1", "denied", "vest", 0),
+               ("2026-12-11 13:00:00", "zoneA", "alarm", "helmet+vest", 0), ("2026-12-11 13:00:01", "zoneA", "warning", "helmet", 3),
+               ("2026-12-11 14:00:00", "gate1", "granted", "", 0))
+    t = history.per_hour(df)
+    assert t.loc[8].tolist() == [1, 1, 0] and t.loc[13].tolist() == [0, 0, 1] and t.to_numpy().sum() == 3
+    now = pd.Timestamp("2026-12-11 20:00")
+    assert len(history.select(df, 1, None, now)) == 4 and len(history.select(df, None, "zoneA", now)) == 2
+
+
+def test_same_event_logged_twice_counts_once():
+    row = ("2026-12-10 08:01:00", "gate1", "denied", "helmet", 0)
+    assert len(frame(row, row)) == 1 and len(frame(row, ("2026-12-10 08:01:00", "zoneA", "alarm", "helmet", 0))) == 2
+
+
+def test_zone_episodes():
+    df = frame(("2026-12-10 08:00:03", "zoneA", "warning", "helmet", 3.0), ("2026-12-10 08:00:08", "zoneA", "alarm", "helmet", 8.0),
+               ("2026-12-10 08:00:20", "zoneA", "cleared", "", 0), ("2026-12-10 08:01:03", "zoneA", "warning", "vest", 3.0),
+               ("2026-12-10 08:01:05", "zoneA", "fault", "", 0), ("2026-12-10 08:01:09", "zoneA", "recovered", "", 0),
+               ("2026-12-10 08:02:00", "zoneA", "cleared", "", 0))
+    done, cut = history.zone_episodes(df)
+    assert done["seconds"].tolist() == [20.0] and done["alarmed"].tolist() == [True] and cut == 1
+    assert dict(history.duration_counts(done))["15–30"] == 1
+
+
+def test_empty_history():
+    df = history.load_csv(Path("tidak-ada.csv"))
+    done, cut = history.zone_episodes(df)
+    assert df.empty and done.empty and cut == 0 and history.per_hour(df).to_numpy().sum() == 0
+    assert history.from_events([]).empty
+    charts.per_hour_figure(history.per_hour(df)), charts.durations_figure(history.duration_counts(done))
+
+
+def test_simulator_matches_firmware_flow():
+    s = Store(log_csv=False, started=T)
+    sim = Simulator(s, backfill_s=0)
+    sim.stop()
+    sim.thread.join()
+    seen = {}
+    now = T
+    for scene, wait in (("kosong", 2), ("patuh", 20), ("tanpa_helm", 12), ("tanpa_apd", 2), ("server", 12), ("patuh", 3)):
+        assert scene in SCENES
+        sim.scene = scene
+        states = {n: [] for n in ("gate1", "zoneA")}
+        for _ in range(wait * 2):
+            now += 0.5
+            sim._tick(now)
+            for n in states:
+                state = s.latest()["nodes"][n]["state"]
+                if not states[n] or states[n][-1] != state:
+                    states[n].append(state)
+        seen.setdefault(scene, states)
+    assert seen["patuh"]["gate1"][:3] == ["GRANTED", "IDLE", "GRANTED"], seen["patuh"]
+    assert seen["tanpa_helm"] == {"gate1": ["DENIED"], "zoneA": ["NORMAL", "WARNING", "ALARM"]}
+    assert seen["tanpa_apd"]["zoneA"] == ["ALARM"]
+    assert seen["server"] == {"gate1": ["DENIED", "FAULT"], "zoneA": ["ALARM", "FAULT"]}
+    assert [e["type"] for e in s.events if e["node"] == "gate1"][-3:] == ["fault", "recovered", "granted"]
+
+
+if __name__ == "__main__":
+    tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_")]
+    for name, fn in tests:
+        fn()
+        print(f"  lulus {name}")
+    print(f"{len(tests)}/{len(tests)} tes lulus")
