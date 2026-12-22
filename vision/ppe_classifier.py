@@ -8,6 +8,8 @@ import csv
 from collections import deque
 from pathlib import Path
 
+import cv2
+
 from features import CLASSES, FEATURES, SEVERITY, cls_from_ppe
 
 DEFAULT_MODEL = Path(__file__).resolve().parents[1] / "models" / "ppe-clf.joblib"
@@ -78,11 +80,12 @@ class DatasetLogger:
         + ["frame_brightness", "person"]
 
     def __init__(self, path: Path, session: str, node: str, label: str | None, rate_hz: float = 4.0,
-                 single_person_only: bool = True):
+                 single_person_only: bool = True, frames_dir: Path | None = None):
         self.path, self.session, self.node = path, session, node
         self.rate_hz, self.single_person_only = rate_hz, single_person_only
         self.segment, self.rows, self.label = 0, 0, None
         self.last_write = 0.0
+        self.frames_dir, self.last_frame, self.frames = frames_dir, 0.0, 0
         self.persons, self.person = [], ""
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
@@ -137,6 +140,18 @@ class DatasetLogger:
         self.rows += len(people)
         return len(people)
 
+    def save_frame(self, now: float, image) -> None:
+        """Foto mentah (tanpa anotasi) maks. 1 per detik selama label aktif, untuk memeriksa dan melatih YOLO dengan
+        kamera sendiri. Tetap disimpan walau tidak ada orang terdeteksi: justru itu contoh yang meleset."""
+        if self.frames_dir is None or self.label is None or now - self.last_frame < 1:
+            return
+        self.last_frame = now
+        self.frames_dir.mkdir(parents=True, exist_ok=True)
+        name = f"{self.person or 'X'}_{self.label}_{self.session}-{self.segment:02d}_{int(now * 1000)}.jpg"
+        self.frames += bool(cv2.imwrite(str(self.frames_dir / name), image, [cv2.IMWRITE_JPEG_QUALITY, 95]))
+
     def close(self) -> None:
         self.f.close()
+        if self.frames_dir:
+            print(f"[DATA] {self.frames} foto disimpan di {self.frames_dir}", flush=True)
         print(f"[DATA] {self.rows} baris ditulis ke {self.path}", flush=True)

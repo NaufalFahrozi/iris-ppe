@@ -35,6 +35,7 @@ from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoo
 from preview_server import open_preview
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
+OWN_FRAMES = Path(__file__).resolve().parents[1] / "datasets" / "iris-sendiri"
 MIN_PUBLISH_GAP_S = 0.05  # perubahan kelas dikirim saat itu juga, tapi tidak lebih rapat dari ini
 
 
@@ -103,6 +104,8 @@ def main() -> None:
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
     ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
     ap.add_argument("--persons", default="", help="kode orang yang direkam bergiliran, mis. C,D,E (tombol p = ganti orang)")
+    ap.add_argument("--save-frames", action="store_true",
+                    help="saat merekam, simpan juga foto mentah 1 per detik ke datasets/iris-sendiri/ (tidak ikut git); minta izin orangnya")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
     ap.add_argument("--preview-port", type=int, default=None,
                     help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); bawaan mati")
@@ -118,7 +121,8 @@ def main() -> None:
     logger = None
     if args.log_csv:
         session = args.session or f"{args.node}-{datetime.now():%Y%m%d-%H%M%S}"
-        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate)
+        logger = DatasetLogger(args.log_csv, session, args.node, args.label, rate_hz=args.log_rate,
+                               frames_dir=OWN_FRAMES / session if args.save_frames else None)
     trace = TraceLog(args.trace) if args.trace else None
     replies = {iris_mqtt.topic(args.node, leaf): (lambda d, leaf=leaf: trace.write(leaf, **d))
                for leaf in ("trace", "status")} if trace else None
@@ -203,6 +207,7 @@ def main() -> None:
         if logger:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])
                              for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok], light)
+            logger.save_frame(now, res.orig_img)
 
         ready, seq = time.perf_counter(), None
         gap = MIN_PUBLISH_GAP_S if prediction["cls"] != last_cls else 1 / args.rate

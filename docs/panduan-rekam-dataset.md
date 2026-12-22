@@ -15,8 +15,12 @@ Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah cont
 Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk data uji. Kalau bisa, rekam mereka di tempat lain.
 
 ```
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --persons C,D,E,F --log-csv data/ppe-clf/raw/sesi3.csv
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --log-csv data/ppe-clf/raw/sesi3.csv
 ```
+
+`--save-frames` ikut menyimpan foto mentah 1 per detik ke `datasets/iris-sendiri/`, untuk mengecek di mana YOLO meleset
+dan, kalau perlu, melatihnya lagi. **Minta izin dulu ke orang yang direkam**, karena wajahnya kelihatan. Foto itu tidak
+ikut git; jangan ditaruh di folder Drive tim. Kalau ada yang keberatan, jalankan tanpa opsi ini.
 
 Tombol `p` = ganti ke orang berikutnya. Kode orang yang aktif tampil di pojok kiri bawah; cek sebelum menekan label.
 

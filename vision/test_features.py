@@ -7,6 +7,8 @@ import csv
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 from compliance import Box
 from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, missing_items, person_features,
                       ppe_from_cls)
@@ -119,6 +121,21 @@ def test_logger_keeps_columns_of_old_csv():
             raise AssertionError("harus menolak berkas lama tanpa kolom person")
         except SystemExit as exc:
             assert "berkas baru" in str(exc)
+
+
+def test_frames_saved_only_while_labelled():
+    image = np.zeros((48, 64, 3), np.uint8)
+    with tempfile.TemporaryDirectory() as d:
+        lg = DatasetLogger(Path(d) / "x.csv", "s1", "gate1", None, frames_dir=Path(d) / "foto")
+        lg.save_frame(1.0, image)  # jeda: tidak ada yang disimpan
+        assert not (Path(d) / "foto").exists()
+        lg.set_persons(["C"])
+        lg.set_label("PATUH")
+        for t in (2.0, 2.5, 3.1):  # maks. 1 per detik
+            lg.save_frame(t, image)
+        lg.close()
+        names = sorted(p.name for p in (Path(d) / "foto").iterdir())
+        assert names == ["C_PATUH_s1-01_2000.jpg", "C_PATUH_s1-01_3100.jpg"], names
 
 
 def test_prob_smoother_averages_window():
