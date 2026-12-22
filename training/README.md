@@ -84,6 +84,29 @@ Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
 .venv\Scripts\python training/train_classifier.py --drop-segments gate1-20261210-100000-07   # opsional
 ```
 
+**Uji ke orang, sesi, atau segmen yang belum pernah dilihat model** (hasil ke `runs/ppe-clf/`, tidak menimpa apa pun):
+
+```
+.venv\Scripts\python training/train_classifier.py --holdout-person E,F         # latih orang lain, uji di E dan F
+.venv\Scripts\python training/train_classifier.py --leave-one-out person       # bergiliran; juga: segment, session
+```
+
+Kode orang dibaca dari kolom `person` (rekam dengan `run_vision.py --persons C,D,E,F`). Rekaman lama tidak punya kolom
+itu, jadi dibaca dari `data/ppe-clf/segment_person.csv`: 15 segmen jelas orangnya, 13 lagi hanya diketahui "A atau B".
+Skrip menolak jalan kalau segmen yang tidak jelas itu bisa saja milik orang yang diuji; tambahkan `--mapped-only` untuk
+membuangnya, atau lengkapi berkasnya kalau ada yang ingat.
+
+**Perbandingan calon model Stage 4** ada di `docs/assets/classifier-stage4/`, dibuat ulang dengan:
+
+```
+.venv\Scripts\python training/compare_classifiers.py      # 7,6 menit; --only lr17,split_lr untuk sebagian (±25 detik)
+.venv\Scripts\python training/error_analysis.py           # ±20 detik
+.venv\Scripts\python training/test_person_split.py        # tes alatnya, data sintetis
+```
+
+Model Stage 4 (kalau nanti dipakai) dibuat dengan `compare_classifiers.py --fit <nama> --out-model <berkas>` dan dicoba
+lewat `run_vision.py --classifier <berkas>`. Model bawaan tetap `models/ppe-clf.joblib`.
+
 Segmen di bawah 20 baris (±5 detik, salah pencet yang langsung dikoreksi) otomatis dibuang.
 
 Output: `data/ppe-clf/dataset_clean.csv`, `models/ppe-clf.joblib` (tidak di-commit), dan `docs/assets/classifier/`

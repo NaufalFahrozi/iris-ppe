@@ -193,3 +193,18 @@ Temuan saat merakit dan menguji (5–10 Desember):
 - Servo SG90 mendapat 5 V dari pin `VIN`, dengan elko 16 V di jalur 5 V dekat servo. Selama uji 5 dan 9 Des, servo
   bergerak tanpa membuat ESP32 restart.
 - Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor webcam bergeser (webcam USB jadi indeks 2).
+
+## Stage 4 — Classifier: alasan keputusan dan uji per orang (23 Desember 2026)
+
+Tanpa webcam dan ESP32. Uji MQTT memakai prefix terpisah (`sic8-montblanc/s4clf`) dan video uji `pexels-5434223.mp4`.
+
+| ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
+|---|---|---|---|---|---|---|
+| C1 | Kontribusi fitur cocok dengan model | Model Stage 3, 3.235 baris dataset | Jumlah kontribusi + intersep = logit (terpusat); softmax = `predict_proba` | Cocok di semua baris (toleransi 1e-8) | Lulus | `vision/test_explain.py` |
+| C2 | Topic `explain` lewat broker | Video 577 frame, node `gate1`, 2 orang | ≤ 2 pesan/s, kelas sama dengan `prediction`, payload `detection` tidak berubah | 21 pesan, 1,96 Hz, jeda terpendek 0,501 s, kelas cocok 21/21, maks. 600 byte | Lulus | log uji lokal |
+| C3 | `explain` tidak mengganggu vision | Broker putus, state rusak, model non-linear, mode aturan | Loop tetap jalan, tidak ada pesan | Sesuai; beban 0,06 ms per pesan | Lulus | `vision/test_explain.py` |
+| C4 | Perilaku bawaan `train_classifier.py` | Versi lama vs baru, keluaran ke folder sementara | Angka sama persis | `metrics.json` (selain jam), CSV bersih, koefisien model, dan semua grafik identik | Lulus | dibandingkan per byte |
+| C5 | Uji per orang | `--holdout-person`, `--leave-one-out person` | Menolak kalau orangnya tidak jelas; tidak ada orang yang sama di latih dan uji | Sesuai (data sintetis); data asli jalan dengan 15 dari 28 segmen | Lulus | `training/test_person_split.py` |
+
+Belum diuji: topic `explain` dengan webcam, dua orang asli, dan dashboard yang membacanya; tombol `p` dan `--persons` saat
+rekaman sungguhan (baru diuji lewat `vision/test_features.py`).

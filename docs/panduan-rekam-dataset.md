@@ -4,6 +4,49 @@ Sesi singkat, **±20 menit** kalau berempat. Hasilnya satu file CSV berlabel bua
 syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP ada di
 `docs/sesi-rekam-dataset.html` (versi online: https://claude.ai/artifact/4GvMCzXWxguGH65c5pdQaQ).
 
+Untuk Stage 4, ikuti dulu [Sesi Stage 4](#sesi-stage-4-orang-baru) di bawah. Persiapan dan tombolnya sama.
+
+## Sesi Stage 4: orang baru
+
+Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah contoh yang paling sering salah
+(`docs/assets/classifier-stage4/README.md`).
+
+**Siapa:** 4 orang yang belum pernah direkam, kode `C`, `D`, `E`, `F` (aktor lama `A` dan `B`; pakai kode, bukan nama).
+Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk data uji. Kalau bisa, rekam mereka di tempat lain.
+
+```
+.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --persons C,D,E,F --log-csv data/ppe-clf/raw/sesi3.csv
+```
+
+Tombol `p` = ganti ke orang berikutnya. Kode orang yang aktif tampil di pojok kiri bawah; cek sebelum menekan label.
+
+**Tiap orang 3 putaran, 5 segmen per putaran, 15 detik per segmen:** `1`, `2`, `3` berdiri biasa, `3` sambil menoleh dan
+menyamping, `4`. Di antara dua segmen `3`, tekan `0` dulu.
+
+| Putaran | Lampu | Jarak | Helm/rompi yang tidak dipakai |
+|---|---|---|---|
+| 1 | terang | jauh (3–4 m, kaki kelihatan) | dipegang di samping badan |
+| 2 | redup | dekat (±2 m, kaki tetap kelihatan) | helm dikepit di ketiak, rompi disampirkan di bahu |
+| 3 | terang | jauh | dipegang **di depan dada atau perut** |
+
+Totalnya 60 segmen (12 per kelas, `TANPA_ROMPI` 24). Kalau ganti APD ±20 detik, waktunya ±35 menit. Waktu mepet: buang
+putaran 2, jangan mengurangi jumlah orang. Ada topi biasa? Tambah satu segmen `2` per orang dengan topi di kepala.
+
+**Dua aturan yang tidak boleh dilanggar**, karena data lama rusak di sini:
+
+1. Tekan `0` **sebelum** mulai melepas atau memasang APD.
+2. Tekan label baru **setelah** APD-nya terpasang/terlepas penuh dan orangnya sudah diam di posisi.
+
+Setelah selesai:
+
+```
+.venv\Scripts\python training/dataset_stats.py --segments
+.venv\Scripts\python training/train_classifier.py --holdout-person E,F
+.venv\Scripts\python training/compare_classifiers.py --data "data/ppe-clf/raw/*.csv" --only blend_lr17_rule_0.3 --out-dir runs/ppe-clf/stage4 --out-model runs/ppe-clf/stage4/model.joblib
+```
+
+Hasilnya masuk ke `runs/ppe-clf/`, jadi model dan metrik yang sedang dipakai tidak tertimpa.
+
 ## Kenapa kita rekam data sendiri?
 
 YOLO cuma bilang "ada helm di sini", belum tentu helmnya **dipakai**. Di Stage 2 itu ditentukan aturan geometri buatan
