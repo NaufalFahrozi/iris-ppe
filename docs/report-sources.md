@@ -23,16 +23,37 @@ Catatan cara mengutip:
 - Contoh kalimat: "Sepanjang 2025 tercatat 319.382 klaim kecelakaan kerja pada program Jaminan Kecelakaan Kerja
   BPJS Ketenagakerjaan (Kemnaker, 2026), atau rata-rata lebih dari 870 klaim per hari." (319.382 / 365 ≈ 875)
 
+Angka korban, dibaca langsung dari siaran resmi Kemnaker pada 2026-12-23:
+
+| Yang dicatat | Angka | Status | Sumber |
+|---|---|---|---|
+| Klaim kecelakaan kerja 2025 | **319.224** | Terverifikasi | [Kemnaker, 4 Agustus 2026](https://www.kemnaker.go.id/news/detail/kemnaker-perkuat-ekosistem-k3-untuk-tingkatkan-pelindungan-pekerja) |
+| Meninggal / cacat | **9.834** / **4.133** | Terverifikasi | sama |
+| Pengawas ketenagakerjaan | 1 untuk sekitar 3.800 perusahaan | Terverifikasi | sama |
+
+Jumlah klaimnya beda sedikit dari Satu Data (319.382). Pakai satu sumber saja dalam satu laporan. Laporan Stage 4 memakai
+siaran resmi karena di sana ada angka korbannya. Angka ini mencakup semua penyebab, jadi jangan ditulis seolah semuanya
+karena APD.
+
 Belum terverifikasi (dari media/blog, **jangan dikutip** sebelum dicek ke sumber resmi):
-- "319.224 klaim dan 9.834 kematian pada 2025" ([harian.news](https://harian.news/319-224-klaim-kecelakaan-kerja-2025-menaker-bpjs-harus-jadi-motor-k3))
 - Sebaran per provinsi 2025, Jawa Timur terbanyak ([Databoks](https://databoks.katadata.co.id/ketenagakerjaan/statistik/69dc599b93235/sebaran-kasus-kecelakaan-kerja-di-ri-2025-jatim-terbanyak), [GoodStats](https://data.goodstats.id/statistic/indonesia-catat-319-ribu-kasus-kecelakaan-kerja-pada-2025-jawa-timur-terbanyak-Fejk9))
 - Klaim "29%/32% kecelakaan terjadi di konstruksi" ([CNBC Indonesia](https://www.cnbcindonesia.com/news/20250826131119-4-661455/angka-kecelakaan-kerja-di-ri-meningkat-biang-keroknya-terbongkar)) — definisi dan periodenya berbeda
+
+## Siapa yang paling rentan (tema isu sosial)
+
+| Yang dicatat | Isi | Status | Sumber |
+|---|---|---|---|
+| Pekerja konstruksi, Agustus 2026 | 9,87 juta orang | Terverifikasi | [BPS, 5 November 2026](https://www.bps.go.id/id/pressrelease/2026/11/05/169961/tingkat-pengangguran-terbuka-tpt-sebesar-4-75-persen-rata-rata-upah-buruh-sebesar-3-42-juta-rupiah.html) |
+| Pekerja informal, semua sektor | 85,73 juta orang (57,93%) | Terverifikasi | sama |
+| Rata-rata upah buruh konstruksi | Rp3,57 juta per bulan | Terverifikasi | sama |
+| APD untuk pekerja harian lepas | Di satu perusahaan di Tulungagung, helm, rompi, dan sepatu baru diberikan ke mandor. Pekerja harian lepas belum, dan perusahaan itu tidak punya tim K3 | Terverifikasi; **satu kasus, jangan digeneralisasi** | [Lestari, 2026, skripsi UIN Malang](http://etheses.uin-malang.ac.id/84339/) |
 
 ## Dasar hukum APD
 
 | Peraturan | Isi yang relevan | Status | Sumber |
 |---|---|---|---|
 | Permenakertrans No. PER.08/MEN/VII/2010 tentang Alat Pelindung Diri (ditetapkan 6 Juli 2010) | Pasal 2: pengusaha wajib menyediakan APD bagi pekerja/buruh di tempat kerja, sesuai SNI, tanpa biaya; Pasal 6: pekerja wajib memakai APD sesuai potensi bahaya; Pasal 9: sanksi mengacu UU No. 1 Tahun 1970 | Isi pasal dari ringkasan sekunder; **cek teks resmi di JDIH Kemnaker / peraturan.go.id** sebelum dikutip kata per kata | [pasal.id](https://pasal.id/peraturan/permen/permenakertrans-no-per-08-men-vii-2010-tahun-2010), [JDIH Kemnaker](https://jdih.kemnaker.go.id/peraturan?hal=47&page=1), [DDTC](https://perpajakan.ddtc.co.id/id/sumber-hukum/peraturan-pusat/peraturan-menteri-tenaga-kerja-dan-transmigrasi-per-08menvii2010) |
+| UU No. 27 Tahun 2026 tentang Pelindungan Ketenagakerjaan | Pasal 128 ayat 1: pemberi kerja wajib menerapkan K3. Pasal 130 ayat 3: sistem manajemen K3 wajib untuk perusahaan dengan paling sedikit 100 pekerja atau yang berisiko tinggi | Terverifikasi dari teks resmi | [peraturan.bpk.go.id](https://peraturan.bpk.go.id/Download/425330/UU%20Nomor%2027%20Tahun%202026.pdf) |
 | UU No. 1 Tahun 1970 tentang Keselamatan Kerja | Dasar hukum K3 di Indonesia | Umum dikenal; cek teks resmi | peraturan.go.id |
 
 ## Dataset (atribusi wajib di laporan)
