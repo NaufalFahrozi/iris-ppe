@@ -1,0 +1,68 @@
+<div class="stage" data-mode="gate">
+  <section class="board" data-tone="none" aria-live="polite">
+    <div class="simstrip" hidden><span>Simulasi</span></div>
+    <div class="ppe">
+      <figure class="sign" data-item="helmet"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="disc" cx="32" cy="32" r="30"/><g class="pic" transform="translate(32 33) scale(.66) translate(-32 -32)"><path d="M11 40a21 21 0 0 1 42 0z"/><rect x="5" y="42" width="54" height="8" rx="4"/><path class="cut" d="M27 20v14M37 20v14"/></g><path class="slash" d="M12 52L52 12"/></svg><figcaption></figcaption></figure>
+      <figure class="sign" data-item="vest"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="disc" cx="32" cy="32" r="30"/><g class="pic" transform="translate(32 32) scale(.66) translate(-32 -32)"><path d="M20 7h7l5 14 5-14h7l12 11-6 11v29H14V29L8 18z"/><path class="cut" d="M14 37h36M14 47h36"/></g><path class="slash" d="M12 52L52 12"/></svg><figcaption></figcaption></figure>
+    </div>
+    <div class="say">
+      <h1></h1>
+      <p class="reason"></p>
+      <p class="detail"></p>
+    </div>
+    <div class="act act-gate">
+      <svg viewBox="0 0 520 268" role="img">
+        <path class="road" d="M20 246H500"/>
+        <path class="body" d="M52 246V150a14 14 0 0 1 14-14h40a14 14 0 0 1 14 14v96z"/>
+        <path class="body" d="M452 246v-78h-14v-16h8v10h28v-10h8v16h-14v78z"/>
+        <g class="arm"><path class="beam" d="M86 154H462v22H86z"/><path class="stripe" d="M150 154h40l-14 22h-40zM230 154h40l-14 22h-40zM310 154h40l-14 22h-40zM390 154h40l-14 22h-40z"/></g>
+        <circle class="hub" cx="86" cy="165" r="21"/>
+        <text class="unknown" x="279" y="172" text-anchor="middle">Posisi palang tidak diketahui</text>
+      </svg>
+    </div>
+    <div class="act act-zone">
+      <p class="timer"><b></b><span></span></p>
+      <div class="rail"><i class="fill"></i><i class="tick t1"></i><i class="tick t2"></i><i class="needle"></i></div>
+      <div class="marks"><span class="m1"></span><span class="m2"></span></div>
+    </div>
+  </section>
+
+  <section class="flow">
+    <article class="step camera">
+      <header><h2><i>1</i>Kamera melihat</h2><p>YOLO26m mencari orang, kepala, helm, rompi</p></header>
+      <div class="view"><canvas width="960" height="540"></canvas></div>
+      <div class="people"></div>
+      <div class="nobody"><svg viewBox="0 0 150 196" aria-hidden="true"><circle cx="75" cy="50" r="25"/><path d="M15 194v-66q0-36 38-40h44q38 4 38 40v66z"/></svg><p></p></div>
+      <dl class="facts"><div><dt>Orang</dt><dd class="f-count"></dd></div><div><dt>Cahaya gambar</dt><dd class="f-light"></dd></div></dl>
+    </article>
+    <article class="step explain">
+      <header><h2><i>2</i>Ciri yang dibaca</h2><p class="for"></p></header>
+      <div class="rows"></div>
+      <div class="axis"><span>melawan</span><span>mendukung</span></div>
+      <div class="fallback"><p class="note"></p><ul></ul></div>
+    </article>
+    <article class="step model">
+      <header><h2><i>3</i>Model memutuskan</h2><p class="name"></p></header>
+      <p class="cls"></p>
+      <p class="conf"></p>
+      <div class="probs"></div>
+      <p class="score"></p>
+    </article>
+    <article class="step device">
+      <header><h2><i>4</i>ESP32 menjalankan</h2><p class="got"></p></header>
+      <div class="oled" role="img"><p></p><p></p><p></p><p></p></div>
+      <div class="leds"><span data-led="green"><i></i><em>Hijau</em></span><span data-led="yellow"><i></i><em>Kuning</em></span><span data-led="red"><i></i><em>Merah</em></span></div>
+      <dl class="outs"><div class="o-servo"><dt>Palang</dt><dd></dd></div><div class="o-buzzer"><dt>Buzzer</dt><dd></dd></div></dl>
+      <button type="button" class="reset">Reset alarm</button>
+      <p class="age"></p>
+      <p class="nodevice"></p>
+    </article>
+  </section>
+
+  <section class="foot">
+    <div class="history"><p class="cap"><span>2 menit terakhir</span><span>sekarang</span></p><div class="ribbon"></div></div>
+    <dl class="totals"></dl>
+    <div class="other"><p class="cap"></p><p class="ostate"><i></i><b></b></p><p class="oreason"></p></div>
+  </section>
+  <div class="frozen" role="alert" hidden><b>Tampilan berhenti diperbarui</b><span>Dashboard terputus dari servernya. Jangan pakai layar ini untuk memutuskan apa pun.</span></div>
+</div>

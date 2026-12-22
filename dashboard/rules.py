@@ -1,0 +1,59 @@
+"""Batas waktu dan arti tiap state, supaya dashboard, simulasi, dan firmware memakai angka yang sama.
+
+Batas waktu dibaca dari firmware/src/config.h. Kalau berkasnya tidak ada atau formatnya berubah, dipakai nilai cadangan
+yang sama dengan docs/design.md bagian 4.3.
+"""
+
+import re
+from pathlib import Path
+
+CONFIG_H = Path(__file__).resolve().parents[1] / "firmware" / "src" / "config.h"
+_FALLBACK = {"FAILSAFE_TIMEOUT_MS": 8000, "OPEN_WINDOW_MS": 5000, "GATE_REARM_MS": 2000, "ZONE_WARN_S": 3.0,
+             "ZONE_ALARM_S": 8.0}
+
+
+def read_constants(path: Path = CONFIG_H) -> dict[str, float]:
+    out = dict(_FALLBACK)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for name in out:
+        m = re.search(rf"\b{name}\s*=\s*([0-9.]+)", text)
+        if m:
+            out[name] = float(m[1])
+    return out
+
+
+_C = read_constants()
+FAILSAFE_S = _C["FAILSAFE_TIMEOUT_MS"] / 1000
+OPEN_WINDOW_S = _C["OPEN_WINDOW_MS"] / 1000
+REARM_S = _C["GATE_REARM_MS"] / 1000
+ZONE_WARN_S = _C["ZONE_WARN_S"]
+ZONE_ALARM_S = _C["ZONE_ALARM_S"]
+
+ITEM_LABEL = {"helmet": "Helm", "vest": "Rompi"}
+
+# state -> (nada tampilan, label pendek)
+STATE_VIEW = {
+    "GRANTED": ("ok", "Terbuka"),
+    "DENIED": ("stop", "Ditolak"),
+    "IDLE": ("idle", "Menunggu"),
+    "NORMAL": ("ok", "Aman"),
+    "WARNING": ("warn", "Peringatan"),
+    "ALARM": ("stop", "Alarm"),
+    "FAULT": ("fault", "Server hilang"),
+    "OFFLINE": ("off", "ESP32 putus"),
+}
+EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
+               "cleared": "Patuh kembali", "fault": "Gangguan", "recovered": "Pulih"}
+
+
+def missing_text(missing) -> str:
+    """["helmet","vest"] -> "Helm dan rompi"."""
+    names = [ITEM_LABEL.get(m, str(m)) for m in missing or []]
+    return " dan ".join([names[0], *(n.lower() for n in names[1:])]) if names else ""
+
+
+def seconds_text(s: float, digits: int = 1) -> str:
+    return f"{s:.{digits}f}".replace(".", ",")

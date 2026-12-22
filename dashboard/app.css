@@ -1,0 +1,62 @@
+/* Kerangka halaman dan penyesuaian widget Streamlit. Satuan `u` dijelaskan di live/live.css. */
+.stApp { --u: min(100vw / 1920, 100vh / 1080); background: #e6e9eb; font-variant-numeric: tabular-nums; }
+.stMainBlockContainer { padding: 0 0 24u; max-width: none; }
+.stMainBlockContainer > .stVerticalBlock { gap: 0; }
+.stElementContainer[data-stale="true"], .stFragment, [data-stale="true"] { opacity: 1 !important; }
+.stElementContainer:has(> .stHtml style) { display: none; }
+header.stAppHeader { background: transparent; height: 96u; min-height: 0; pointer-events: none; }
+header.stAppHeader button { pointer-events: auto; }
+header.stAppHeader .stStatusWidget { display: none; }  /* tulisan "Running" berkedip tiap pembaruan */
+
+/* Baris atas */
+.st-key-topbar { min-height: 96u; padding: 0 34u 0 92u; gap: 40u; flex-wrap: nowrap; align-items: center; }
+.logo { display: block; height: 46u; }
+.st-key-halaman button { height: 52u; min-height: 0; padding: 0 24u; }
+.st-key-halaman button p { font-size: 24u; font-weight: 600; line-height: 1; }
+.st-key-topbar .stVerticalBlock { gap: 0; }
+.chips { display: flex; justify-content: flex-end; align-items: center; gap: 28u; font-size: 23u; font-weight: 600; color: #16202a; white-space: nowrap; }
+.chip { display: flex; align-items: center; gap: 9u; }
+.chip.ok::before, .chip.bad::before { content: ""; width: 26u; height: 26u; flex: none; background: center / contain no-repeat; }
+.chip.ok::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%231b7a4b'/%3E%3Cpath d='M6.5 12.5l4 4 7-8' fill='none' stroke='white' stroke-width='2.6'/%3E%3C/svg%3E"); }
+.chip.bad::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E"); }
+.chip.bad { padding: 9u 14u; background: #b7242d; color: #fff; border-radius: 6u; }
+.chip.sim { padding: 9u 16u; background: #16202a; color: #fff; border-radius: 6u; }
+.clock { font-size: 30u; font-weight: 700; }
+
+/* Halaman riwayat, rekap, model */
+.st-key-page { padding: 4u 34u 0; gap: 18u; }
+.st-key-page h2 { font-size: 40u; font-weight: 700; padding: 0; line-height: 1.15; }
+.st-key-page h3 { font-size: 28u; font-weight: 700; padding: 0; line-height: 1.2; }
+.st-key-page .stMarkdown p, .st-key-page .stCaptionContainer p { font-size: 22u; line-height: 1.35; }
+.st-key-page .stCaptionContainer p { color: #45525e; font-size: 21u; }
+.st-key-page [data-testid="stMarkdownContainer"], .st-key-page [data-testid="stCaptionContainer"] { margin-bottom: 0; }
+.st-key-page [data-testid="stCaptionContainer"], .st-key-page [data-testid="stCaptionContainer"] p { color: #45525e; opacity: 1; font-size: 21u; }
+.st-key-page .stColumn > .stVerticalBlock { height: 100%; }
+.st-key-page .stColumn > .stVerticalBlock > div:has(> [class*="st-key-panel"]):last-child, .st-key-page .stColumn > .stVerticalBlock > [class*="st-key-panel"]:last-child { flex-grow: 1; }
+.st-key-page .stDownloadButton button p { font-size: 21u; }
+.st-key-page [class*="st-key-panel"] { background: #fff; border-radius: 12u; padding: 22u 26u; gap: 8u; }
+.st-key-page label p, .st-key-page .stButtonGroup button p { font-size: 21u; }
+.st-key-page .stButtonGroup button { padding-inline: 20u; }
+.figs { display: flex; flex-wrap: wrap; gap: 20u 64u; color: #16202a; }
+.figs div { display: flex; flex-direction: column; }
+.figs b { font-size: 50u; line-height: 1.1; font-weight: 700; }
+.figs b.none { font-size: 28u; line-height: 55u; font-weight: 500; color: #45525e; }
+.figs span { font-size: 21u; color: #45525e; }
+.legend { display: flex; flex-wrap: wrap; gap: 6u 24u; font-size: 21u; color: #45525e; }
+.legend i { display: inline-block; width: 16u; height: 16u; margin-right: 9u; border-radius: 3u; }
+.metrics { width: 100%; border-collapse: collapse; font-size: 23u; color: #16202a; }
+.metrics th { font-weight: 500; color: #45525e; text-align: right; padding: 9u 0; }
+.metrics td { text-align: right; padding: 11u 0; border-top: 1px solid #d5dbdf; font-weight: 500; }
+.metrics tr.used td { font-weight: 700; }
+.metrics th:first-child, .metrics td:first-child { text-align: left; }
+.metrics .low { font-weight: 700; text-decoration: underline; text-underline-offset: 5u; text-decoration-thickness: 2u; }
+
+@media (max-width: 900px) {
+  .stApp { --u: .66px; }
+  .st-key-topbar { height: auto; flex-wrap: wrap; padding: 60px 16px 12px; }
+  .chips { flex-wrap: wrap; justify-content: flex-start; }
+}
+
+/* Pemberitahuan di bawah, supaya tidak menutupi papan putusan */
+[data-testid="stToastContainer"] { --u: min(100vw / 1920, 100vh / 1080); top: auto !important; bottom: 20u !important; }
+[data-testid="stToast"], [data-testid="stToast"] p { font-size: 21u; }

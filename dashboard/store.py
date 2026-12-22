@@ -9,11 +9,13 @@ Topic (docs/design.md bagian 5), semua di bawah <prefix>/<node>/...:
   detection.prediction       -> stage 3: hasil classifier sklearn {"cls","conf","model","violation_s"(,"probs")}
                                 cls: PATUH | TANPA_HELM | TANPA_ROMPI | TANPA_APD | KOSONG
   detection.frame_brightness -> stage 3: kecerahan frame kamera 0..1 (kondisi cahaya dari kamera itu sendiri)
+  explain                    -> stage 4: alasan keputusan classifier untuk satu orang (maks. 2 Hz, boleh tidak ada)
   <prefix>/server/heartbeat  -> server vision hidup
 """
 
 import csv
 import json
+import math
 import os
 import ssl
 import sys
@@ -31,7 +33,18 @@ import iris_mqtt  # noqa: E402  (konfigurasi broker & prefix dari .env)
 DATA_DIR = Path(__file__).resolve().parent / "data"
 EVENT_CSV = DATA_DIR / "events.csv"
 HISTORY_S = 30 * 60  # data yang disimpan di memori
-LEAVES = ("status", "event", "detection")  # prediksi classifier ikut di dalam detection
+STATUS_STALE_S = 15  # status node lebih tua dari ini dianggap putus (ESP32 mengirim tiap 5 s)
+LEAVES = ("status", "event", "detection", "explain")  # prediksi classifier ikut di dalam detection
+
+
+def number(x) -> float | None:
+    """Angka JSON yang sah, atau None. bool dan NaN ditolak."""
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+
+def normalize_class(cls) -> str:
+    """Nama kelas huruf besar; KURANG_* disamakan dengan TANPA_* seperti di firmware."""
+    return str(cls or "").strip().upper().replace("KURANG_", "TANPA_")
 
 
 def normalize_prediction(p: dict) -> dict | None:
@@ -39,14 +52,27 @@ def normalize_prediction(p: dict) -> dict | None:
     cls = p.get("cls")
     if not cls:
         return None
-    conf = p.get("conf")
-    return {**p, "cls": str(cls).upper(), "conf": float(conf) if isinstance(conf, (int, float)) else None}
+    return {**p, "cls": normalize_class(cls), "conf": number(p.get("conf"))}
+
+
+def normalize_explain(e: dict) -> dict | None:
+    """Payload explain yang sudah diperiksa, atau None kalau bentuknya tidak bisa dipakai."""
+    cls, top = e.get("cls"), e.get("top")
+    if not cls or not isinstance(top, list):
+        return None
+    rows = [{"feature": str(r.get("feature", "")), "label": str(r.get("label") or r.get("feature") or "?"),
+             "value": number(r.get("value")), "contrib": number(r.get("contrib"))}
+            for r in top[:5] if isinstance(r, dict)]
+    rows = [r for r in rows if r["contrib"] is not None]
+    p = e.get("p") if isinstance(e.get("p"), dict) else {}
+    return {"cls": normalize_class(cls), "track": e.get("track"), "top": rows,
+            "p": {normalize_class(k): number(v) for k, v in p.items() if number(v) is not None}} if rows else None
 
 
 class Store:
-    def __init__(self, log_csv: bool = True):
+    def __init__(self, log_csv: bool = True, started: float | None = None):
         self.lock = threading.Lock()
-        self.started = time.time()
+        self.started = time.time() if started is None else started
         self.log_csv = log_csv
         self.nodes: dict[str, dict] = {}         # node -> status terakhir (+ "_rx")
         self.heartbeat: dict | None = None       # heartbeat server terakhir (+ "_rx")
@@ -54,8 +80,12 @@ class Store:
         self.events: deque = deque()             # event dict (+ "_rx", "node")
         self.brightness: deque = deque()         # (t, node, kecerahan frame kamera 0..1)
         self.predictions: deque = deque()        # (t, node, {"cls","conf","model",...})
+        self.states: deque = deque()             # [mulai, node, state, terakhir terlihat]
+        self.totals: dict[str, dict] = {}        # node -> hitungan sejak dashboard dibuka (tidak ikut dipangkas)
         self.latest_brightness: dict[str, tuple] = {}  # node -> (waktu terima, kecerahan)
         self.latest_prediction: dict[str, dict] = {}   # node -> prediksi terakhir (+ "_rx")
+        self.latest_persons: dict[str, tuple] = {}     # node -> (waktu terima, daftar orang)
+        self.latest_explain: dict[str, dict] = {}      # node -> alasan terakhir (+ "_rx")
 
     # ---- Masukan data (dipanggil MQTT atau simulator) ----
     def ingest(self, node: str, leaf: str, data: dict, retained: bool = False, now: float | None = None):
@@ -66,22 +96,46 @@ class Store:
             elif leaf == "status":
                 # status retained lama tetap ditampilkan, ditandai sebagai data lama
                 self.nodes[node] = {**data, "_rx": now if not retained else now - 3600}
+                if not retained:
+                    self._add_state(node, str(data.get("state", "OFFLINE")), now)
             elif leaf == "detection":
-                persons = data.get("persons", [])
+                raw = data.get("persons")
+                persons = [p for p in raw if isinstance(p, dict)] if isinstance(raw, list) else []
                 compliant = sum(1 for p in persons if p.get("helmet") and p.get("vest"))
                 self.detections.append((now, node, len(persons), compliant))
+                self._count(node, "persons", len(persons))
+                self._count(node, "compliant", compliant)
+                self.latest_persons[node] = (now, persons)
                 if isinstance(data.get("prediction"), dict):
                     self._add_prediction(node, data["prediction"], now)
-                light = data.get("frame_brightness")
-                if isinstance(light, (int, float)) and not isinstance(light, bool):
-                    self.brightness.append((now, node, float(light)))
-                    self.latest_brightness[node] = (now, float(light))
+                light = number(data.get("frame_brightness"))
+                if light is not None:
+                    self.brightness.append((now, node, light))
+                    self.latest_brightness[node] = (now, light)
+            elif leaf == "explain" and not retained:
+                explain = normalize_explain(data)
+                if explain:
+                    self.latest_explain[node] = {**explain, "_rx": now}
             elif leaf == "event" and not retained:
                 event = {**data, "node": data.get("node", node), "_rx": now}
                 self.events.append(event)
+                self._count(event["node"], str(event.get("type")), 1)
                 if self.log_csv:
                     self._log_event(event)
             self._trim(now)
+
+    def _count(self, node, name, n):
+        total = self.totals.setdefault(node, {})
+        total[name] = total.get(name, 0) + n
+
+    def _add_state(self, node, state, now):
+        last = next((s for s in reversed(self.states) if s[1] == node), None)
+        if last and last[2] == state and now - last[3] <= STATUS_STALE_S:
+            last[3] = now
+            return
+        if last and now - last[3] <= STATUS_STALE_S:
+            last[3] = now  # state lama berlaku sampai saat berganti
+        self.states.append([now, node, state, now])
 
     def _add_prediction(self, node, raw, now):
         pred = normalize_prediction(raw)
@@ -92,7 +146,8 @@ class Store:
 
     def _trim(self, now):
         for q, t_of in ((self.detections, lambda x: x[0]), (self.brightness, lambda x: x[0]),
-                        (self.predictions, lambda x: x[0]), (self.events, lambda x: x["_rx"])):
+                        (self.predictions, lambda x: x[0]), (self.events, lambda x: x["_rx"]),
+                        (self.states, lambda x: x[3])):
             while q and now - t_of(q[0]) > HISTORY_S:
                 q.popleft()
 
@@ -107,19 +162,26 @@ class Store:
                         e.get("level"), "+".join(e.get("missing", [])), e.get("person_count"), e.get("duration_s")])
 
     # ---- Snapshot untuk UI (salinan, aman dibaca tanpa lock) ----
-    def snapshot(self):
+    def latest(self):
+        """Keadaan terakhir saja, tanpa menyalin riwayat 30 menit. Untuk tampilan langsung yang sering digambar."""
         with self.lock:
             return {
                 "nodes": {k: dict(v) for k, v in self.nodes.items()},
                 "heartbeat": dict(self.heartbeat) if self.heartbeat else None,
-                "detections": list(self.detections),
-                "events": list(self.events),
-                "brightness": list(self.brightness),
-                "predictions": list(self.predictions),
                 "latest_brightness": dict(self.latest_brightness),
                 "latest_prediction": {k: dict(v) for k, v in self.latest_prediction.items()},
+                "latest_persons": dict(self.latest_persons),
+                "latest_explain": {k: dict(v) for k, v in self.latest_explain.items()},
+                "states": [tuple(s) for s in self.states],
+                "totals": {k: dict(v) for k, v in self.totals.items()},
                 "started": self.started,
             }
+
+    def snapshot(self):
+        latest = self.latest()
+        with self.lock:
+            return {**latest, "detections": list(self.detections), "events": list(self.events),
+                    "brightness": list(self.brightness), "predictions": list(self.predictions)}
 
 
 class MqttSource:
@@ -162,7 +224,10 @@ class MqttSource:
         if not isinstance(data, dict):
             return
         parts = msg.topic.split("/")
-        self.store.ingest(parts[-2], parts[-1], data, retained=msg.retain)
+        try:
+            self.store.ingest(parts[-2], parts[-1], data, retained=msg.retain)
+        except (TypeError, ValueError, AttributeError) as exc:  # broker publik: payload aneh jangan memutus koneksi
+            print(f"[DASHBOARD] payload diabaikan di {msg.topic}: {exc}", flush=True)
 
     def send_reset(self, node: str) -> bool:
         if not self.connected:
