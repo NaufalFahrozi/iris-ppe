@@ -55,6 +55,25 @@ ini, jadi label `head` diisi pseudo-label dari model SH17 (conf ≥ 0,5). Hasil:
 
 Hasil di `runs/train/<name>/` (tidak di-commit). Metrik untuk laporan disalin ke `docs/assets/`.
 
+### Riwayat run YOLO26m (29 Okt 2026, RTX 4050 6 GB, imgsz 640)
+
+| Run | Data | Hasil |
+|---|---|---|
+| Probe | SH17-IRIS, 1 epoch | 420 detik per epoch termasuk validasi; autobatch memilih batch 3 (±2,1 GB VRAM) |
+| 1 `sh17-yolo26m` | SH17-IRIS | Berhenti di epoch 21 karena `patience 20` terlalu pendek. AP50 val SH17 (best): person 0,92, head 0,92, helmet 0,62, safety-vest 0,35 |
+| 2 `merged-yolo26m` | + Construction-PPE | Dihentikan di epoch 10 (mAP50 val gabungan 0,804) untuk diganti run 3 |
+| 3 `all-yolo26m` (**dipakai**) | + Construction Site Safety, Safety Helmet & Reflective Jacket, HardHat-Vest v3 (17.313 gambar train) | 38 epoch. Val SH17 mAP50 0,748 (helmet 0,64, safety-vest 0,51); val gabungan 0,868; test publik 0,846. Rincian: `docs/assets/model/metrics.md` |
+
+Setelan run 3: mulai dari best run 2, AdamW lr0 0,0005, cos LR, warmup 1, maks 40 epoch, `patience 25`, `--time 7`,
+batch 4. Dataset tambahan disiapkan dengan `prepare_extra.py` dan digabung dengan `build_merged.py`.
+
+Yang perlu diingat kalau melatih ulang:
+
+- Batch 8 pernah membuat laptop mati mendadak saat validasi (penyebab pasti tidak diketahui). Batch 4, workers 4 aman.
+- Kotak helm di HardHat-Vest membungkus seluruh kepala, sedangkan SH17 hanya helmnya, jadi mAP50-95 helm bisa
+  sedikit terpengaruh.
+- `yolo26s` tidak dilatih karena `yolo26m` sudah 77-80 FPS di imgsz 640 (`model.track`, tanpa beban lain).
+
 ## 3. Classifier APD scikit-learn (stage 3)
 
 Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
