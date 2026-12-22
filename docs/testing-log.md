@@ -259,6 +259,10 @@ bukan menghemat kode, jadi dicatat terpisah:
 |---|---|---|---|
 | Ditambah validasi data, alarm zona, dan LED lebih dulu | 1.199.765 byte | 61,0% | 50.164 byte |
 | Ditambah broker lokal dan mDNS | 1.236.529 byte | 62,9% | 52.276 byte |
+| Ditambah perbaikan H10–H13, versi yang akan di-flash ke board | 1.236.845 byte | 62,9% | 52.284 byte |
+
+Tanpa `local_broker.h`, seperti di CI, hasilnya 1.200.341 byte. Versi platform dan paket Arduino dikunci sejak 23 Desember.
+Sebelum itu CI memakai versi yang lebih baru dari laptop, jadi ukurannya berbeda.
 
 **Umur frame kamera** (`vision/bench_camera.py`, webcam tiruan 30 FPS, GPU RTX 4050). Umur frame = jarak dari frame
 keluar kamera sampai mulai diproses YOLO. FPS tidak berubah, sekitar 30.
@@ -343,3 +347,21 @@ tanpa jembatan, ESP32 virtual, dan dashboard. Webcam dan board fisik belum ikut.
 | G2 | Dashboard memakai broker lokal | Tersambung dengan sertifikat dan login broker lokal | Dari pembacaan kode, dashboard belum memuat sertifikat broker lokal. Sekarang memakai pengaturan yang sama dengan vision | Lulus setelah diperbaiki |
 | G3 | Peluang model berbalik, putusan masih ditahan voting 1 detik | Layar tidak tampak bertentangan | Awalnya tertulis "Tanpa helm, yakin 41%" padahal patuh 55%. Sekarang tertulis "Mulai berubah ke patuh 55%" | Lulus setelah diperbaiki |
 | G4 | Dashboard dari perangkat lain di WiFi | Tidak bisa dibuka, karena ada tombol Reset alarm tanpa login | Awalnya terbuka ke jaringan. Sekarang hanya mendengar di 127.0.0.1 | Lulus setelah diperbaiki |
+| G5 | Jalan terus 1 jam | Tidak ada bagian yang mati, tersendat, atau makin boros memori | Lihat di bawah | Lulus di laptop, **belum diuji di board** |
+
+**G5, uji 1 jam** (23 Desember 2026, 03.44–04.45 WITA, commit `e91d46c`). Webcam tiruan (video 640x480 30 FPS), YOLO dan
+classifier asli, broker lokal tanpa jembatan, ESP32 virtual mode gerbang, dan satu halaman dashboard terbuka. Mulai menit
+ke-48 browser Zen juga dipakai memutar musik.
+
+| Yang diukur | Hasil |
+|---|---|
+| FPS | rata-rata 30,00; menit terendah 29,83 (108.590 frame) |
+| Umur gambar | median 17,6 ms; p90 19,4 ms; p99 27,6 ms; paling lama 294 ms |
+| Jeda antar-keputusan di atas 0,1 detik | 2 kali berurutan di menit ke-43, paling lama 0,31 detik; sebabnya belum diketahui |
+| Status ESP32 virtual | 0 `FAULT`; palang terbuka 353 kali, ditolak 333 kali; jeda status paling lama 5 detik, sesuai jadwalnya |
+| Exception di halaman dashboard | 0 dari 60 pemeriksaan |
+| Memori privat, menit 22–61 | vision 2.817 → 2.775 MB, dashboard 600 → 604 MB, broker 2 MB, ESP32 virtual 16 MB |
+| GPU | median 40%, suhu 51–61 °C |
+
+Memori privat baru dicatat sejak menit ke-22, karena angka sebelumnya ikut turun saat Windows memangkas memori. Uji ini
+membuktikan sisi laptop saja: ESP32, WiFi, webcam, dan suhu rakitan belum ikut.
