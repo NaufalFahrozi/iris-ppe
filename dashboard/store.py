@@ -68,6 +68,15 @@ def normalize_explain(e: dict) -> dict | None:
             "p": {normalize_class(k): number(v) for k, v in p.items() if number(v) is not None}} if rows else None
 
 
+def normalize_status(data: dict) -> dict:
+    """Broker publik bisa ditulisi siapa pun. Isi yang jenisnya salah dibuang, bukan membuat halaman error."""
+    missing = data.get("missing")
+    return {**data, "state": str(data.get("state") or "OFFLINE"), "cls": str(data.get("cls") or ""),
+            "missing": [m for m in missing if isinstance(m, str)] if isinstance(missing, list) else [],
+            "person_count": int(number(data.get("person_count")) or 0),
+            "violation_s": number(data.get("violation_s")) or 0.0, "conf": number(data.get("conf"))}
+
+
 class Store:
     def __init__(self, log_csv: bool = True, started: float | None = None):
         self.lock = threading.Lock()
@@ -93,10 +102,11 @@ class Store:
             if leaf == "heartbeat":
                 self.heartbeat = {**data, "_rx": now}
             elif leaf == "status":
+                data = normalize_status(data)
                 # status retained lama tetap ditampilkan, ditandai sebagai data lama
                 self.nodes[node] = {**data, "_rx": now if not retained else now - 3600}
                 if not retained:
-                    self._add_state(node, str(data.get("state", "OFFLINE")), now)
+                    self._add_state(node, data["state"], now)
             elif leaf == "detection":
                 raw = data.get("persons")
                 persons = [p for p in raw if isinstance(p, dict)] if isinstance(raw, list) else []

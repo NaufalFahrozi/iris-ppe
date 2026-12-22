@@ -123,6 +123,16 @@ def test_zone_escalation():
     assert "langsung alarm" in build(s, "zoneA")["board"]["detail"]
 
 
+def test_held_alarm_without_people():
+    """Firmware menahan alarm 2 s setelah orangnya hilang; saat itu tidak ada APD yang bisa disebut kurang."""
+    for state in ("WARNING", "ALARM"):
+        s = store()
+        status(s, state, node="zoneA", cls="kosong")
+        v = build(s, "zoneA")
+        assert v["board"]["reason"] == "Orangnya baru saja hilang dari kamera", v["board"]
+        assert v["device"]["oled"][2] == "Orang tidak terlihat"
+
+
 def test_explain_contract():
     s = store()
     detect(s, [(False, True, 1.0)])
@@ -162,6 +172,13 @@ def test_bad_payloads_are_ignored():
     s.ingest("gate1", "detection", {"persons": None, "prediction": {"cls": "PATUH", "conf": "x", "probs": [1]}}, now=T)
     s.ingest("gate1", "detection", {"persons": [1, {"id": 1}], "frame_brightness": "terang"}, now=T)
     status(s, "HAL_BARU", missing=None)
+    build(s)
+    for bad in ({"violation_s": "abc"}, {"missing": 5}, {"missing": [1, "helmet"]}, {"person_count": "dua"}, {"conf": [1]},
+                {"cls": 7}, {"cls": None}):
+        for node, state in (("gate1", "DENIED"), ("zoneA", "ALARM")):
+            status(s, state, node=node, **bad)
+            build(s, node)
+    status(s, ["x"])
     build(s)
 
     class Msg:

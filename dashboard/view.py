@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from features import MODEL_FEATURES
-from rules import (FAILSAFE_S, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_WARN_S, missing_text, seconds_text)
+from rules import (FAILSAFE_S, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S, missing_text, seconds_text)
 from store import STATUS_STALE_S
 
 METRICS_JSON = Path(__file__).resolve().parents[1] / "docs" / "assets" / "classifier" / "metrics.json"
@@ -163,10 +163,14 @@ def _board(zone, state, status, persons, pred, violation, vision):
         return board("Zona aman", "Tidak ada orang di zona" if not count else "Helm dan rompi dipakai" if count == 1
                      else f"Semua {count} orang memakai helm dan rompi",
                      f"Peringatan mulai {warn} detik, alarm mulai {alarm} detik tanpa APD.")
+    if cls == "KOSONG" and state in ("WARNING", "ALARM"):  # masa tunggu ZONE_EMPTY_HOLD_MS di firmware
+        return board("Peringatan" if state == "WARNING" else "Alarm", "Orangnya baru saja hilang dari kamera",
+                     f"Berhenti sendiri kalau zona tetap kosong {ZONE_EMPTY_S:.0f} detik.")
+    worn = f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}"
     if state == "WARNING":
-        return board("Peringatan", f"{item} tidak dipakai", f"Alarm berbunyi kalau lewat {alarm} detik.")
+        return board("Peringatan", worn, f"Alarm berbunyi kalau lewat {alarm} detik.")
     if state == "ALARM":
-        return board("Alarm", f"{item} tidak dipakai",
+        return board("Alarm", worn,
                      f"Tanpa helm dan rompi langsung alarm, tidak menunggu {alarm} detik."
                      if len(missing) > 1 and violation < ZONE_ALARM_S else
                      "Alarm berhenti sendiri begitu APD dipakai lagi.")
@@ -283,7 +287,7 @@ def oled_lines(node, state, status) -> list[str]:
     item = " + ".join(n for k, n in (("helmet", "HELM"), ("vest", "ROMPI")) if k in missing) or f"kelas {cls}"
     ml = {"ml": "ML", "rule": "RULE", "test": "TEST"}.get(status.get("driver"), "ML")
     pred = f"{ml} {cls}" + (f" {conf * 100:.0f}%" if isinstance(conf, (int, float)) else "") if cls else ""
-    held = f"{item} {float(status.get('violation_s') or 0):.0f}s"
+    held = "Orang tidak terlihat" if cls.lower() == "kosong" else f"{item} {float(status.get('violation_s') or 0):.0f}s"
     title, line1, line2 = {
         "FAULT": ("OFFLINE", "Vision tidak aktif",
                   "Gerbang terkunci" if node.startswith("gate") else "Monitoring berhenti"),
