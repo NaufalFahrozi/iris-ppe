@@ -36,6 +36,10 @@ jobs:
       - run: python vision/test_preview_server.py
       - run: python training/test_person_split.py
       - run: python dashboard/test_view.py
+      - name: Broker bridge between two Mosquitto brokers
+        run: |
+          sudo apt-get install -y -q mosquitto && sudo systemctl stop mosquitto || true
+          python broker/test_bridge.py
 
   firmware-logic:
     name: Firmware logic on a simulated ESP32

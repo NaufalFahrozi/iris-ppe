@@ -93,7 +93,7 @@ static const char LOCAL_BROKER_CA[] = R"EOF(
     print(f"Siap. Nama {host}.local, IP {ip}. Flash ulang firmware supaya ESP32 mengenal broker ini.")
 
 
-def write_config(prefix: str, bridge: bool, port: int) -> Path:
+def write_config(prefix: str, port: int) -> Path:
     # ESP32 (user node) tidak boleh berpura-pura jadi server vision, dan sebaliknya
     (LOCAL / "acl").write_text(f"""user server
 topic readwrite {prefix}/#
@@ -121,21 +121,6 @@ log_type error
 log_type warning
 log_type notice
 """
-    if bridge:
-        import certifi
-        conf += f"""
-connection iris-cloud
-address broker.hivemq.com:8883
-bridge_cafile {Path(certifi.where()).as_posix()}
-bridge_protocol_version mqttv50
-remote_clientid iris-bridge-{secrets.token_hex(4)}
-cleansession true
-notifications false
-restart_timeout 5 30
-topic {prefix}/# out 0
-topic {prefix}/+/status in 0
-topic {prefix}/+/event in 0
-"""
     path = LOCAL / "mosquitto.conf"
     path.write_text(conf, encoding="ascii")
     return path
@@ -145,13 +130,25 @@ def run(bridge: bool, port: int) -> None:
     if not (LOCAL / "server.crt").exists():
         sys.exit("Jalankan `local_broker.py setup` dulu.")
     from dotenv import load_dotenv
+    load_dotenv(LOCAL / "client.env", override=True)
     load_dotenv(ROOT / ".env")
+    os.environ["MQTT_PORT"] = str(port)
     prefix = os.getenv("MQTT_TOPIC_PREFIX", "sic8-montblanc/iris")
     print(f"[BROKER] port {port}, IP {lan_ip()}, prefix {prefix}, jembatan {'ke broker.hivemq.com' if bridge else 'mati'}", flush=True)
+    broker = subprocess.Popen([tool("mosquitto"), "-c", str(write_config(prefix, port))])
+    link = None
     try:
-        sys.exit(subprocess.run([tool("mosquitto"), "-c", str(write_config(prefix, bridge, port))]).returncode)
+        if bridge:
+            from bridge import from_env
+            link = from_env(prefix)
+            link.start()
+        sys.exit(broker.wait())
     except KeyboardInterrupt:
         pass
+    finally:
+        if link:
+            link.stop()
+        broker.terminate()
 
 
 def main() -> None:
