@@ -7,8 +7,10 @@ Topic dan payload: docs/design.md bagian 5.
 
 import json
 import os
+import re
 import socket
 import ssl
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -68,6 +70,35 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
     if not client.is_connected():
         raise ConnectionError(f"Tidak bisa terhubung ke {HOST}:{PORT}")
     return client
+
+
+_claims = {}  # nama kunci -> berkas, tetap terbuka selama proses hidup
+
+
+def claim_node(node: str) -> None:
+    """Satu pengirim detection per node di laptop ini. Dua proses (jendela vision lama, atau simulator) membuat ESP32
+    menerima dua putusan bergantian. Kuncinya lepas sendiri saat proses mati."""
+    name = re.sub(r"\W+", "-", f"iris-{PREFIX}-{node}") + ".lock"
+    if name in _claims:
+        return
+    path = Path(tempfile.gettempdir()) / name
+    try:
+        f = open(path, "a+")
+    except OSError as exc:
+        raise SystemExit(f"[MQTT] berkas kunci {path} tidak bisa dibuka ({exc.strerror}). Hapus berkas itu lalu coba lagi.") from None
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        raise SystemExit(f"[MQTT] node {node} sudah dikirimi data oleh vision atau simulator lain di laptop ini. "
+                         "Tutup jendela itu dulu.") from None
+    _claims[name] = f
 
 
 def _warn_other_broker() -> None:

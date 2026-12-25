@@ -81,6 +81,7 @@ def main() -> None:
     ap.add_argument("--rate", type=float, default=2.0, help="detection per detik")
     ap.add_argument("--loop", action="store_true", help="ulangi scenario terus")
     args = ap.parse_args()
+    iris_mqtt.claim_node(args.node)
     while True:
         run(args.node, SCENARIOS[args.scenario], args.rate, stop_heartbeat=not args.loop)
         if not args.loop:

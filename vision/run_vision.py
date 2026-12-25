@@ -26,7 +26,7 @@ import numpy as np
 from ultralytics import YOLO
 
 import iris_mqtt
-from camera import LatestFrame
+from camera import LatestFrame, shown_source
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
 from explain import ExplainPublisher
 from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
@@ -110,6 +110,8 @@ def main() -> None:
     ap.add_argument("--preview-port", type=int, default=None,
                     help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); bawaan mati")
     args = ap.parse_args()
+    if not args.no_mqtt:
+        iris_mqtt.claim_node(args.node)
 
     model = YOLO(args.weights)
     roi = parse_roi(args.roi)
@@ -134,7 +136,7 @@ def main() -> None:
     tracker = ComplianceTracker()
     preview = open_preview(args.node, args.preview_port)
     source = int(args.source) if args.source.isdigit() else args.source
-    print(f"[VISION] weights={args.weights.name} source={args.source} node={args.node} roi={roi} "
+    print(f"[VISION] weights={args.weights.name} source={shown_source(args.source)} node={args.node} roi={roi} "
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
     fps, last_pub, last_hb, last_log, frames = 0.0, 0.0, 0.0, time.time(), 0
@@ -152,6 +154,11 @@ def main() -> None:
             item = camera.get()
             if item:  # tanpa frame baru: tidak ada heartbeat, ESP32 masuk FAULT sendiri
                 yield model.track(item[0], **track_args)[0], item[1]
+            elif args.show:  # jendela jangan berhenti di gambar terakhir, dan q harus tetap bisa dipakai
+                cv2.imshow("IRIS vision", cv2.putText(np.zeros((240, 640, 3), np.uint8), "Kamera tidak memberi gambar",
+                                                      (60, 130), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 200, 255), 2))
+                if cv2.waitKey(1) & 0xFF == ord("q"):
+                    return
         for _ in range(max(1, args.loop)):
             for r in model.track(source, stream=True, **track_args):
                 yield r, time.perf_counter()
@@ -187,7 +194,8 @@ def main() -> None:
             ppe = [dict(zip(("helmet", "vest"), ppe_from_cls(max(pr, key=pr.get)))) for pr in smoothed]
         else:
             raw, smoothed, ppe = None, [None] * len(persons), rule
-        states = [tracker.update(tid, a["helmet"], a["vest"], now, box) for (tid, box), a in zip(persons, ppe)]
+        visible = {tid for tid, _ in persons}
+        states = [tracker.update(tid, a["helmet"], a["vest"], now, box, visible) for (tid, box), a in zip(persons, ppe)]
         for st, pr in zip(states, smoothed):  # kelas final konsisten dengan helm/rompi hasil voting
             st["cls"] = cls_from_ppe(st["helmet"], st["vest"])
             st["conf"] = round(pr.get(st["cls"], 0.0), 3) if pr else 1.0
