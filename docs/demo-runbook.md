@@ -12,6 +12,9 @@ lama untuk simulasi Wokwi ada di riwayat git (commit `8f3bcaf`).
 - Hotspot 2,4 GHz WPA2.
 - Siapkan helm dan rompi.
 
+Tombol uji lama di D25, D26, dan D27 harus sudah dicabut sebelum memasang firmware apa pun dari versi ini, karena
+ketiga pin itu sekarang keluaran untuk layar. Tombol yang tertekan akan mengorsletkannya ke GND.
+
 Kalau rakitannya baru dibongkar atau dipasang ulang, cek kabelnya dulu dengan `pio run -d firmware -e esp32cek -t upload`.
 Semua keluaran menyala bergiliran tanpa WiFi dan kamera. Setelah itu pasang lagi firmware aslinya (`-e esp32dev`).
 
@@ -49,7 +52,7 @@ Deteksi paling stabil kalau orangnya menghadap kamera, helmnya berwarna terang, 
 | OLED tetap `OFFLINE` padahal vision jalan | Node tidak cocok dengan kabel `ROLE` | Gerbang memakai `gate1`, zona memakai `zoneA` |
 | Serial tidak pernah `[MQTT] connected` | Hotspot 5 GHz atau internet putus | Pindahkan hotspot ke 2,4 GHz; firmware mencoba lagi tiap 5 detik |
 | Layar pekerja `TUNGGU` | Ada orang yang baru terlihat, atau data tersendat. OLED menulis yang mana | Tunggu 1–8 detik. Kalau terus muncul, cek jaringan |
-| Layar pekerja terbalik | Colokan DIN ada di sisi kanan | Ubah `MATRIX_DIN_LEFT` di `firmware/src/config.h` |
+| Layar pekerja terbalik | Modulnya berbeda, atau colokan DIN terpasang di kiri | Ubah `MATRIX_DIN_LEFT` di `firmware/src/config.h` |
 | Jendela vision tidak muncul | Webcam dipakai aplikasi lain, atau nomornya bergeser | Tutup aplikasi itu, coba nomor kamera lain |
 | Helm atau rompi tidak terdeteksi (`H:N`, `V:N`) | Terlalu jauh, gelap, atau membelakangi kamera | Maju ke 2–3 meter, tambah cahaya |
 | Vision menolak jalan karena node sudah dipakai | Vision lain masih mengirim ke node yang sama | Tutup yang lama dulu |

@@ -245,7 +245,7 @@ dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
 | `MATRIX_INTENSITY` | 3 (0–15) | Terang layar pekerja |
 | `MATRIX_WORD_MS` | 800 | Lama tiap kata saat bergantian |
-| `MATRIX_DIN_LEFT` | true | Colokan DIN di kiri kalau dilihat dari depan; ganti kalau tulisannya terbalik |
+| `MATRIX_DIN_LEFT` | false | Colokan DIN di kanan kalau dilihat dari depan; ganti kalau tulisannya terbalik |
 | `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
 
 **WiFi:** SSID & password hotspot di `firmware/src/secrets.h` (salin dari `secrets.example.h`; masuk `.gitignore`).

@@ -47,8 +47,8 @@ static uint8_t mirrored(uint8_t b) {
   return r;
 }
 
-// `pixels`: bit 31 = titik paling kiri. Modul umum (FC-16) tegak kalau colokan DIN-nya di kanan; di kotak kami
-// colokannya di kiri, jadi gambarnya diputar 180 derajat.
+// `pixels`: bit 31 = titik paling kiri. Modul umum (FC-16) tegak kalau colokan DIN-nya di kanan, dan begitu
+// juga pemasangan kami. Kalau dipasang terbalik, gambarnya diputar 180 derajat.
 static void sendRow(int row, uint32_t pixels) {
   digitalWrite(PIN_MATRIX_CS, LOW);
   for (int chip = CHIPS - 1; chip >= 0; chip--) {  // yang dikirim duluan sampai ke chip terjauh dari DIN

@@ -56,7 +56,7 @@ void pinMode(int, int) {}
 int digitalRead(int pin) { auto it = pinsIn.find(pin); return it == pinsIn.end() ? HIGH : it->second; }
 
 // Empat chip MAX7219 berantai, seperti di datasheet: 16 bit terakhir yang masuk milik chip terdekat ke DIN. Gambarnya
-// dilaporkan seperti terlihat dari depan dengan colokan DIN di kiri, yaitu modul FC-16 yang diputar 180 derajat.
+// dilaporkan seperti terlihat dari depan dengan colokan DIN di kanan, posisi tegak modul FC-16.
 struct MatrixMock {
   static constexpr int DIN = 25, CS = 26, CLK = 27;
   int level[3] = {1, 1, 1};
@@ -79,7 +79,7 @@ struct MatrixMock {
   void show() {
     std::string s;
     for (int row = 0; row < 8; row++) {
-      for (int x = 0; x < 32; x++) s += digit[x / 8][8 - row] >> (x % 8) & 1 ? '#' : '.';
+      for (int x = 0; x < 32; x++) s += digit[(31 - x) / 8][row + 1] >> ((31 - x) % 8) & 1 ? '#' : '.';
       s += row < 7 ? "/" : "";
     }
     for (int chip = 0; chip < 4; chip++)

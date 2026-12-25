@@ -89,6 +89,6 @@ constexpr int SERVO_CLOSED_DEG = 0;
 constexpr int SERVO_OPEN_DEG = 90;
 constexpr int BUZZER_FREQ_HZ = 2000;
 constexpr int OLED_ADDR = 0x3C;
-constexpr bool MATRIX_DIN_LEFT = true;               // colokan DIN layar ada di kiri kalau dilihat dari depan
+constexpr bool MATRIX_DIN_LEFT = false;              // true kalau colokan DIN layar di kiri dilihat dari depan
 constexpr int MATRIX_INTENSITY = 3;                  // 0-15; arus naik bersama angka ini, USB dibagi dengan servo
 constexpr unsigned long MATRIX_WORD_MS = 800;        // lama tiap kata saat bergantian
