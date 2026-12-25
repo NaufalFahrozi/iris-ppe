@@ -76,6 +76,19 @@ def draw(frame, persons, states, inside, roi, fps, rec=None, light=None, items=(
     return frame
 
 
+def center_x(box, w) -> float:
+    """Letak orang di gambar, 0 = tepi kiri, 1 = tepi kanan. Hanya untuk dashboard; ESP32 mengabaikannya."""
+    return round(min(1.0, max(0.0, (box.x1 + box.x2) / 2 / w)), 2)
+
+
+def preview_marks(persons, states, inside, w, h) -> list[dict]:
+    """Kotak dan status orang di frame yang sama dengan gambar pratinjau, supaya tandanya tidak tertinggal."""
+    return [{"id": tid, "box": [round(v, 3) for v in (box.x1 / w, box.y1 / h, box.x2 / w, box.y2 / h)],
+             "helmet": st["helmet"], "vest": st["vest"], "s": round(st["violation_s"], 1),
+             "in": bool(ok), "wait": not (st["confirmed"] and st["settled"])}
+            for (tid, box), st, ok in zip(persons, states, inside)]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
@@ -203,9 +216,9 @@ def main() -> None:
         tracker.prune(now)
         smoother.prune(now)
 
-        people = [{"id": tid, "helmet": st["helmet"], "vest": st["vest"], "violation_s": st["violation_s"],
-                   "cls": st["cls"], "conf": st["conf"], "probs": st["probs"]}
-                  for (tid, _), st, ok in zip(persons, states, inside) if ok and st["confirmed"]]
+        people = [{"id": tid, "x": center_x(box, w), "helmet": st["helmet"], "vest": st["vest"],
+                   "violation_s": st["violation_s"], "cls": st["cls"], "conf": st["conf"], "probs": st["probs"]}
+                  for (tid, box), st, ok in zip(persons, states, inside) if ok and st["confirmed"]]
         prediction = node_prediction(people, model_name)  # memakai probs orang terburuk
         for p in people:
             p.pop("probs")  # probabilitas lengkap hanya dikirim di level node agar payload tetap kecil
@@ -244,12 +257,11 @@ def main() -> None:
         for (tid, _), st, ok in zip(persons, states, inside):
             if ok and tid >= 0:
                 summary[tid] = st
-        to_preview = preview is not None and preview.wants_frame()
-        if args.show or to_preview or (args.debug_dir and frames % args.debug_every == 0):
+        if preview is not None and preview.wants_frame():  # frame bersih; dashboard yang menggambar tandanya
+            preview.update(res.orig_img, preview_marks(persons, states, inside, w, h))
+        if args.show or (args.debug_dir and frames % args.debug_every == 0):
             items = [("helm", b, (0, 220, 255)) for b in helmets] + [("rompi", b, (255, 160, 0)) for b in vests]
             vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light, items)
-            if to_preview:
-                preview.update(vis)
             if args.debug_dir and frames % args.debug_every == 0:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)

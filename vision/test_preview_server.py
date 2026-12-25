@@ -1,6 +1,7 @@
 """Uji preview_server dengan frame sintetis (tanpa kamera): .venv\\Scripts\\python vision/test_preview_server.py"""
 
 import http.client
+import json
 import socket
 import threading
 import time
@@ -59,6 +60,21 @@ def test_serves_latest_frame_resized():
         assert r.status == 200 and r.getheader("Content-Type") == "image/jpeg"
         assert r.getheader("Cache-Control") == "no-store"
         assert img.shape == (540, 960, 3) and abs(int(img.mean()) - 200) <= 2
+    with_server(run)
+
+
+def test_marks_travel_with_their_frame():
+    def run(p):
+        get(p.port)
+        for n in (1, 2, 3):
+            p.update(frame(n * 60, 320, 180), [{"id": n, "box": [0.1, 0.2, 0.3, 0.9]}])
+            wait_encoded(p, n)
+            r, body = get(p.port, headers={"Origin": "http://localhost:8501"})
+            img = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_COLOR)
+            assert json.loads(r.getheader("X-Iris-Marks"))[0]["id"] == n == round(img.mean() / 60)
+            assert r.getheader("Access-Control-Allow-Origin") == "http://localhost:8501"
+        assert get(p.port, headers={"Origin": "http://jahat.example"})[0].getheader("Access-Control-Allow-Origin") is None
+        assert get(p.port, headers={"Origin": "http://localhost.jahat.example"})[0].getheader("Access-Control-Allow-Origin") is None
     with_server(run)
 
 

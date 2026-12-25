@@ -337,7 +337,7 @@ def test_hold(exe):
 def test_ack_hidden(exe):
     """RESET, lalu pelanggar baru yang selalu tertutup pelanggar lain yang lebih berat."""
     def people(t, *rows):
-        return [{"id": i, "helmet": c != "TANPA_HELM", "vest": c != "TANPA_ROMPI", "cls": c, "violation_s": round(v, 1)} for i, c, v in rows]
+        return [{"id": i, "x": 0.5, "helmet": c != "TANPA_HELM", "vest": c != "TANPA_ROMPI", "cls": c, "violation_s": round(v, 1)} for i, c, v in rows]
 
     def beeps(rows_at, end=30000):
         s = Scenario(ZONE).press(13000, "reset")

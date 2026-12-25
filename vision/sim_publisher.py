@@ -40,7 +40,7 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
     violation_since: dict[int, float] = {}
     last_hb = last_explain = 0.0
     for duration, people in steps:
-        persons = [{"id": i + 1, **p} for i, p in enumerate(people)]
+        persons = [{"id": i + 1, "x": round((i + 0.5) / len(people), 2), **p} for i, p in enumerate(people)]
         print(f"-> {duration}s: {persons or 'ROI kosong'}")
         end = time.time() + duration
         while time.time() < end:

@@ -2,10 +2,11 @@
 
     preview = open_preview("gate1", 8765)   # None kalau port terpakai
     if preview.wants_frame():        # True hanya kalau ada yang menonton dan sudah waktunya
-        preview.update(frame)        # simpan referensi saja; encoding di thread lain
+        preview.update(frame, marks) # simpan referensi saja; encoding di thread lain
     preview.close()
 
 Alamat: http://127.0.0.1:<port>/<node>/frame.jpg
+Gambarnya polos. Kotak dan status orang di frame yang sama ikut di header X-Iris-Marks (JSON).
 
 Batas yang disengaja:
   - Terikat ke 127.0.0.1, jadi perangkat lain di jaringan yang sama tidak bisa membukanya.
@@ -16,13 +17,16 @@ Batas yang disengaja:
     dibuang. Kalau tidak ada yang menonton, tidak ada encoding sama sekali.
 """
 
+import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 import cv2
 
 HOST = "127.0.0.1"
+LOOPBACK = ("127.0.0.1", "localhost")
 WATCH_S = 2.0   # dianggap masih ditonton selama ini sejak permintaan terakhir
 STALE_S = 2.0   # frame lebih tua dari ini tidak dikirim, supaya gambar beku tidak terlihat seperti siaran langsung
 
@@ -32,8 +36,8 @@ class PreviewServer:
         self.node, self.max_width, self.quality = node, max_width, quality
         self.interval = 1.0 / max_fps
         self._cond = threading.Condition()
-        self._frame = None                       # frame mentah terbaru yang belum di-encode
-        self._jpeg: bytes | None = None
+        self._frame = None                       # (frame, marks) terbaru yang belum di-encode
+        self._jpeg: tuple[bytes, str] | None = None  # (gambar, marks sebagai JSON), selalu dari frame yang sama
         self._jpeg_at = self._taken_at = 0.0
         self._last_request = float("-inf")
         self._closed = False
@@ -58,14 +62,14 @@ class PreviewServer:
         now = time.monotonic()
         return not self._closed and now - self._last_request <= WATCH_S and now - self._taken_at >= self.interval
 
-    def update(self, frame) -> None:
-        """Serahkan frame BGR terbaru. Jangan ubah array-nya lagi setelah diserahkan."""
+    def update(self, frame, marks=()) -> None:
+        """Serahkan frame BGR terbaru dan tanda orangnya. Jangan ubah keduanya lagi setelah diserahkan."""
         with self._cond:
-            self._frame, self._taken_at = frame, time.monotonic()
+            self._frame, self._taken_at = (frame, marks), time.monotonic()
             self._cond.notify()
 
-    def latest(self) -> bytes | None:
-        """JPEG terbaru, atau None kalau belum ada atau sudah basi. Sekaligus menandai ada yang menonton."""
+    def latest(self) -> tuple[bytes, str] | None:
+        """(JPEG, marks) terbaru, atau None kalau belum ada atau sudah basi. Sekaligus menandai ada yang menonton."""
         now = time.monotonic()
         with self._cond:
             self._last_request = now
@@ -77,19 +81,20 @@ class PreviewServer:
                 self._cond.wait_for(lambda: self._closed or self._frame is not None)
                 if self._closed:
                     return
-                frame, taken, self._frame = self._frame, self._taken_at, None
+                (frame, marks), taken, self._frame = self._frame, self._taken_at, None
             try:
                 h, w = frame.shape[:2]
                 if w > self.max_width:
                     frame = cv2.resize(frame, (self.max_width, round(h * self.max_width / w)),
                                        interpolation=cv2.INTER_AREA)
                 ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.quality])
+                info = json.dumps(list(marks), separators=(",", ":"))
             except Exception as exc:  # satu frame rusak tidak boleh mematikan pratinjau, apalagi vision
                 print(f"[PREVIEW] frame dilewati: {exc}", flush=True)
                 continue
             if ok:
                 with self._cond:
-                    self._jpeg, self._jpeg_at = buf.tobytes(), taken
+                    self._jpeg, self._jpeg_at = (buf.tobytes(), info), taken
                     self.encoded += 1
 
     def close(self) -> None:
@@ -132,17 +137,23 @@ def _handler_for(preview: PreviewServer):
 
         def do_GET(self):
             host = self.headers.get("Host", "").rsplit(":", 1)[0]
-            if host not in ("127.0.0.1", "localhost") or self.headers.get("Sec-Fetch-Site") == "cross-site":
+            if host not in LOOPBACK or self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return self._send(403)
             if self.path.split("?", 1)[0] != f"/{preview.node}/frame.jpg":
                 return self._send(404)
-            jpeg = preview.latest()
-            return self._send(200, jpeg) if jpeg else self._send(503)
+            latest = preview.latest()
+            return self._send(200, *latest) if latest else self._send(503)
 
-        def _send(self, code: int, body: bytes = b""):
+        def _send(self, code: int, body: bytes = b"", marks: str = ""):
             self.send_response(code)
             if body:
                 self.send_header("Content-Type", "image/jpeg")
+                self.send_header("X-Iris-Marks", marks)
+            origin = self.headers.get("Origin", "")
+            if urlsplit(origin).hostname in LOOPBACK:  # dashboard di port lain, tetap laptop yang sama
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Expose-Headers", "X-Iris-Marks")
+                self.send_header("Vary", "Origin")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Cross-Origin-Resource-Policy", "same-site")
