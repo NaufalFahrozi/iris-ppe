@@ -1,7 +1,7 @@
 // Layar Gerbang dan Zona (mengikuti d/pantau.js, d/gerbang.html, d/zona.html):
 // gambar kamera / foto contoh, papan putusan dengan papan bayangan APD, palang / garis waktu tunggal, dan lembar Rincian.
 // Semua kalimat putusan, siapa kurang apa, dan tindakan datang dari view.py; di sini tidak ada aturan keputusan.
-import { APD_NAME, apdNode, html, openDrawer, sync, text } from "./dom.js";
+import { duration, APD_NAME, apdNode, html, openDrawer, sync, text } from "./dom.js";
 import { createPreview } from "./preview.js";
 import { NO_PEOPLE_LABEL, pickSample, SAMPLE_LABEL } from "./samples.js";
 
@@ -126,6 +126,10 @@ export function createLive(actions) {
     },
   };
 
+  function lackText(lack) {
+    return `tanpa ${lack.map((k) => APD_NAME[k]).join(" dan ")}`;
+  }
+
   function isDisrupted(d) {
     return !d.camera.live || ["fault", "off", "none"].includes(d.board.tone);
   }
@@ -135,7 +139,7 @@ export function createLive(actions) {
     const durEl = $(".judul-detik");
     const showDur = d.mode === "zone" && d.zone.known && seconds > 0 && ["warn", "stop"].includes(d.board.tone);
     durEl.hidden = !showDur;
-    if (showDur) text(durEl, `${Math.max(1, Math.floor(seconds))} detik`);
+    if (showDur) text(durEl, duration(Math.max(1, seconds)));
   }
 
   function syncHush() {
@@ -208,7 +212,7 @@ export function createLive(actions) {
       el.className = `kotak${lack.length ? " kurang" : ""}`;
       Object.assign(el.style, { left: `${a * 100}%`, top: `${b * 100}%`, width: `${(c - a) * 100}%`, height: `${(d - b) * 100}%` });
       const nama = el.querySelector(".nama");
-      nama.className = `nama${b < 0.07 ? " dalam" : ""}${lack.length > 1 && items.length > 1 && i === 0 ? " kekiri" : ""}`;
+      nama.className = `nama${b < 0.07 || items.length > 3 ? " dalam" : ""}${lack.length > 1 && items.length > 1 && i === 0 ? " kekiri" : ""}`;
       text(nama, items.length > 3 ? i + 1 : lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k] || k).join(" dan ")}` : doubt || "Lengkap");
     });
   }
@@ -230,7 +234,7 @@ export function createLive(actions) {
       el.className = `kotak${item.lack.length && !item.wait ? " kurang" : ""}`;
       Object.assign(el.style, { left: `${a * 100}%`, top: `${b * 100}%`, width: `${(c - a) * 100}%`, height: `${(d - b) * 100}%` });
       const nama = el.querySelector(".nama");
-      nama.className = `nama${b < 0.07 ? " dalam" : ""}`;
+      nama.className = `nama${b < 0.07 ? " dalam" : ""}`;  // angka tetap di luar: kotak dari kamera bisa sangat kecil
       text(nama, item.label);
     });
   }
@@ -300,14 +304,20 @@ export function createLive(actions) {
       // Yang kurang paling banyak didahulukan, lalu tetap disusun dari kiri ke kanan.
       const shown = [...bad].sort((a, b) => b.lack.length - a.lack.length).slice(0, 2).sort((a, b) => bad.indexOf(a) - bad.indexOf(b));
       for (const p of shown) ul.append(personRow(sideLabel(p.side), p, null, apdState));
-      const hiddenBad = bad.length - shown.length;
+      const rest = bad.filter((p) => !shown.includes(p));
       const parts = [];
-      if (hiddenBad > 0) parts.push(`${hiddenBad} orang lain belum lengkap`);
-      if (ok.length > 0) parts.push(`${ok.length} orang lain ${d.doubt ? "belum pasti" : "lengkap"}`);
+      // Sampai tiga orang lagi masih disebut satu per satu; lebih dari itu jumlahnya saja supaya panelnya tidak penuh.
+      const numbered = rest.length <= 3 && rest.every((p) => p.side);
+      for (const lack of numbered ? new Set(rest.map((p) => lackText(p.lack))) : []) {
+        const who = rest.filter((p) => lackText(p.lack) === lack).map((p) => p.side.match(/\d+/)?.[0]);
+        parts.push(`Nomor ${who.join(" dan ")} ${lack}`);
+      }
+      if (!numbered) parts.push(`${rest.length} orang lain belum lengkap`);
+      if (ok.length > 0) parts.push(`${ok.length} orang ${d.doubt ? "belum pasti" : "lengkap"}`);
       const nodes = [ul];
       if (parts.length) {
         const note = html(`<p class="orang-lain"></p>`);
-        text(note, `dan ${parts.join(", ")}`);
+        text(note, parts.join(", "));
         nodes.push(note);
       }
       slot.replaceChildren(...nodes);

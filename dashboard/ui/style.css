@@ -206,13 +206,14 @@
 .lengkap .vest { width: calc(170 * var(--u)); }
 .apd.kembali .benda { animation: pasang .6s cubic-bezier(.3, 0, .25, 1) both; }
 @keyframes pasang { 0% { transform: translateY(-90px); opacity: 0; } 45% { opacity: 1; } 72% { transform: translateY(5px); } 100% { transform: none; opacity: 1; } }
+.live-wrap[data-nada="kuning"] .apd .luar { stroke: var(--tinta); stroke-width: 3; }  /* putih di atas kuning kurang terlihat */
 .apd { display: block; width: 100%; height: auto; overflow: visible; }
 
 .fakta { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: calc(32 * var(--u)); align-items: start; }
 .fakta > * { border: 0; border-top: 1px solid var(--garis); padding: calc(16 * var(--u)) 0 0; min-height: calc(92 * var(--u)); text-align: left; background: none; display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
 .fakta b { font-weight: 600; font-size: var(--s2); }
 .fakta small, .fakta span { font-size: max(15px, calc(18 * var(--u))); color: var(--redup); }
-.fakta button:not(.tombol, .taut) { cursor: pointer; border-top-color: var(--tinta); }
+.fakta button:not(.tombol, .taut) { cursor: pointer; }
 .fakta u { text-decoration-thickness: 1px; text-underline-offset: .25em; color: var(--tinta); }
 .fakta .lain b { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
 .fakta .lain:hover b { text-decoration-thickness: 2px; }

@@ -20,6 +20,14 @@ export function sync(parent, items, make, patch) {
   items.forEach((item, i) => patch(parent.children[i], item, i));
 }
 
+// Lama kejadian: detik saja di bawah satu menit, supaya petugas tidak menghitung sendiri "228 detik".
+export function duration(seconds, short = false) {
+  const s = Math.floor(seconds);
+  if (s < 60) return `${s} detik`;
+  const rest = s % 60;
+  return `${Math.floor(s / 60)} menit${rest && !short ? ` ${rest} detik` : ""}`;
+}
+
 export const comma = (x, digits = 1) => x.toFixed(digits).replace(".", ",");
 
 const SHAPES = {
@@ -52,7 +60,7 @@ export function apdNode(kind, state = "ada") {
     return html(`${open}<g fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round" opacity=".7">${b.sil}</g></svg>`);
   }
   const bekas = state === "kembali" ? `<g fill="var(--lubang)">${b.sil}</g>` : "";
-  return html(`${open}${bekas}<g class="benda"><g fill="var(--bayang)" transform="translate(4 7)">${b.sil}</g><g fill="#fff">${b.sil}</g><g fill="var(--teduh)">${b.sisi}</g><g fill="none" stroke="var(--teduh)" stroke-width="4" stroke-linecap="round">${b.garis}</g></g></svg>`);
+  return html(`${open}${bekas}<g class="benda"><g fill="var(--bayang)" transform="translate(4 7)">${b.sil}</g><g fill="#fff">${b.sil}</g><g fill="var(--teduh)">${b.sisi}</g><g fill="none" stroke="var(--teduh)" stroke-width="4" stroke-linecap="round">${b.garis}</g><g class="luar" fill="none">${b.sil}</g></g></svg>`);
 }
 
 export function helmetSilhouettePath() {

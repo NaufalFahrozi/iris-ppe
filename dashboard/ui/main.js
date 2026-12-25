@@ -1,6 +1,6 @@
 // Kerangka layar IRIS (mengikuti d/iris.js): kepala navigasi, tab status keras, pemilih keadaan simulasi,
 // menu sumber data, SSE, dan pengawas layar berhenti diperbarui.
-import { html, sync, text } from "./dom.js";
+import { duration, html, sync, text } from "./dom.js";
 import { createLive } from "./live.js";
 import { createModel } from "./model.js";
 import { createRecap } from "./recap.js";
@@ -310,7 +310,7 @@ function formatPointLabel(p) {
   if (p.mode === "gate" && low === "ditolak") return "terkunci";
   if (p.mode === "gate" && low === "menunggu") return "kosong";
   if (p.mode === "zone" && p.seconds > 0 && (low === "alarm" || low === "peringatan")) {
-    return `${low} ${p.seconds} detik`;
+    return `${low} ${duration(p.seconds, true)}`;
   }
   return low || "belum ada data";
 }
