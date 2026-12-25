@@ -8,9 +8,13 @@ Logit satu kelas baru berarti kalau dibandingkan dengan kelas lain, jadi pemband
 
     kontribusi_j = (koefisien_kj - rata-rata koefisien_j antar kelas) * z_j
 
-Positif = mendukung kelas k dibanding rata-rata kelas; nol = nilainya sama dengan rata-rata data latih atau fitur itu
-tidak membedakan kelas. Jumlah semua kontribusi + intersep (juga dikurangi rata-ratanya) = logit_k - rata-rata logit,
-dan softmax dari angka itu sama dengan predict_proba. Ini menjelaskan cara model menghitung, bukan sebab-akibat.
+Jumlah semua kontribusi + intersep (juga dikurangi rata-ratanya) = logit_k - rata-rata logit, dan softmax dari angka itu
+sama dengan predict_proba.
+
+Yang dikirim adalah jumlahnya per benda (helm, rompi, kepala), karena ciri dari benda yang sama saling berkaitan dan
+tandanya sering berlawanan. Untuk pelanggaran, pembandingnya PATUH: pertanyaan di gerbang selalu "kenapa bukan patuh?".
+Untuk PATUH, pembandingnya rata-rata keempat kelas. Positif = mendorong ke kelas terpilih. Ini menjelaskan cara model
+menghitung, bukan sebab-akibat.
 
 Dikirim run_vision.py ke topic <prefix>/<node>/explain (docs/design.md bagian 5), maks. 2 Hz.
 """
@@ -20,16 +24,9 @@ import numpy as np
 import iris_mqtt
 from features import CLASSES, MISSING_VALUE, SEVERITY
 
-TOP_N = 5
 MAX_HZ = 2.0
 
-LABELS = {
-    "hel_conf": "keyakinan helm", "hel_top": "posisi atas helm", "hel_cy": "posisi tengah helm",
-    "hel_dx": "geser helm ke samping", "hel_w": "lebar helm", "hel_ioa": "helm di area badan", "hel_n": "jumlah helm",
-    "vest_conf": "keyakinan rompi", "vest_cy": "posisi rompi", "vest_dx": "geser rompi ke samping",
-    "vest_w": "lebar rompi", "vest_h": "tinggi rompi", "vest_ioa": "rompi di area badan", "vest_n": "jumlah rompi",
-    "head_conf": "keyakinan kepala", "head_top": "posisi kepala", "head_hel_iou": "helm menutupi kepala",
-}
+ITEMS = {"hel": "helm", "vest": "rompi", "head": "kepala"}  # awalan nama fitur di features.py
 
 
 class LinearExplainer:
@@ -59,12 +56,17 @@ class LinearExplainer:
         k = self.classes.index(cls)
         return self.coef[k] * (self.values(row) - self.mean) / self.scale, float(self.intercept[k])
 
-    def top(self, row: dict, cls: str, n: int = TOP_N) -> list[dict]:
-        contrib, _ = self.contributions(row, cls)
-        order = np.argsort(-np.abs(contrib), kind="stable")[:n]
-        x = self.values(row)
-        return [{"feature": self.features[j], "label": LABELS.get(self.features[j], self.features[j]),
-                 "value": round(float(x[j]), 4), "contrib": round(float(contrib[j]), 3)} for j in order]
+    def top(self, row: dict, cls: str) -> list[dict]:
+        """Sumbangan tiap benda, yang terbesar di depan. `value` = keyakinan deteksinya, 0 kalau tidak terlihat."""
+        contrib = self.contributions(row, cls)[0]
+        if cls != "PATUH" and "PATUH" in self.classes:
+            contrib = contrib - self.contributions(row, "PATUH")[0]
+        x, out = self.values(row), []
+        for item, label in ITEMS.items():
+            mine = [j for j, f in enumerate(self.features) if f.startswith(item + "_")]
+            seen = max(0.0, float(x[self.features.index(f"{item}_conf")]))
+            out.append({"feature": item, "label": label, "value": round(seen, 4), "contrib": round(float(contrib[mine].sum()), 3)})
+        return sorted(out, key=lambda r: -abs(r["contrib"]))
 
 
 class ExplainPublisher:

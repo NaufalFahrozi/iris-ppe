@@ -13,7 +13,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import iris_mqtt
-from explain import LABELS, ExplainPublisher, LinearExplainer
+from explain import ITEMS, ExplainPublisher, LinearExplainer
 from features import CLASSES, MODEL_FEATURES
 from ppe_classifier import DEFAULT_MODEL, PpeClassifier, node_prediction
 
@@ -62,12 +62,28 @@ def test_same_check_on_stage3_model_if_present():
     _check_sums(clf.model, clf.features, np.random.default_rng(1).uniform(-1, 1, (40, len(clf.features))))
 
 
-def test_top_is_sorted_labelled_and_limited():
-    top = LinearExplainer(MODEL, MODEL_FEATURES).top(_row(X[0]), "PATUH")
-    size = [abs(t["contrib"]) for t in top]
-    assert len(top) == 5 and size == sorted(size, reverse=True)
-    assert all(set(t) == {"feature", "label", "value", "contrib"} for t in top)
-    assert set(LABELS) == set(MODEL_FEATURES)
+def test_reasons_are_summed_per_item():
+    ex = LinearExplainer(MODEL, MODEL_FEATURES)
+    assert all(f.split("_")[0] in ITEMS for f in MODEL_FEATURES), "tiap fitur harus masuk ke salah satu benda"
+    for x in X[:40]:
+        row, logit = _row(x), dict(zip(MODEL.classes_, MODEL.decision_function([x])[0]))
+        for cls in CLASSES:
+            top = ex.top(row, cls)
+            size = [abs(t["contrib"]) for t in top]
+            assert {t["feature"] for t in top} == set(ITEMS) and size == sorted(size, reverse=True)
+            base = ex.contributions(row, "PATUH")[1] if cls != "PATUH" else 0.0
+            want = logit[cls] - (logit["PATUH"] if cls != "PATUH" else np.mean(list(logit.values())))
+            assert abs(sum(t["contrib"] for t in top) + ex.contributions(row, cls)[1] - base - want) < 0.005
+
+
+def test_missing_item_is_the_main_reason():
+    """Model buatan ini belajar dari keyakinan helm dan rompi, jadi yang hilang harus disebut lebih dulu."""
+    ex = LinearExplainer(MODEL, MODEL_FEATURES)
+    for item, cls in (("hel", "TANPA_HELM"), ("vest", "TANPA_ROMPI")):
+        row = dict(zip(MODEL_FEATURES, map(float, ex.mean)))
+        row[f"{item}_conf"] -= 2 * float(ex.scale[MODEL_FEATURES.index(f"{item}_conf")])
+        first = ex.top(row, cls)[0]
+        assert first["feature"] == item and first["contrib"] > 0, first
 
 
 def test_missing_value_matches_classifier_input():
@@ -107,7 +123,7 @@ def test_payload_contract_and_most_decisive_person():
     assert topic == iris_mqtt.topic("gate1", "explain")
     assert list(msg) == ["ts", "node", "track", "cls", "p", "top"]
     assert (msg["ts"], msg["node"], msg["track"], msg["cls"]) == (100.0, "gate1", 3, "TANPA_HELM")
-    assert list(msg["p"]) == CLASSES and len(msg["top"]) == 5
+    assert list(msg["p"]) == CLASSES and len(msg["top"]) == 3
     people = [{**s, "id": t} for (t, _), s, ok in zip(PERSONS, STATES, inside) if ok]
     assert node_prediction(people, "lr")["cls"] == msg["cls"]  # sejalan dengan detection.prediction
 
