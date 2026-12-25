@@ -16,7 +16,7 @@ const MARKUP = `
       <p class="say reason"></p><p class="say weakest"></p></figure>
   </div>
   <section class="session"><header><h2>30 menit terakhir</h2><span class="simulated">Data simulasi</span></header>
-    <p class="hint">Kelas yang dipilih model. Kosong berarti tidak ada orang, arsiran berarti tidak ada data kamera.</p><div class="lanes"></div><p class="ticks"></p></section>
+    <p class="hint">Kelas yang dipilih model. Kosong di keempat baris berarti tidak ada orang, arsiran berarti tidak ada data kamera.</p><div class="lanes"></div><p class="ticks"></p></section>
 </section>`;
 
 export function createModel(actions) {
@@ -58,7 +58,7 @@ export function createModel(actions) {
   }
 
   function lane() {
-    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar<b class="now-light"></b> <span class="cut"></span></p></div>`);
+    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar, terendah tiap 10 detik<b class="now-light"></b> <span class="cut"></span></p></div>`);
     el.line = percentLine();
     el.append(el.line);
     return el;

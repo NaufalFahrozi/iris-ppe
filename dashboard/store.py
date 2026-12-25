@@ -147,7 +147,7 @@ class Store:
     def _add_event(self, event):
         light = self.latest_brightness.get(event["node"])
         if event["type"] == "granted" and light and event["_rx"] - light[0] <= STATUS_STALE_S and light[1] < DARK:
-            event["dark"] = True  # izin yang diberikan dari gambar gelap ditandai di layar
+            event.update(dark=True, level=1)  # izin dari gambar gelap ditandai di layar, dan sebagai peringatan di CSV
         self.events.append(event)
         if self.log_csv:
             self._log_event(event)

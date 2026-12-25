@@ -60,7 +60,3 @@ def missing_text(missing) -> str:
     """["helmet","vest"] -> "Helm dan rompi"."""
     names = [ITEM_LABEL.get(m, str(m)) for m in missing or []]
     return " dan ".join([names[0], *(n.lower() for n in names[1:])]) if names else ""
-
-
-def seconds_text(s: float, digits: int = 1) -> str:
-    return f"{s:.{digits}f}".replace(".", ",")

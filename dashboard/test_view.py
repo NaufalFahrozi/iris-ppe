@@ -106,7 +106,7 @@ def test_fault_and_offline():
     assert build(s)["board"]["title"] == "Data terputus"
     v = build(s, now=T + 20)
     assert v["board"]["title"] == "Palang tidak terpantau" and v["gate"]["position"] is None
-    assert v["board"]["detail"].startswith("Kotak gerbang terputus sejak ") and v["board"]["reason"].startswith("Jaga palang")
+    assert v["board"]["detail"].startswith("Kotak gerbang terputus sejak ") and v["board"]["reason"].startswith("Tahan antrean")
     zone = store()
     status(zone, "FAULT", node="zoneA")
     b = build(zone, "zoneA")["board"]
@@ -128,7 +128,22 @@ def test_zone_escalation():
         assert v["board"]["title"] == title and v["zone"]["seconds"] == seconds and v["device"]["servo"] is None
     s = store()
     status(s, "ALARM", node="zoneA", missing=["helmet", "vest"], person_count=1, cls="tanpa_apd", violation_s=0.4)
-    assert "langsung alarm" in build(s, "zoneA")["board"]["detail"]
+    assert build(s, "zoneA")["zone"]["early"] == 1, "tanpa helm dan rompi tidak menunggu 8 detik"
+
+
+def test_alarm_mark_sits_where_the_alarm_started():
+    """Peringatan sejak detik 3, lalu rompinya juga dilepas dan alarm menyala di detik 6."""
+    s = store()
+    status(s, "WARNING", now=T - 3, node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm", violation_s=4)
+    for back, seconds in ((1, 6.0), (0, 7.0)):
+        detect(s, [(False, False, seconds)], node="zoneA", now=T - back)
+        status(s, "ALARM", now=T - back, node="zoneA", missing=["helmet", "vest"], person_count=1, cls="tanpa_apd")
+    assert build(s, "zoneA")["zone"]["early"] == 6
+    late = store()
+    for back, seconds in ((2, 8.0), (0, 10.0)):
+        detect(late, [(False, True, seconds)], node="zoneA", now=T - back)
+        status(late, "ALARM", now=T - back, node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
+    assert build(late, "zoneA")["zone"]["early"] is None
 
 
 def test_held_alarm_without_people():
@@ -152,18 +167,23 @@ def test_explain_contract():
     assert e["for"] == "Orang di area: tanpa helm" and 2 <= len(e["rows"]) <= 5
     assert all(r["say"] and isinstance(r["pro"], bool) for r in e["rows"])
     assert [p["p"] for p in build(s)["model"]["probs"]], "tanpa probs di detection, dipakai p dari explain"
-    # arah dorongannya mengikuti tanda, bukan urutan
-    payload["top"] = [{"feature": "hel_conf", "label": "a", "value": 1, "contrib": 2.0},
-                      {"feature": "hel_n", "label": "b", "value": 0, "contrib": -2.0}]
+    # arah dorongannya mengikuti tanda, dan benda yang sumbangannya nyaris nol tidak disebut sebagai alasan
+    payload["top"] = [{"feature": "hel", "label": "helm", "value": 0, "contrib": 2.0},
+                      {"feature": "vest", "label": "rompi", "value": 0.74, "contrib": -1.0},
+                      {"feature": "head", "label": "kepala", "value": 0.5, "contrib": 0.1}]
     s.ingest("gate1", "explain", payload, now=T)
-    e = build(s)["explain"]
-    assert [r["pro"] for r in e["rows"]] == [True, False]
-    # ciri yang berarti sama digabung, supaya "helm tidak terlihat" tidak tertulis menguatkan sekaligus melemahkan
-    payload["top"] = [{"feature": "hel_cy", "label": "a", "value": -1, "contrib": -1.0},
-                      {"feature": "vest_h", "label": "b", "value": 0.56, "contrib": 1.5},
-                      {"feature": "hel_conf", "label": "c", "value": 0, "contrib": 3.0}]
-    s.ingest("gate1", "explain", payload, now=T)
-    assert build(s)["explain"]["rows"] == [{"say": "Helm tidak terlihat", "pro": True}, {"say": "Tinggi rompi 56% badan", "pro": True}]
+    assert build(s)["explain"]["rows"] == [{"say": "Helm tidak terlihat", "pro": True}, {"say": "Rompi terlihat, yakin 74%", "pro": False}]
+
+
+def test_oled_and_model_show_the_same_confidence():
+    """Status ESP32 bisa berumur 5 detik, tapi OLED-nya sendiri digambar ulang dari prediksi terbaru."""
+    s = store()
+    status(s, "DENIED", now=T - 4, missing=["helmet"], person_count=1, cls="tanpa_helm", conf=0.6)
+    detect(s, [(False, True, 1.0)])
+    v = build(s)
+    assert v["device"]["oled"][3] == "ML tanpa_helm 90%" and v["model"]["conf"] == 90, v["device"]
+    status(s, "GRANTED", person_count=1, cls="patuh", conf=0.8)
+    assert build(s)["device"]["oled"][3] == "ML patuh 80%", "kelas lain berarti alatnya belum menerima yang baru"
 
 
 def test_vote_lag_is_shown():
@@ -474,7 +494,7 @@ def test_zone_clock_is_the_only_time():
 
 def test_event_text_does_not_blame_everyone():
     assert view.event_text({"missing": ["helmet"], "person_count": 1}) == "Tanpa helm"
-    assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "4 orang, helm dan rompi tidak lengkap"
+    assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "Tanpa helm dan rompi, 4 orang di area"
     assert view.event_text({"missing": ["vest"]}) == "Tanpa rompi" and view.event_text({"missing": []}) == ""
     assert view.event_text({"type": "recovered", "missing": ["helmet"], "person_count": 2}) == "", "gangguan alat bukan salah orangnya"
 
@@ -486,7 +506,7 @@ def test_open_event_does_not_contradict_the_board():
     status(s, "DENIED", missing=["helmet", "vest"], person_count=4, cls="tanpa_helm")
     assert build(s)["recent"][0]["what"] == "Masih berlangsung"
     status(s, "IDLE")
-    assert build(s)["recent"][0]["what"] == "2 orang, helm tidak lengkap"
+    assert build(s)["recent"][0]["what"] == "Tanpa helm, 2 orang di area"
 
 
 def test_grant_in_the_dark_is_marked():
@@ -495,6 +515,10 @@ def test_grant_in_the_dark_is_marked():
         s.ingest("gate1", "detection", {"persons": [], "frame_brightness": light}, now=T)
         s.ingest("gate1", "event", {"type": "granted", "missing": [], "person_count": 1}, now=T)
         assert view.recent(s.latest()["recent"], "gate1")[0]["what"] == what
+    import history
+    import recap
+    rows = recap.log_rows(history.from_events(s.snapshot()["events"]), {})
+    assert [r["label"] for r in rows] == ["Izin masuk", "Izin masuk, gambar gelap"], rows
 
 
 if __name__ == "__main__":

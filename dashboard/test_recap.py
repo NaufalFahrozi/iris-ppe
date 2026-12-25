@@ -167,7 +167,7 @@ def test_point_out_guidance_for_one_to_four_people():
     assert_json_safe(v3)
     assert [p["side"] for p in v3["people"]] == ["kiri", "tengah", "kanan"]
     assert v3["board"]["reason"] == "Orang di tengah gambar tanpa rompi"
-    assert v3["board"]["detail"] == "Hubungi pengawas zona, minta orangnya memakai rompi."
+    assert v3["board"]["detail"] == "Hubungi pengawas zona. Orangnya keluar dulu, lalu memakai rompi."
 
     spots_3_all = view._spots(
         [

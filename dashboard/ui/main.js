@@ -12,7 +12,7 @@ const MARKUP = `
   <header class="top">
     <img class="logo" src="/app/static/iris-logo.png" alt="IRIS">
     <nav aria-label="Halaman"></nav>
-    <p class="simulated" hidden>Data simulasi</p>
+    <p class="simulated" hidden><span>Data </span>simulasi</p>
     <p class="health"><i class="m"></i><span></span></p>
     <time class="now"></time>
     <button type="button" class="menu-button" popovertarget="iris-menu" aria-label="Sumber data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/></svg></button>

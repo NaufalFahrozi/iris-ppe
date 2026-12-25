@@ -15,7 +15,7 @@ export function ceiling(max) {
 // bukan warna: hijau, kuning, dan merah di layar ini hanya untuk status.
 // kinds: { nama: [angka per kolom] }; every: tiap berapa kolom labelnya ditulis; trim: buang ujung yang kosong
 export function kindRows() {
-  const root = html(`<div class="kinds"><div class="k-rows"></div><div class="k-axis"></div><div class="k-touch"></div><p class="tip" hidden></p></div>`);
+  const root = html(`<div class="kinds"><div class="k-grid"></div><div class="k-rows"></div><div class="k-axis"></div><div class="k-touch"></div><p class="tip" hidden></p></div>`);
   const rows = root.querySelector(".k-rows"), axis = root.querySelector(".k-axis"), touch = root.querySelector(".k-touch"), tip = root.querySelector(".tip");
   root.update = ({ labels, kinds, every = 1, trim = false, describe }) => {
     const names = Object.keys(kinds), busy = labels.map((_, i) => names.some((k) => kinds[k][i]));
@@ -36,6 +36,7 @@ export function kindRows() {
         text(bar.querySelector("em"), v && v === most ? v : "");
       });
     });
+    sync(root.querySelector(".k-grid"), shown, () => document.createElement("i"), (el, _, i) => el.classList.toggle("tick", !((from + i) % step)));
     sync(axis, shown, () => document.createElement("span"), (el, l, i) => text(el, (from + i) % step ? "" : l));
     sync(touch, shown, () => html(`<div tabindex="0"></div>`), (el, label, i) => {
       const parts = names.filter((k) => kinds[k][from + i]).map((k) => `tanpa ${k.toLowerCase()} ${kinds[k][from + i]}`);

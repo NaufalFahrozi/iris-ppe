@@ -18,7 +18,7 @@ const MARKUP = `
     <div class="view">
       <div class="sketch"><i class="floor"></i><div class="crowd"></div><p class="note"></p></div>
       <div class="shot"><canvas width="1280" height="720"></canvas><div class="boxes"></div></div>
-      <div class="blind"><b>Kamera tidak mengirim gambar</b></div>
+      <div class="blind"><b>Tidak ada gambar</b></div>
       <p class="dim">${mark("warn")}<span>Gambar terlalu gelap, hasilnya kurang bisa dipercaya</span></p>
     </div>
     <div class="band">
@@ -52,7 +52,7 @@ const MARKUP = `
     <article class="d-board">
       <h2></h2>
       <p class="b-got"></p>
-      <p class="b-say">Layar OLED di kotaknya (ESP32):</p>
+      <p class="b-say">Layar OLED di kotaknya:</p>
       <div class="oled" role="img"><p></p><p></p><p></p><p></p></div>
       <dl><div><dt>Lampu</dt><dd class="b-led"></dd></div><div class="b-arm"><dt>Palang</dt><dd></dd></div><div><dt>Buzzer</dt><dd class="b-buzzer"></dd></div></dl>
       <p class="b-age"></p>
@@ -145,7 +145,7 @@ export function createLive(actions) {
       el.classList.toggle("ghost", !p);
       el.style.left = `${100 * (p ? p.x : 0.5)}%`;
       dress(el.querySelector(".worker"), p ?? { helmet: true, vest: true });
-      if (p) tag(el.querySelector(".tag"), p.lack.length && d.board.tone !== "off" ? "stop" : d.board.tone === "off" || d.dark ? "off" : "ok", p.tag, d.mode === "zone" && d.people.length > 1 ? p.seconds : 0);
+      if (p) tag(el.querySelector(".tag"), p.lack.length && d.board.tone !== "off" ? "stop" : d.board.tone === "off" || d.dark ? "off" : "ok", p.tag, d.mode === "zone" && d.people.filter((o) => o.lack.length).length > 1 ? p.seconds : 0);
     });
     $(".note").hidden = d.sim;  // label "Data simulasi" sudah ada di bilah atas
     text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
@@ -160,9 +160,10 @@ export function createLive(actions) {
     root.dataset.phase = !z.known || !z.seconds ? "calm" : z.seconds >= z.alarm || d.board.tone === "stop" ? "alarm" : z.seconds >= z.warn ? "warn" : "early";
     $(".fill").style.transform = `scaleX(${at})`;
     $(".t-warn").style.left = `${(100 * z.warn) / end}%`;
-    $(".t-alarm").style.left = `${(100 * z.alarm) / end}%`;
+    $(".t-alarm").style.left = `${(100 * (z.early ?? z.alarm)) / end}%`;
+    $(".t-warn").hidden = z.early !== null && z.early - z.warn < 4;  // tulisannya akan bertumpuk
     text($(".t-warn"), `Peringatan di detik ${z.warn}`);
-    text($(".t-alarm"), `Alarm di detik ${z.alarm}`);
+    text($(".t-alarm"), z.early === null ? `Alarm di detik ${z.alarm}` : `Alarm langsung di detik ${z.early}`);
   }
 
   function person() {
@@ -191,7 +192,7 @@ export function createLive(actions) {
       const tone = !m.in ? "out" : m.wait ? "wait" : lack.length ? "stop" : "ok";
       el.dataset.tone = tone;
       tag(el.querySelector(".tag"), tone, number(m) + ({ out: "", wait: "Diperiksa", ok: "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`),
-          root.dataset.mode === "zone" && tone === "stop" && inside.length > 1 ? m.s : 0);
+          root.dataset.mode === "zone" && tone === "stop" && inside.filter((o) => !o.helmet || !o.vest).length > 1 ? m.s : 0);
     });
     untangle(marks);
   }
@@ -264,8 +265,8 @@ export function createLive(actions) {
     text($(".b-buzzer"), device.buzzer ?? "tidak diketahui");
     root.querySelectorAll(".oled p").forEach((p, i) => text(p, device.oled?.[i] || " "));
     $(".oled").setAttribute("aria-label", `Isi layar OLED: ${(device.oled ?? []).filter(Boolean).join(", ")}`);
-    $(".b-age").hidden = device.known && !device.late;  // hanya disebut kalau kabarnya telat
-    text($(".b-age"), device.known ? `Kabar terakhir ${device.age}` : device.age ?? "");
+    $(".b-age").hidden = device.known;
+    text($(".b-age"), device.age ?? "");
   }
 }
 

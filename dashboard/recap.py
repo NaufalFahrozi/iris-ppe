@@ -31,7 +31,7 @@ def events_table(snap, *, sim: bool, span: str, nodes, now: pd.Timestamp) -> pd.
 
 
 def _seconds(s: float) -> str:
-    return f"{s:.0f} detik" if s < 90 else f"{s / 60:.0f} menit"
+    return f"{int(s)} detik" if s < 90 else f"{s / 60:.0f} menit"
 
 
 def summary(df: pd.DataFrame, span: str) -> dict:
@@ -117,7 +117,8 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
         count = "" if device or pd.isna(e.person_count) else str(e.person_count).removesuffix(".0")
         seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
-                     "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)) + (f", {_seconds(seconds)}" if seconds is not None else ""),
+                     "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)) + (f", {_seconds(seconds)}" if seconds is not None else "")
+                     + (", gambar gelap" if e.type == "granted" and e.level == 1 else ""),
                      "what": "" if device else history.KINDS.get(e.missing, ""),
                      "count": count})
     return rows
@@ -166,7 +167,7 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     weakest = f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}."
     reason = ""
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
-        reason = "Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini, tapi tidak memberi persentase yakin dan alasan tiap keputusan."
+        reason = "Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini, tapi tidak bisa menyebut seberapa yakin tebakannya."
     # Pembagian per segmen rekaman membuat orang yang sama ada di data latih dan data uji
     if "segmen" in str(metrics.get("split")):
         lines.append("Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui.")
@@ -188,7 +189,7 @@ def model_session(snap, nodes, titles, now: float) -> dict:
         for t, n, v in snap["brightness"]:
             if n == node and t >= start:
                 buckets.setdefault(int((t - start) // step), []).append(v)
-        light = [[round(100 * (i + 0.5) / 180, 2), round(100 * sum(v) / len(v), 1)] for i, v in sorted(buckets.items())]
+        light = [[round(100 * (i + 0.5) / 180, 2), round(100 * min(v), 1)] for i, v in sorted(buckets.items())]
         out.append({"title": titles.get(node, node), "runs": runs, "light": light})
     ticks = [{"at": at(t), "label": time.strftime("%H.%M", time.localtime(t))}
              for t in range(math.ceil(start / 600) * 600, int(now) + 1, 600)]

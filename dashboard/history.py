@@ -20,6 +20,7 @@ KINDS = {"helmet": "Helm", "vest": "Rompi", "helmet+vest": "Helm dan rompi"}
 def _clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.reindex(columns=COLUMNS)
     df["time"] = pd.to_datetime(df["time"], errors="coerce")
+    df["level"] = pd.to_numeric(df["level"], errors="coerce")
     df["duration_s"] = pd.to_numeric(df["duration_s"], errors="coerce").fillna(0.0)
     df["missing"] = df["missing"].fillna("").astype(str)
     # dua dashboard yang terbuka di laptop yang sama menulis event yang sama ke satu berkas
