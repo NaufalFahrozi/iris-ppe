@@ -43,11 +43,11 @@ STATE_VIEW = {
     "NORMAL": ("ok", "Aman"),
     "WARNING": ("warn", "Peringatan"),
     "ALARM": ("stop", "Alarm"),
-    "FAULT": ("fault", "Server hilang"),
-    "OFFLINE": ("off", "ESP32 putus"),
+    "FAULT": ("fault", "Kamera mati"),
+    "OFFLINE": ("off", "Putus"),
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
-               "cleared": "Patuh kembali", "fault": "Gangguan", "recovered": "Pulih"}
+               "cleared": "Patuh kembali", "fault": "Kamera mati", "recovered": "Kamera kembali"}
 
 
 def missing_text(missing) -> str:

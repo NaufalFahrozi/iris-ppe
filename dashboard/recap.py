@@ -45,12 +45,16 @@ def summary(df: pd.DataFrame, span: str) -> dict:
         return {"title": f"Tidak ada pelanggaran {when}", "lines": [f"{len(df)} kejadian tercatat."], "total": 0}
     top = kinds[kinds == kinds.max()].index
     title = f"{total} pelanggaran {when}, " + (f"paling sering tanpa {top[0].lower()}" if len(top) == 1 else "jenisnya berimbang")
-    lines = []
+    # rincian yang bisa dijumlahkan kembali menjadi angka di judul
+    known = df[df["missing"].isin(history.KINDS)]
+    denied, alarm = (int((known["type"] == t).sum()) for t in ("denied", "alarm"))
+    parts = [f"{n} {what}" for n, what in ((denied, "ditolak di gerbang"), (alarm, "alarm di zona")) if n]
+    lines = [f"{' dan '.join(parts)}."[:1].upper() + f"{' dan '.join(parts)}."[1:]]
+    granted = int((df["type"] == "granted").sum())
+    if granted:
+        lines.append(f"Palang terbuka {granted} kali.")
     if span != "sesi" and per.max() < total and (per == per.max()).sum() == 1:
-        lines.append(f"Paling ramai pukul {per.idxmax():02d}.00–{per.idxmax():02d}.59: {int(per.max())} kejadian.")
-    denied, granted = (int((df["type"] == t).sum()) for t in ("denied", "granted"))
-    if denied or granted:
-        lines.append(f"Di gerbang {denied} kali ditolak dan {granted} kali diizinkan masuk.")
+        lines.append(f"Pelanggaran terbanyak pukul {per.idxmax():02d}.00–{per.idxmax():02d}.59, {int(per.max())} kejadian.")
     if len(episodes):
         lines.append(f"Di zona, pelanggaran biasanya beres dalam {_seconds(episodes['seconds'].median())}, paling lama "
                      f"{_seconds(episodes['seconds'].max())}.")
@@ -87,7 +91,7 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float) -> dict:
     stamp = pd.Timestamp.fromtimestamp(now)
     df = events_table(snap, sim=sim, span=span, nodes=nodes, now=stamp)
     episodes, cut = history.zone_episodes(df)
-    out = {"span": span, **summary(df, span), "log": log_rows(df, titles), "count": len(df),
+    out = {"span": span, **summary(df, span), "log": log_rows(df, titles, episodes), "count": len(df),
            "durations": [{"label": k, "n": n} for k, n in history.duration_counts(episodes)] if len(episodes) else [],
            "cut": cut, "from": f"{ZONE_WARN_S:.0f}", "chart": None}
     if span == "sesi":
@@ -101,15 +105,17 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float) -> dict:
 MONTHS = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
 
 
-def log_rows(df: pd.DataFrame, titles, limit=LOG_ROWS) -> list[dict]:
+def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[dict]:
+    """Catatan terbaru di atas. Lama pelanggaran baru diketahui saat patuh kembali, jadi hanya ditulis di baris itu."""
+    lasted = {} if episodes is None else {(e.node, e.end): e.seconds for e in episodes.itertuples()}
     rows = []
     for e in df.iloc[::-1].head(limit).itertuples():
-        count = e.person_count
+        count = "" if pd.isna(e.person_count) or e.type in ("fault", "recovered") else str(e.person_count).removesuffix(".0")
+        seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
                      "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)),
                      "what": history.KINDS.get(e.missing, ""),
-                     "count": "" if pd.isna(count) else str(count).removesuffix(".0"),
-                     "seconds": f"{e.duration_s:.1f}".replace(".", ",") if e.duration_s > 0 else ""})
+                     "count": count, "seconds": "" if seconds is None else _seconds(seconds)})
     return rows
 
 
@@ -119,6 +125,11 @@ def hours_csv(df: pd.DataFrame) -> str:
 
 
 # ---------- Halaman Model ----------
+def _date(value) -> str:
+    stamp = pd.to_datetime(value, errors="coerce")
+    return "" if pd.isna(stamp) else f"{stamp.day} {MONTHS[stamp.month - 1]} {stamp.year}"
+
+
 def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     out = {"ready": False, "session": model_session(snap, nodes, titles, now)}
     name = metrics.get("selected_model")
@@ -137,18 +148,19 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
             for k, v in metrics["models"].items()]
     if rule:
         rows.append({"name": "Aturan geometri Stage 2", "used": False, "values": [rule.get(c) for c in cols]})
-    lines = [f"Diuji pada {total} baris yang tidak ikut melatih, hasil training {str(metrics.get('generated_at', ''))[:10]}."]
+    lines = [f"Diuji pada {total} baris yang tidak ikut melatih."]
     if unsafe is not None:
         lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap patuh.")
-    lines.append(f"Paling sering terlewat: {view.class_label(weak).lower().replace('apd', 'APD')}, hanya "
+    lines.append(f"Paling sering terlewat: {view.class_label(weak).lower()}, hanya "
                  f"{report[weak]['recall'] * 100:.0f}% yang dikenali.")
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
         lines.append("Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini.")
-    return {**out, "ready": True, "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
+    groups = metrics.get("accuracy_by_brightness") or []
+    return {**out, "ready": True, "unsafe": None if ok_at is None else ok_at, "date": _date(metrics.get("generated_at")), "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
             "lines": lines, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
             "recall": [report[c]["recall"] for c in classes], "compare": rows,
             "light": [{"name": str(g.get("group", "")).capitalize(), "lo": g.get("min", 0), "hi": g.get("max", 0),
-                       "n": g.get("n"), "acc": g.get("accuracy")} for g in metrics.get("accuracy_by_brightness") or []]}
+                       "n": g.get("n"), "acc": g.get("accuracy")} for g in groups]}
 
 
 def model_session(snap, nodes, titles, now: float) -> dict:

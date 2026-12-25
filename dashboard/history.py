@@ -59,7 +59,7 @@ def per_hour(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def zone_episodes(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Pelanggaran zona yang sudah selesai (kolom start, node, missing, seconds, alarmed) dan jumlah yang terputus.
+    """Pelanggaran zona yang sudah selesai (kolom start, end, node, missing, seconds, alarmed) dan jumlah yang terputus.
 
     Mulai = waktu event warning/alarm pertama dikurangi duration_s-nya; selesai = event `cleared` berikutnya.
     Kalau di tengahnya ada gangguan atau `cleared`-nya tidak tercatat (dashboard ditutup), ujungnya tidak diketahui, jadi
@@ -82,15 +82,15 @@ def zone_episodes(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
             cur["alarmed"] |= e.type == "alarm"
             cur["missing"] = max(cur["missing"], e.missing, key=len)
         elif cur is not None and e.type == "cleared":
-            done.append({**cur, "seconds": (e.time - cur["start"]).total_seconds()})
+            done.append({**cur, "end": e.time, "seconds": (e.time - cur["start"]).total_seconds()})
             del open_[e.node]
         elif cur is not None and e.type in ("fault", "recovered"):
             cut += 1
             del open_[e.node]
-    return pd.DataFrame(done, columns=["start", "node", "missing", "alarmed", "seconds"]), cut
+    return pd.DataFrame(done, columns=["start", "end", "node", "missing", "alarmed", "seconds"]), cut
 
 
-DURATION_BINS = [(0, 8, "< 8"), (8, 15, "8–15"), (15, 30, "15–30"), (30, 60, "30–60"), (60, float("inf"), "≥ 60")]
+DURATION_BINS = [(0, 8, "3–8"), (8, 15, "8–15"), (15, 30, "15–30"), (30, 60, "30–60"), (60, float("inf"), "≥ 60")]
 
 
 def duration_counts(episodes: pd.DataFrame) -> list[tuple[str, int]]:

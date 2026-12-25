@@ -100,7 +100,7 @@ def test_side_names_for_zero_to_four_people():
     assert view.side_names(1) == [""]
     assert view.side_names(2) == ["kiri", "kanan"]
     assert view.side_names(3) == ["kiri", "tengah", "kanan"]
-    assert view.side_names(4) == ["paling kiri", "nomor 2 dari kiri", "nomor 3 dari kiri", "paling kanan"]
+    assert view.side_names(4) == ["nomor 1", "nomor 2", "nomor 3", "nomor 4"]
 
 
 def test_point_out_guidance_for_one_to_four_people():
@@ -128,7 +128,7 @@ def test_point_out_guidance_for_one_to_four_people():
     v2 = view.build(s2.latest(), "gate1", T)
     assert_json_safe(v2)
     assert [(p["id"], p["side"], p["x"]) for p in v2["people"]] == [(1, "kiri", 0.0), (2, "kanan", 1.0)]
-    assert v2["board"]["reason"] == "Yang di kanan tanpa helm"
+    assert v2["board"]["reason"] == "Di kanan tanpa helm"
     assert v2["board"]["detail"].startswith("Minta ia memakai helm.")
 
     # 2 people both missing same item -> "Keduanya tanpa ..."
@@ -138,7 +138,7 @@ def test_point_out_guidance_for_one_to_four_people():
             {"id": 2, "x": 0.8, "helmet": True, "vest": False},
         ]
     )
-    assert view._point_out(spots_2_both, ["vest"]) == ("Keduanya tanpa rompi", "Minta mereka memakai rompi.")
+    assert view._point_out(spots_2_both, ["vest"]) == ("Keduanya tanpa rompi", "memakai rompi")
 
     # 2 people missing different items -> mentions both sides + "melengkapi APD."
     spots_2_diff = view._spots(
@@ -148,8 +148,8 @@ def test_point_out_guidance_for_one_to_four_people():
         ]
     )
     assert view._point_out(spots_2_diff, ["helmet", "vest"]) == (
-        "Yang di kiri tanpa helm, yang di kanan tanpa rompi",
-        "Minta mereka melengkapi APD.",
+        "Di kiri tanpa helm, di kanan tanpa rompi",
+        "melengkapi APD",
     )
 
     # 3 people: middle violator and all three violators
@@ -168,7 +168,8 @@ def test_point_out_guidance_for_one_to_four_people():
     v3 = view.build(s3.latest(), "zoneA", T)
     assert_json_safe(v3)
     assert [p["side"] for p in v3["people"]] == ["kiri", "tengah", "kanan"]
-    assert v3["board"]["reason"] == "Yang di tengah tanpa rompi"
+    assert v3["board"]["reason"] == "Di tengah tanpa rompi"
+    assert v3["board"]["detail"] == "Hubungi pengawas zona agar ia memakai rompi."
 
     spots_3_all = view._spots(
         [
@@ -177,7 +178,7 @@ def test_point_out_guidance_for_one_to_four_people():
             {"id": 3, "x": 0.9, "helmet": False, "vest": True},
         ]
     )
-    assert view._point_out(spots_3_all, ["helmet"]) == ("Semuanya tanpa helm", "Minta mereka memakai helm.")
+    assert view._point_out(spots_3_all, ["helmet"]) == ("Semuanya tanpa helm", "memakai helm")
 
     # 4 people: 2 violators (no "di " prefix for 4+ people)
     s4 = make_store()
@@ -195,12 +196,12 @@ def test_point_out_guidance_for_one_to_four_people():
     v4 = view.build(s4.latest(), "gate1", T)
     assert_json_safe(v4)
     assert [p["side"] for p in v4["people"]] == [
-        "paling kiri",
-        "nomor 2 dari kiri",
-        "nomor 3 dari kiri",
-        "paling kanan",
+        "nomor 1",
+        "nomor 2",
+        "nomor 3",
+        "nomor 4",
     ]
-    assert v4["board"]["reason"] == "Yang nomor 2 dari kiri tanpa helm, yang paling kanan tanpa rompi"
+    assert v4["board"]["reason"] == "Nomor 2 tanpa helm, nomor 4 tanpa rompi"
     assert v4["board"]["detail"].startswith("Minta mereka melengkapi APD.")
 
     # 4 people: 3 violators -> count summary instead of listing 3 positions
@@ -212,7 +213,7 @@ def test_point_out_guidance_for_one_to_four_people():
             {"id": 4, "x": 0.9, "helmet": True, "vest": True},
         ]
     )
-    assert view._point_out(spots_4_three, ["helmet"]) == ("3 dari 4 orang belum lengkap", "Minta mereka memakai helm.")
+    assert view._point_out(spots_4_three, ["helmet"]) == ("3 dari 4 orang belum lengkap", "memakai helm")
 
     # Mismatch with ESP32 missing or missing x coordinates -> empty tuple
     assert view._point_out(spots_4_three, ["vest"]) == ("", "")
@@ -237,17 +238,17 @@ def test_health_sentences_all_states():
     # Newly opened, broker ok (or sim=None), no data yet -> waiting for camera and ESP32
     assert view.health(s.latest(), "gate1", T + 2, broker=True) == {
         "tone": "wait",
-        "text": "Menunggu kamera dan ESP32",
+        "text": "Menunggu kamera dan kotak gerbang",
     }
     assert view.health(s.latest(), "gate1", T + 2, broker=None) == {
         "tone": "wait",
-        "text": "Menunggu kamera dan ESP32",
+        "text": "Menunggu kamera dan kotak gerbang",
     }
 
     # After wait, neither camera nor ESP32 connected
     assert view.health(s.latest(), "gate1", T + view.CONNECT_S + 1, broker=True) == {
         "tone": "bad",
-        "text": "Kamera dan ESP32 tidak terhubung",
+        "text": "Kamera dan kotak gerbang terputus",
     }
 
     # Camera live, ESP32 missing (after wait) or OFFLINE -> ESP32 disconnected
@@ -256,12 +257,12 @@ def test_health_sentences_all_states():
     send_detection(s_cam, [], now=T)
     assert view.health(s_cam.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "ESP32 tidak terhubung",
+        "text": "Kotak gerbang terputus",
     }
     send_status(s_cam, "OFFLINE", now=T)
     assert view.health(s_cam.latest(), "gate1", T, broker=None) == {
         "tone": "bad",
-        "text": "ESP32 tidak terhubung",
+        "text": "Kotak gerbang terputus",
     }
 
     # ESP32 connected, camera missing -> camera not sending data
@@ -269,7 +270,7 @@ def test_health_sentences_all_states():
     send_status(s_board, "IDLE", now=T)
     assert view.health(s_board.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "Kamera tidak mengirim data",
+        "text": "Kamera mati",
     }
 
     # Camera live and ESP32 connected, but ESP32 in FAULT -> ESP32 hasn't received camera data
@@ -279,7 +280,7 @@ def test_health_sentences_all_states():
     send_status(s_fault, "FAULT", now=T)
     assert view.health(s_fault.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "ESP32 belum menerima data kamera",
+        "text": "Data kamera tidak sampai ke kotak gerbang",
     }
 
     # Normal: both camera and ESP32 live
@@ -289,7 +290,7 @@ def test_health_sentences_all_states():
     send_status(s_ok, "IDLE", now=T)
     h = view.health(s_ok.latest(), "gate1", T, broker=True)
     assert_json_safe(h)
-    assert h == {"tone": "ok", "text": "Kamera dan ESP32 tersambung"}
+    assert h == {"tone": "ok", "text": "Kamera dan kotak gerbang tersambung"}
 
 
 def test_dark_threshold_at_0_15():
@@ -356,7 +357,7 @@ def test_store_version_recent_order_limit_since_and_summary():
     }
     send_status(s_sum, "NORMAL", now=T, node="zoneA", missing=["helmet"])
     assert view.summary(s_sum.latest(), "zoneA", T) == {"tone": "ok", "label": "Aman", "reason": ""}
-    assert view.summary(s_sum.latest(), "gate1", T + 30) == {"tone": "off", "label": "ESP32 putus", "reason": ""}
+    assert view.summary(s_sum.latest(), "gate1", T + 30) == {"tone": "off", "label": "Putus", "reason": ""}
 
 
 def test_recap_empty_and_single_event():
@@ -397,8 +398,8 @@ def test_recap_empty_and_single_event():
         assert_json_safe(out)
         assert out["total"] == 1 and out["count"] == 1 and len(out["log"]) == 1
         assert out["title"].startswith("1 pelanggaran") and "helm" in out["title"].lower()
-        assert not any(line.startswith("Paling ramai") for line in out["lines"])
-        assert any("1 kali ditolak" in line for line in out["lines"])
+        assert not any(line.startswith("Pelanggaran terbanyak") for line in out["lines"])
+        assert out["lines"][0] == "1 ditolak di gerbang."
         assert sum(sum(v) for v in out["chart"]["kinds"].values()) == 1
 
     with_temp_event_csv([denied_row], check_denied)
@@ -593,12 +594,12 @@ def test_sim_past_helpers_and_special_scenes():
     assert_json_safe(v_ramai)
     assert len(v_ramai["people"]) == 4
     assert [p["side"] for p in v_ramai["people"]] == [
-        "paling kiri",
-        "nomor 2 dari kiri",
-        "nomor 3 dari kiri",
-        "paling kanan",
+        "nomor 1",
+        "nomor 2",
+        "nomor 3",
+        "nomor 4",
     ]
-    assert "nomor 2 dari kiri" in v_ramai["board"]["reason"] and "paling kanan" in v_ramai["board"]["reason"]
+    assert v_ramai["board"]["reason"] == "Nomor 2 tanpa helm, nomor 4 tanpa rompi"
 
     # gelap -> dark flag True
     sim.scene = "gelap"
@@ -616,7 +617,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_esp = view.build(snap_esp, "gate1", now)
     assert_json_safe(v_esp)
     assert v_esp["board"]["tone"] == "off"
-    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "ESP32 tidak terhubung"}
+    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "Kotak gerbang terputus"}
 
     # server -> after FAILSAFE_S, ESP32 reports FAULT and health reports camera stopped
     sim.scene = "server"
@@ -627,7 +628,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_srv = view.build(snap_srv, "gate1", now)
     assert_json_safe(v_srv)
     assert v_srv["board"]["tone"] == "fault"
-    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera tidak mengirim data"}
+    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati"}
 
 
 def test_nan_in_prediction_does_not_break_json():

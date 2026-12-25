@@ -101,12 +101,17 @@ def test_fault_and_offline():
     s = store()
     status(s, "FAULT")
     v = build(s)
-    assert v["board"]["tone"] == "fault" and v["board"]["title"] == "Gerbang terkunci"
-    assert v["board"]["reason"] == "Server vision tidak mengirim data" and v["device"]["blink"]
+    assert v["board"]["tone"] == "fault" and v["board"]["title"] == "Kamera mati"
+    assert v["board"]["reason"].startswith("Palang tertutup sejak ") and v["device"]["blink"]
     heartbeat(s)
-    assert build(s)["board"]["reason"] == "ESP32 belum menerima data kamera"
+    assert build(s)["board"]["title"] == "Data terputus"
     v = build(s, now=T + 20)
-    assert v["board"]["title"] == "ESP32 tidak terhubung" and v["gate"]["position"] is None
+    assert v["board"]["title"] == "Palang tidak terpantau" and v["gate"]["position"] is None
+    assert v["board"]["reason"].startswith("Kotak gerbang terputus sejak ") and "langsung" in v["board"]["detail"]
+    zone = store()
+    status(zone, "FAULT", node="zoneA")
+    b = build(zone, "zoneA")["board"]
+    assert b["reason"].startswith("Alarm zona tidak bekerja") and "alang" not in b["reason"] + b["detail"], b
     lwt = store()
     lwt.ingest("gate1", "status", {"node": "gate1", "state": "OFFLINE"}, now=T)
     assert build(lwt)["board"]["tone"] == "off"
@@ -406,6 +411,45 @@ def test_held_grant_is_explained():
         v = build(s)
         assert v["board"]["title"] == "Tunggu sebentar" and reason in v["board"]["reason"], v["board"]
         assert v["device"]["oled"][1] == "TUNGGU", v["device"]["oled"]
+
+
+def test_open_gate_counts_down():
+    """Palang firmware tertutup OPEN_WINDOW_S setelah terbuka, ada orang di bawahnya atau tidak."""
+    s = store()
+    status(s, "GRANTED", cls="patuh", person_count=1)
+    texts = [build(s, now=T + t)["board"]["detail"] for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2)]
+    assert [int(x.split("dalam ")[1].split()[0]) for x in texts] == [5, 4, 1, 1], texts
+    assert all("tidak menunggu orang" in x for x in texts)
+
+
+def test_long_denial_offers_next_step():
+    s = store()
+    for t in range(0, 8):
+        detect(s, [(False, True, float(t))], now=T + t)
+        status(s, "DENIED", T + t, missing=["helmet"], person_count=1, cls="tanpa_helm")
+    assert build(s, now=T + view.DOUBT_S - 1)["board"]["detail"].startswith("Minta ia memakai helm")
+    late = build(s, now=T + 7)["board"]
+    assert late["reason"] == "Helm tidak dipakai" and late["detail"].startswith("Sudah dipakai? Minta menghadap kamera")
+
+
+def test_dark_is_a_warning_not_a_pass():
+    for node, state, title in (("gate1", "GRANTED", "Gerbang terbuka"), ("gate1", "IDLE", "Gerbang siap"),
+                               ("zoneA", "NORMAL", "Zona gelap")):
+        s = store()
+        s.ingest(node, "detection", {"persons": [], "prediction": {"cls": "KOSONG", "conf": None}, "frame_brightness": 0.05}, now=T)
+        status(s, state, node=node)
+        v = build(s, node)
+        assert v["board"]["title"] == title and v["board"]["tone"] == "warn" and v["dark"], v["board"]
+        assert view.summary(s.latest(), node, T)["label"] == "Gelap"
+    status(s, "ALARM", node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
+    assert build(s, "zoneA")["board"]["tone"] == "stop", "gelap tidak boleh menutupi alarm"
+    assert view.summary(s.latest(), "zoneA", T)["label"] == "Alarm"
+
+
+def test_event_text_does_not_blame_everyone():
+    assert view.event_text({"missing": ["helmet"], "person_count": 1}) == "Tanpa helm"
+    assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "Kurang helm dan rompi, 4 orang di area"
+    assert view.event_text({"missing": ["vest"]}) == "Tanpa rompi" and view.event_text({"missing": []}) == ""
 
 
 if __name__ == "__main__":
