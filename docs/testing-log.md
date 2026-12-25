@@ -317,7 +317,7 @@ Tanpa webcam dan ESP32. Uji MQTT memakai prefix terpisah (`sic8-montblanc/s4clf`
 Belum diuji: topic `explain` dengan webcam, dua orang asli, dan dashboard yang membacanya; tombol `p` dan `--persons` saat
 rekaman sungguhan (baru diuji lewat `vision/test_features.py`).
 
-## Stage 4 — Dashboard baru (B1–B10)
+## Stage 4 — Dashboard baru (B1–B11)
 
 Diuji 23 Desember 2026 di laptop, **dengan data simulasi**: tanpa ESP32 dan webcam. Hanya B10 yang memakai
 model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
@@ -334,6 +334,7 @@ model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4da
 | B8 | Tahan lama | Dua browser terbuka ±4 menit, pindah halaman | Tidak ada exception aplikasi | Tidak ada exception dari aplikasi di log Streamlit maupun halaman. Dua server lain mencatat `ConnectionResetError` dari asyncio Windows saat browser uji ditutup paksa; server tetap jalan | Lulus (simulasi) |
 | B9 | Tes vision lama | `test_compliance.py`, `test_features.py` | Tetap lulus | 12/12 dan 9/9 | Lulus |
 | B10 | `run_vision.py` dengan dan tanpa `--preview-port` | Video 480 frame, YOLO26m + classifier, tanpa MQTT | Pratinjau berisi frame beranotasi; selesai normal dan port lepas | 40 frame diterima (±52 FPS terbaca di gambar); port bebas setelah selesai | Lulus (video) |
+| B11 | Klik tombol halaman (25 Des) | Klik mouse otomatis di Edge, 1920x1080 dan 1366x768, Streamlit 1.68.0 | Setiap tombol halaman dan tombol panel kiri bisa diklik | Awalnya gagal: bungkus header Streamlit yang tidak terlihat menangkap semua klik. Diperbaiki di `app.css`, lalu 5 dari 5 tombol halaman dan panel kiri bisa diklik | Lulus setelah diperbaiki (simulasi) |
 
 Yang ditemukan dan diperbaiki saat menguji: pratinjau di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
 lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap

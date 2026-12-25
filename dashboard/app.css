@@ -5,7 +5,9 @@
 .stElementContainer[data-stale="true"], .stFragment, [data-stale="true"] { opacity: 1 !important; }
 .stElementContainer:has(> .stHtml style) { display: none; }
 header.stAppHeader { background: transparent; height: 96u; min-height: 0; pointer-events: none; }
-header.stAppHeader button { pointer-events: auto; }
+/* Streamlit memasang pointer-events: auto di dalam header, jadi tanpa baris ini tombol halaman tidak bisa diklik */
+header.stAppHeader * { pointer-events: none; }
+header.stAppHeader button, header.stAppHeader button * { pointer-events: auto; }
 header.stAppHeader .stStatusWidget { display: none; }  /* tulisan "Running" berkedip tiap pembaruan */
 
 /* Baris atas */
