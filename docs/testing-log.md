@@ -384,8 +384,33 @@ MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. B
 | J6 | 150 skenario acak jaringan putus-putus | Palang hanya terbuka dari data segar | Terbuka 614 kali, semuanya dari data segar | Lulus di laptop |
 | J7 | Helm dan rompi patuh di waktu berbeda | Baru patuh kalau dua-duanya terpakai bersamaan | Sesuai (`test_compliance.py`, 21 dari 21) | Lulus |
 | J8 | Gambar kamera beku, dan dua vision di satu node | Dianggap kamera putus; vision kedua menolak jalan | Sesuai | Lulus |
+| J9 | Tinjauan gabungan: orang lain menempati tempat orang patuh yang baru pergi, dua orang tanpa APD setelah `RESET`, kedip 0,2 detik setelah `RESET`, `held` di dashboard | Palang menutup, alarm berbunyi sesuai batasnya, dashboard langsung tahu | Sebelum diperbaiki 1 dari 6, sesudahnya 6 dari 6 | Lulus di laptop |
+| J10 | Kecepatan vision sebelum dan sesudah semua perubahan | Tidak lebih lambat | Lihat tabel di bawah | Lulus di laptop |
+| J11 | Lama palang mau terbuka lagi setelah data berhenti | Ditahan 2–8 detik sesuai rancangan | Lihat tabel di bawah | Lulus di laptop |
 
-Ukuran `esp32dev` sekarang 1.240.797 byte (63,1% dari 1.966.080), RAM statis 52.308 byte. `esp32cek` 374.183 byte.
+**J10.** Webcam tiruan 640×480 30 FPS, broker lokal, ESP32 virtual, 45 detik per putaran, urutannya lama, baru, baru, lama.
+"Lama" = commit `07177b7`, "baru" = `f365445`.
+
+| Ukuran | Lama | Baru |
+|---|---|---|
+| FPS | sekitar 30, mentok di kamera | sekitar 30, mentok di kamera |
+| Gambar diambil sampai keputusan jadi, median | 21 dan 21 ms | 20 dan 21 ms |
+| p90 | 33 dan 39 ms | 30 dan 35 ms |
+
+Karena kameranya yang jadi batas, tidak ada bagian program yang perlu dipercepat.
+
+**J11.** Diukur lewat broker lokal, satu kali per jeda.
+
+| Data berhenti | Lama: palang terbuka setelah | Baru: palang terbuka setelah |
+|---|---|---|
+| tidak berhenti | 0,02 detik | 0,02 detik |
+| 3 detik | 0,03 detik | 2,03 detik |
+| 12 detik | 0,03 detik | 3,23 detik |
+| 40 detik | 0,02 detik | 8,07 detik |
+
+Versi baru memang lebih lambat di sini. Itu harga supaya antrean pesan lama tidak membuka palang (J1).
+
+Ukuran `esp32dev` sekarang 1.241.069 byte (63,1% dari 1.966.080), RAM statis 52.308 byte. `esp32cek` 374.191 byte.
 
 **Batas yang diketahui.** Orang kedua yang masuk setelah palang terbuka baru ketahuan sekitar 1 detik kemudian. Kalau
 listriknya putus saat palang terbuka, servo kehilangan tenaga dan palang tidak menutup sendiri.

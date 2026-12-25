@@ -189,7 +189,8 @@ stateDiagram-v2
   lolos. Orang yang datang sendirian tidak jadi lebih lama. Orang kedua yang masuk setelah palang terbuka tetap baru
   ketahuan sekitar 1 detik kemudian.
 - **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
-  lain yang belum dinilai. Jendela 5 detik tidak diperpanjang.
+  lain yang belum dinilai. Orang yang muncul di tempat orang yang baru hilang juga dihitung belum dinilai, karena server
+  mewariskan riwayat patuh ke nomor pelacakan baru. Jendela 5 detik tidak diperpanjang.
 
 ### 4.2 Mode zona (monitoring)
 
@@ -224,7 +225,7 @@ state berubah. Karena itu ESP32 menghitung kapan pelanggaran sekarang dimulai (w
 Kalau mulainya setelah RESET dan sudah melewati batas alarm biasa, buzzer berbunyi lagi dan event `alarm` baru dikirim.
 Ini butuh `violation_s` dari server. Kalau nomor pelacakan orang yang sama berganti, hitungannya mulai dari nol, jadi
 buzzer bisa berbunyi lagi untuk orang itu. Pelanggar baru yang datang selagi pelanggar lama masih ada juga dihitung sendiri,
-dan membunyikan buzzer lagi setelah 8 detik.
+dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 1 detik kalau tanpa helm dan rompi.
 
 ### 4.3 Konstanta konfigurasi (`firmware/src/config.h`)
 
@@ -341,7 +342,8 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
   membaca satu sumber yang sama.
 - `pending` (Stage 4): jumlah orang di area yang belum 1 detik terlihat, atau yang nomor pelacakannya baru berganti. ESP32
   tidak mulai membuka palang selama angkanya di atas nol. Kalau field ini tidak ada, dianggap nol.
-- `status.held` (Stage 4): `"people"` atau `"data"`, ada hanya selama izin ditahan.
+- `status.held` (Stage 4): `"people"` atau `"data"`, ada hanya selama izin ditahan. `status` langsung dikirim begitu penahanan mulai atau
+  selesai, tidak menunggu jadwal 5 detik.
 - `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
   dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
 

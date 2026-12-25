@@ -189,7 +189,7 @@ State machine, format pesan, dan alasan di balik tiap ambang ada di [dokumen des
 
 ## Yang baru di Stage 4
 
-Stage 4 bukan soal menambah komponen. Kami mengejar hal yang bikin sistem ini goyah waktu diuji di Stage 3.
+Komponen yang bertambah di Stage 4 cuma satu, layar besar untuk pekerja. Selebihnya kami mengejar hal yang bikin sistem ini goyah waktu diuji di Stage 3.
 
 | Yang diperbaiki | Sebelum | Sesudah | Diuji di mana |
 |---|---|---|---|
