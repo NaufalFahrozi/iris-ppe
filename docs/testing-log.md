@@ -2,6 +2,9 @@
 
 Setiap irisan dicatat di sini: Test Case, Input/Condition, Expected Result, Actual Result, Status, Bukti.
 
+Skrip wokwi-cli dari Stage 2 (`firmware/test/run_tests.py`, `mqtt_e2e.py`, `vision_e2e.py`, `*.test.yaml`) sudah dihapus
+karena tugasnya digantikan `firmware/test/host/run_host.py`. Salinannya ada di commit `07177b7`.
+
 ## Uji kelayakan (langkah 0)
 
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |

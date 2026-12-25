@@ -26,18 +26,10 @@ tekan Enter untuk kamera USB (indeks 1). Launcher menjalankan langkah 2 dan 3 di
 
 ## 1. Jalankan ESP32 (Wokwi)
 
-Pilih salah satu:
-
-- **A. wokwi.com (untuk demo/video):** buka proyek IRIS di wokwi.com, tekan ▶, tunggu `[MQTT] connected`, lalu geser
-  slide switch **SOURCE ke kiri (LIVE)** dan **ROLE** sesuai mode (kiri = GATE, kanan = ZONE). Setelah halaman dimuat
-  ulang, SOURCE kembali ke TEST, jadi perlu digeser lagi. Jalankan hanya satu simulasi, dan jendelanya harus tetap
-  terlihat di layar (lihat bagian 5).
-- **B. wokwi-cli (tanpa browser):**
-  ```
-  cd firmware; pio run -e wokwi; cd ..
-  .venv\Scripts\python firmware/test/run_tests.py failsafe
-  ```
-  (opsi B hanya untuk cek cepat; untuk demo pakai A agar rangkaian terlihat)
+Buka proyek IRIS di wokwi.com, tekan ▶, tunggu `[MQTT] connected`, lalu geser
+slide switch **SOURCE ke kiri (LIVE)** dan **ROLE** sesuai mode (kiri = GATE, kanan = ZONE). Setelah halaman dimuat
+ulang, SOURCE kembali ke TEST, jadi perlu digeser lagi. Jalankan hanya satu simulasi, dan jendelanya harus tetap
+terlihat di layar (lihat bagian 5).
 
 **Yang harus terlihat:** di Serial Monitor muncul `[NET] wifi connected`, lalu `[MQTT] connected`. OLED menampilkan
 `OFFLINE` (kuning berkedip) karena vision belum jalan. Ini **benar** (fail-safe).

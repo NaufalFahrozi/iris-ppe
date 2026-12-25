@@ -2,7 +2,6 @@
 .env
 *.env.local
 firmware/src/secrets.h
-firmware/sketch/secrets.h
 firmware/src/local_broker.h
 broker/local/
 
@@ -50,10 +49,7 @@ Thumbs.db
 # Unduhan parsial
 *.part
 
-# Diagram varian hasil run_tests.py
-firmware/test/.diagram.generated.json
-
-# Output mentah wokwi-cli (duplikat log serial)
+# Log mentah wokwi-cli dari Stage 2 (duplikat log serial)
 docs/assets/**/*-wokwi-cli.log
 
 # Hasil export_wokwi_web.py (dibuat ulang dari firmware/src)

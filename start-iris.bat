@@ -11,7 +11,7 @@ set "DASH=http://localhost:8501"
 
 rem ---------- Pemeriksaan awal ----------
 if not exist "%PY%" (
-  echo [X] Folder .venv belum ada. Ikuti bagian "Pasang di laptop lain" di README.md.
+  echo [X] Folder .venv belum ada. Ikuti bagian "Coba sendiri" di README.md.
   goto :end
 )
 "%PY%" -c "import sys" >nul 2>&1

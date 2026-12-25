@@ -1,8 +1,7 @@
 # Panduan rekam dataset classifier APD (buat tim)
 
 Sesi singkat, **±20 menit** kalau berempat. Hasilnya satu file CSV berlabel buat melatih model scikit-learn, yang jadi
-syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label). Versi checklist buat dibuka di HP ada di
-`docs/sesi-rekam-dataset.html` (versi online: https://claude.ai/artifact/4GvMCzXWxguGH65c5pdQaQ).
+syarat wajib Stage 3 (data asli, minimal 150 baris, minimal 3 label).
 
 Untuk Stage 4, ikuti dulu [Sesi Stage 4](#sesi-stage-4-orang-baru) di bawah. Persiapan dan tombolnya sama.
 

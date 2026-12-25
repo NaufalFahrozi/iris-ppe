@@ -342,7 +342,7 @@ ESP32 tidak berubah. ESP32 tidak berlangganan topic ini.
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
 - Server mengirim `detection` paling banyak 5 kali per detik (`run_vision.py --rate`, default 5; terukur ±4,3 pesan/s
-  saat uji zona Stage 3) dan `heartbeat` 1 Hz. Simulator stage 2 (`mqtt_e2e.py`) memakai 2 Hz. ESP32 masuk `FAULT` bila
+  saat uji zona Stage 3) dan `heartbeat` 1 Hz. ESP32 masuk `FAULT` bila
   salah satunya berhenti > `FAILSAFE_TIMEOUT_MS`.
 - ESP32 publish `status` saat state/APD berubah dan tiap `STATUS_PERIOD_MS`. *Last Will* broker:
   `{"node":"gate1","state":"OFFLINE"}` (retain) jika ESP32 putus tidak wajar.

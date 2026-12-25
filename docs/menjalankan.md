@@ -63,8 +63,6 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Untuk apa | Perintah (dari root repo) |
 |---|---|
 | Simulator server vision (tanpa kamera) | `.venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo` |
-| Uji logika ESP32 di Wokwi (mode tombol) | `.venv\Scripts\python firmware/test/run_tests.py` |
-| Uji end-to-end MQTT di Wokwi | `.venv\Scripts\python firmware/test/mqtt_e2e.py gate` / `zone` |
 | Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
 | Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
 | Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_view.py`, masing-masing dengan `.venv\Scripts\python` |
