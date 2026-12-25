@@ -54,6 +54,8 @@ def options():
 
 
 OPT = options()
+# Dibuka dari HP atau laptop lain (server dijalankan dengan --server.address 0.0.0.0): cuma boleh melihat
+READ_ONLY = st.context.ip_address is not None
 NODES = OPT.nodes
 
 st.set_page_config(page_title="IRIS Dashboard", page_icon=str(HERE / "static" / "favicon.png"), layout="wide",
@@ -91,12 +93,12 @@ LOGO = "data:image/png;base64," + base64.b64encode((HERE / "static" / "iris-logo
 with st.sidebar:
     if "mode" not in st.session_state:
         st.session_state.mode = "sim" if OPT.sim else "live"
-    st.radio("Sumber data", list(MODES), format_func=MODES.get, key="mode")
+    st.radio("Sumber data", list(MODES), format_func=MODES.get, key="mode", disabled=READ_ONLY)
     st.caption("**Live**: data asli dari ESP32, server vision, dan classifier lewat broker MQTT.  \n"
                "**Simulasi**: data contoh di laptop ini, tanpa internet, ESP32, atau kamera.")
     mode = st.session_state.mode
     store, source = sim_source() if mode == "sim" else live_source()
-    if mode == "sim":
+    if mode == "sim" and not READ_ONLY:  # adegan berlaku untuk semua layar, jadi hanya laptop yang memilih
         scene = st.selectbox("Keadaan simulasi", list(SCENES), format_func=lambda s: SCENES[s][0], key="adegan",
                              bind="query-params", help="Tahan satu keadaan untuk latihan demo. Berlaku untuk semua node.")
         source.scene = scene
@@ -158,10 +160,11 @@ def live_view(node):
     data = view.build(snap, node, now, preview_ports=[] if mode == "sim" else OPT.preview_port,
                       metrics=view.load_metrics())
     data["sim"] = data["sim"] or mode == "sim"
+    data["read_only"] = READ_ONLY
     others = [n for n in NODES if n != node]
     data["other"] = {"title": NODE_TITLE[others[0]], **view.summary(snap, others[0], now)} if others else None
     result = live_component(data=data, key="live", on_reset_change=lambda: None)
-    if result.reset in NODES:
+    if result.reset in NODES and not READ_ONLY:
         ok = source.send_reset(result.reset)
         after = "Alarm zona berakhir setelah APD dipakai lagi." if result.reset.startswith("zone") else \
             "Palang tetap menunggu APD lengkap."

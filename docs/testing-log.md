@@ -387,6 +387,8 @@ MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. B
 | J9 | Tinjauan gabungan: orang lain menempati tempat orang patuh yang baru pergi, dua orang tanpa APD setelah `RESET`, kedip 0,2 detik setelah `RESET`, `held` di dashboard | Palang menutup, alarm berbunyi sesuai batasnya, dashboard langsung tahu | Sebelum diperbaiki 1 dari 6, sesudahnya 6 dari 6 | Lulus di laptop |
 | J10 | Kecepatan vision sebelum dan sesudah semua perubahan | Tidak lebih lambat | Lihat tabel di bawah | Lulus di laptop |
 | J11 | Lama palang mau terbuka lagi setelah data berhenti | Ditahan 2–8 detik sesuai rancangan | Lihat tabel di bawah | Lulus di laptop |
+| J12 | Dashboard dibuka lewat alamat WiFi laptop, lebar layar 390 px (browser di laptop, belum HP asli) | Terbaca tanpa geser ke samping, tidak ada Reset alarm; di `localhost` Reset tetap ada | Sesuai | Lulus di laptop |
+| J13 | Layar pekerja dengan colokan DIN di kanan, sesuai posisinya di kotak | Huruf tegak | 8 dari 8 (`run_host.py`) | Lulus di laptop |
 
 **J10.** Webcam tiruan 640×480 30 FPS, broker lokal, ESP32 virtual, 45 detik per putaran, urutannya lama, baru, baru, lama.
 "Lama" = commit `07177b7`, "baru" = `f365445`.

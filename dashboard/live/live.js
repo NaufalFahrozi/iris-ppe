@@ -41,6 +41,7 @@ function createView(root) {
     camera(d.camera);
     explain(d.explain);
     model(d.model);
+    reset.hidden = !!d.read_only;
     device(d.device, d.board.can_reset);
     foot(d);
     preview.watch(d.camera.ports, d.node);

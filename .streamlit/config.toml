@@ -2,7 +2,7 @@
 [server]
 headless = true             # jangan tanya email saat pertama kali jalan; launcher yang membuka browser
 port = 8501
-address = "localhost"       # hanya dari laptop ini: halaman punya tombol Reset alarm dan tidak memakai login
+address = "localhost"       # hanya dari laptop ini, karena tidak ada login; untuk HP lihat docs/menjalankan.md
 enableStaticServing = true  # font di dashboard/static, supaya tampilan sama walau tanpa internet
 
 [browser]
