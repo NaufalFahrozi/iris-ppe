@@ -2,10 +2,32 @@
 
 import random
 
-from compliance import GRANT_HOLD_S, Box, ComplianceTracker, assign_ppe, in_roi
+from compliance import GRANT_HOLD_S, LOST_HOLD_S, Box, ComplianceTracker, LostViolators, assign_ppe, in_roi
 
 PERSON_A = Box(100, 100, 200, 400)  # tinggi 300: kepala y 100-205, badan y 145-325
 PERSON_B = Box(300, 100, 400, 400)
+
+
+def test_violator_missing_for_a_moment_still_counts():
+    ok, bad = {"id": 1, "helmet": True, "vest": True}, {"id": 2, "helmet": False, "vest": True}
+    lost = LostViolators()
+    assert lost.update([ok, bad], {1, 2}, set(), 0.0) == []
+    held = lost.update([ok], {1}, set(), 0.1)
+    assert held == [bad]
+    held[0].pop("vest")  # pemanggil membuang isian dari salinannya sendiri
+    assert lost.update([ok], {1}, set(), LOST_HOLD_S) == [bad]
+    assert lost.update([ok], {1}, set(), LOST_HOLD_S + 0.1) == [], "yang sudah pergi tidak menahan palang selamanya"
+
+
+def test_lost_violator_is_dropped_when_seen_elsewhere():
+    ok, bad = {"id": 1, "helmet": True, "vest": True}, {"id": 2, "helmet": False, "vest": True}
+    for visible, inherited in (({1, 2}, set()), ({1, 3}, {2})):  # keluar dari area, atau nomornya berganti
+        lost = LostViolators()
+        lost.update([ok, bad], {1, 2}, set(), 0.0)
+        assert lost.update([ok], visible, inherited, 0.1) == []
+    lost = LostViolators()
+    lost.update([ok], {1}, set(), 0.0)
+    assert lost.update([], set(), set(), 0.1) == [], "orang patuh yang hilang tidak perlu ditahan"
 
 
 def test_full_ppe():

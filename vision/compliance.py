@@ -74,6 +74,7 @@ def in_roi(person: Box, roi: list[tuple[float, float]] | None, width: int, heigh
 
 VOTE_WINDOW_S = 1.0  # status APD = mayoritas deteksi dalam jendela waktu ini (tidak bergantung FPS)
 GRANT_HOLD_S = 1.0  # patuh harus bertahan selama ini sebelum palang boleh terbuka
+LOST_HOLD_S = 1.0  # pelanggar yang hilang dari deteksi selama ini masih dianggap di tempat
 MIN_TRACK_AGE_S = 1.0  # orang baru dihitung setelah terlihat selama ini (deteksi palsu sesaat, mis. benda di tepi frame)
 
 
@@ -123,6 +124,24 @@ class TrackState:
                 "settled": now - self.id_since >= MIN_TRACK_AGE_S and held}
 
 
+class LostViolators:
+    """Pelanggar yang lenyap sekejap dari deteksi tetap dihitung selama LOST_HOLD_S dengan data terakhirnya.
+
+    Tanpa ini, satu frame tanpa kotaknya cukup untuk membuat sisa rombongan terbaca patuh dan palang mulai membuka."""
+
+    def __init__(self):
+        self.last: dict[int, tuple[float, dict]] = {}
+
+    def update(self, people: list[dict], visible, inherited, now: float) -> list[dict]:
+        """`visible`: semua ID di frame ini; `inherited`: ID yang riwayatnya sudah dibawa ID baru, jadi orangnya masih ada."""
+        for tid in visible:  # terlihat lagi, sudah lengkap, atau sudah keluar dari area
+            self.last.pop(tid, None)
+        lost = [(tid, dict(p)) for tid, (t, p) in self.last.items() if now - t <= LOST_HOLD_S and tid not in inherited]
+        self.last = {tid: self.last[tid] for tid, _ in lost}
+        self.last.update({p["id"]: (now, dict(p)) for p in people if not (p["helmet"] and p["vest"])})
+        return [p for _, p in lost]
+
+
 class ComplianceTracker:
     """Kumpulan TrackState per ID; track yang hilang lebih dari `forget_s` dibuang.
 
@@ -160,6 +179,9 @@ class ComplianceTracker:
         if box is not None:
             self.where[track_id] = (box.cx, box.cy, box.h)
         return state.update(helmet, vest, now)
+
+    def inherited(self) -> set[int]:
+        return {tid for tid, st in self.tracks.items() if st.inherited}
 
     def prune(self, now: float) -> None:
         for tid in [t for t, s in self.tracks.items() if now - s.last_seen > self.forget_s]:

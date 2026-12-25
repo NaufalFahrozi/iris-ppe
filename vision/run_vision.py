@@ -27,7 +27,7 @@ from ultralytics import YOLO
 
 import iris_mqtt
 from camera import LatestFrame, shown_source
-from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
+from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, LostViolators, assign_ppe, in_roi
 from explain import ExplainPublisher
 from features import CLASSES, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls
 from latency import TraceLog
@@ -147,7 +147,7 @@ def main() -> None:
     explain = ExplainPublisher(clf, args.node)
     if logger and args.persons:
         logger.set_persons(args.persons.split(","))
-    tracker = ComplianceTracker()
+    tracker, lost = ComplianceTracker(), LostViolators()
     preview = open_preview(args.node, args.preview_port)
     source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={shown_source(args.source)} node={args.node} roi={roi} "
@@ -221,6 +221,7 @@ def main() -> None:
         people = [{"id": tid, "x": center_x(box, w), "helmet": st["helmet"], "vest": st["vest"],
                    "violation_s": st["violation_s"], "cls": st["cls"], "conf": st["conf"], "probs": st["probs"]}
                   for (tid, box), st, ok in zip(persons, states, inside) if ok and st["confirmed"]]
+        people += lost.update(people, visible, tracker.inherited(), now)
         prediction = node_prediction(people, model_name)  # memakai probs orang terburuk
         for p in people:
             p.pop("probs")  # probabilitas lengkap hanya dikirim di level node agar payload tetap kecil
