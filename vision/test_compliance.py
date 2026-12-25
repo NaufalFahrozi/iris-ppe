@@ -1,5 +1,7 @@
 """Uji aturan kepatuhan dengan kotak buatan. Jalankan: .venv\\Scripts\\python vision/test_compliance.py"""
 
+import random
+
 from compliance import Box, ComplianceTracker, assign_ppe, in_roi
 
 PERSON_A = Box(100, 100, 200, 400)  # tinggi 300: kepala y 100-205, badan y 145-325
@@ -97,6 +99,103 @@ def test_violation_timer_survives_id_switch():
     assert s["violation_s"] >= 2.0
     far = t.update(99, False, True, now=2.4, box=Box(600, 100, 650, 250))  # orang lain, jauh -> state baru
     assert far["violation_s"] == 0.0
+
+
+def test_swapping_helmet_for_vest_is_never_compliant():
+    # Helm dipasang tepat saat rompi dilepas: helm dan rompi tidak pernah dipakai bersamaan, jadi tidak boleh PATUH
+    for n in range(2, 40):
+        t = ComplianceTracker()
+        for i in range(2 * n):
+            s = t.update(1, i >= n, i < n, now=0.95 * i / (2 * n))
+            assert not (s["helmet"] and s["vest"]), f"PATUH di frame {i} dari {2 * n}"
+        assert s["violation_s"] == round(0.95 * (2 * n - 1) / (2 * n), 1), "timer pelanggaran tidak boleh diulang"
+
+
+def test_compliant_needs_more_than_half_of_the_frames():
+    TT, TF, FT, FF = (True, True), (True, False), (False, True), (False, False)
+    for frames in ([TT, TF, FT, FF] * 5, [TF] * 10 + [TT] * 10 + [FT] * 10, [TT] * 5 + [FT] * 5):
+        t = ComplianceTracker()
+        for i, (helmet, vest) in enumerate(frames):
+            s = t.update(1, helmet, vest, now=0.95 * i / len(frames))
+        assert not (s["helmet"] and s["vest"]), frames
+    t = ComplianceTracker()
+    for i in range(20):
+        s = t.update(1, i % 5 != 0, i % 5 != 1, now=i / 20)  # 60% lengkap
+    assert s["helmet"] and s["vest"]
+
+
+def test_flickering_compliant_person_never_reaches_zone_warning():
+    # Orang patuh, helm dan rompi masing-masing hanya terdeteksi 70% frame, 21 FPS selama 10 menit. Kelasnya boleh ragu
+    # (gerbang menunggu), tapi timer zona tidak boleh menumpuk sampai peringatan 3 detik
+    t, r = ComplianceTracker(), random.Random(0)
+    worst = max(t.update(1, r.random() < 0.7, r.random() < 0.7, now=i / 21)["violation_s"] for i in range(21 * 600))
+    assert worst < 3, worst
+
+
+def test_flickering_compliant_person_is_not_called_without_ppe():
+    # Helm dan rompi masing-masing terlihat di 55% frame, 35% bersamaan: belum tentu patuh, tapi juga bukan TANPA_APD
+    # (di zona kelas itu langsung alarm setelah 1 detik)
+    frames = [(True, True)] * 7 + [(False, False)] * 5 + [(True, False)] * 4 + [(False, True)] * 4
+    t = ComplianceTracker()
+    settled = [t.update(1, *frames[i * 7 % 20], now=i / 20) for i in range(200)][40:]
+    assert not any(s["helmet"] and s["vest"] for s in settled)
+    assert all(s["helmet"] or s["vest"] for s in settled)
+
+
+def test_track_from_before_camera_gap_is_forgotten():
+    # Kamera putus 60 s lalu ByteTrack memakai nomor yang sama: orangnya belum tentu sama
+    t = ComplianceTracker()
+    for i in range(20):
+        t.update(1, False, True, now=i / 10, box=PERSON_A)
+    s = t.update(1, False, True, now=62.0, box=PERSON_A)
+    assert s["violation_s"] == 0.0 and s["confirmed"] is False
+
+
+def test_occluded_violator_keeps_state_when_back():
+    # Pelanggar (1) tertutup orang patuh yang lewat (2), lalu terlihat lagi: tetap dihitung, tidak mulai dari nol
+    t = ComplianceTracker()
+    for i in range(30):
+        t.update(1, True, False, now=i / 10, box=PERSON_A)
+    for i in range(30, 35):
+        t.update(2, True, True, now=i / 10, box=Box(130, 105, 235, 405))
+    s = t.update(1, True, False, now=3.5, box=PERSON_A)
+    assert s["confirmed"] is True and s["violation_s"] >= 3.0
+    # state yang sudah diwariskan tidak menular ke orang ketiga selama pemilik aslinya belum terlihat lagi
+    t = ComplianceTracker()
+    for i in range(20):
+        t.update(1, False, True, now=i / 10, box=PERSON_A)
+    assert t.update(2, False, True, now=2.0, box=PERSON_A)["violation_s"] >= 1.9
+    t.update(2, False, True, now=2.1, box=PERSON_A)
+    assert t.update(3, False, True, now=2.1, box=Box(110, 100, 210, 400))["violation_s"] == 0.0
+
+
+def test_visible_person_is_never_inherited_from():
+    near = Box(220, 100, 320, 400)  # 120 px dari PERSON_A, masih dalam jarak relink
+    # Pelanggar baru (2) diproses lebih dulu daripada orang patuh (1) di frame yang sama
+    t = ComplianceTracker()
+    for i in range(60):
+        t.update(1, True, True, now=i / 30, box=PERSON_A, visible={1})
+    for i in range(60, 80):
+        s = t.update(2, False, False, now=i / 30, box=near, visible={1, 2})
+        t.update(1, True, True, now=i / 30, box=PERSON_A, visible={1, 2})
+        assert not s["helmet"] and not s["confirmed"], "status patuh diambil dari orang yang masih tampak"
+    # Orang patuh baru (2) di sebelah pelanggar 7,9 detik (1): timernya tidak ikut
+    t = ComplianceTracker()
+    for i in range(80):
+        t.update(1, True, False, now=i / 10, box=PERSON_A, visible={1})
+    s = t.update(2, True, True, now=8.0, box=near, visible={1, 2})
+    assert s["violation_s"] == 0.0 and s["vest"] and not s["confirmed"]
+
+
+def test_track_is_inherited_only_once():
+    t = ComplianceTracker()
+    for i in range(20):
+        t.update(1, True, True, now=i / 10, box=PERSON_A, visible={1})
+    assert t.update(2, True, True, now=2.0, box=PERSON_A, visible={2})["confirmed"]
+    t.update(1, True, True, now=2.1, box=PERSON_A, visible={1, 2})  # yang asli terlihat lagi, lalu tertutup lagi
+    far = Box(300, 100, 400, 400)
+    t.update(2, True, True, now=2.2, box=far, visible={2, 3})
+    assert not t.update(3, False, False, now=2.2, box=Box(60, 100, 160, 400), visible={2, 3})["confirmed"]
 
 
 if __name__ == "__main__":

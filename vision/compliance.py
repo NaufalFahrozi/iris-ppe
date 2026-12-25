@@ -3,8 +3,8 @@
 Kotak dalam piksel (x1, y1, x2, y2). Kelas model: 0 person, 1 head, 2 helmet, 3 safety-vest.
 """
 
-from collections import deque
-from dataclasses import dataclass, field
+from collections import Counter, deque
+from dataclasses import dataclass, field, replace
 
 PERSON, HEAD, HELMET, VEST = 0, 1, 2, 3
 
@@ -83,6 +83,7 @@ class TrackState:
     violation_since: float | None = None
     last_seen: float = 0.0
     first_seen: float | None = None
+    inherited: bool = False  # sudah pernah diwariskan ke ID lain
 
     def update(self, helmet: bool, vest: bool, now: float, window_s: float = VOTE_WINDOW_S) -> dict:
         self.history.append((now, helmet, vest))
@@ -94,7 +95,17 @@ class TrackState:
         n = len(self.history)
         h = sum(x[1] for x in self.history) * 2 >= n  # mayoritas (seri dianggap patuh)
         v = sum(x[2] for x in self.history) * 2 >= n
-        if h and v:
+        # Helm dan rompi bisa sama-sama mayoritas tanpa pernah dipakai bersamaan (helm dipasang saat rompi dilepas).
+        # Patuh (izin gerbang) hanya kalau lebih dari separuh frame menunjukkan keduanya sekaligus. Timer pelanggaran zona
+        # cukup seperempat: kalau disamakan, helm dan rompi yang berkedip di orang patuh menumpuk jadi peringatan palsu.
+        count = Counter(x[1:] for x in self.history)
+        both = count.pop((True, True), 0)
+        reset_timer = h and v and both * 4 > n
+        if h and v and both * 2 <= n:
+            if len(count) > 1:  # helm dan rompi sama-sama sering terlihat, jadi bukan TANPA_APD (zona langsung alarm)
+                count.pop((False, False), None)
+            h, v = next(x[1:] for x in reversed(self.history) if count[x[1:]] == max(count.values()))  # seri: terbaru
+        if reset_timer:
             self.violation_since = None
         elif self.violation_since is None:
             self.violation_since = now
@@ -108,6 +119,8 @@ class ComplianceTracker:
 
     Jika tracker memberi ID baru untuk orang yang sama (ID switch, sering terjadi pada objek kecil/terhalang), state
     diwariskan dari track yang baru hilang (<= `relink_s`) dan posisinya dekat, agar timer pelanggaran tidak reset.
+    Yang diwariskan salinannya: kalau ID lama terlihat lagi (tadi cuma tertutup orang lain), ia tidak mulai dari nol.
+    Orang yang masih tampak di frame ini tidak pernah diwarisi; karena itu update() perlu tahu semua ID di frame (visible).
     """
 
     def __init__(self, forget_s: float = 3.0, relink_s: float = 1.5, relink_dist: float = 0.6):
@@ -115,22 +128,25 @@ class ComplianceTracker:
         self.where: dict[int, tuple[float, float, float]] = {}  # id -> (cx, cy, tinggi) terakhir
         self.forget_s, self.relink_s, self.relink_dist = forget_s, relink_s, relink_dist
 
-    def _relink(self, track_id: int, box: Box, now: float) -> None:
+    def _relink(self, track_id: int, box: Box, now: float, visible) -> None:
         best, best_d = None, None
         for tid, st in self.tracks.items():
-            if tid == track_id or st.last_seen >= now or now - st.last_seen > self.relink_s or tid not in self.where:
+            if tid in visible or st.inherited or st.last_seen >= now or now - st.last_seen > self.relink_s \
+                    or tid not in self.where:
                 continue
             cx, cy, h = self.where[tid]
             d = ((cx - box.cx) ** 2 + (cy - box.cy) ** 2) ** 0.5
             if d <= self.relink_dist * max(h, box.h) and (best_d is None or d < best_d):
                 best, best_d = tid, d
         if best is not None:
-            self.tracks[track_id] = self.tracks.pop(best)
-            self.where.pop(best, None)
+            old = self.tracks[best]
+            self.tracks[track_id] = replace(old, history=deque(old.history))
+            old.inherited = True
 
-    def update(self, track_id: int, helmet: bool, vest: bool, now: float, box: Box | None = None) -> dict:
+    def update(self, track_id: int, helmet: bool, vest: bool, now: float, box: Box | None = None, visible=()) -> dict:
+        self.prune(now)  # setelah kamera putus lama, ID yang sama belum tentu orang yang sama
         if track_id not in self.tracks and box is not None:
-            self._relink(track_id, box, now)
+            self._relink(track_id, box, now, visible)
         state = self.tracks.setdefault(track_id, TrackState())
         if box is not None:
             self.where[track_id] = (box.cx, box.cy, box.h)
