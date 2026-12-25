@@ -7,12 +7,29 @@ Dipakai run_vision.py untuk webcam dan stream. Bedanya dengan pembaca bawaan Ult
   dan ESP32 masuk FAULT dalam 8 detik (gerbang terkunci), bukan mengira area kosong.
 """
 
+import re
 import threading
 import time
 
 import cv2
+import numpy as np
 
 RETRY_S = 1.0  # jeda sebelum membuka ulang kamera yang hilang
+FROZEN_S = 3.0  # gambar persis sama selama ini = driver macet, buka ulang; kamera asli selalu punya derau antar-frame
+
+
+def shown_source(source) -> str:
+    """Nama kamera yang aman dicetak: skema dan host saja. Kalau letak loginnya meragukan, host pun tidak dicetak."""
+    text = str(source)
+    if "://" not in text:
+        return text
+    m = re.fullmatch(r"([\w+.-]+://)(?:[^/?#@]*@)?([\w.-]+(?::\d+)?)(?:[/?#][^@]*)?", text)
+    return f"{m[1]}{m[2]}/..." if m else text.split("://")[0] + "://..."
+
+
+def same_picture(a, b) -> bool:
+    """Sampel jarang dulu (mikrodetik); seluruh gambar dibandingkan hanya kalau sampelnya sudah sama."""
+    return a.shape == b.shape and np.array_equal(a[::16, ::16], b[::16, ::16]) and np.array_equal(a, b)
 
 
 class LatestFrame:
@@ -26,11 +43,14 @@ class LatestFrame:
         self.lost = 0     # berapa kali kamera hilang
         self._cap = self._open(source)
         if not self._cap.isOpened():
-            raise ConnectionError(f"Kamera {source} tidak bisa dibuka. Cek nomor kamera dan apakah dipakai aplikasi lain.")
+            raise ConnectionError(f"Kamera {shown_source(source)} tidak bisa dibuka. Cek nomor kamera dan apakah dipakai aplikasi lain.")
         self._thread = threading.Thread(target=self._read, daemon=True, name="camera")
         self._thread.start()
 
     def _read(self) -> None:
+        # Gambar terakhir, dan sejak kapan ditunggu berubah. `last` sengaja tidak dikosongkan saat buka ulang: kalau
+        # gambarnya masih sama, itu tetap gambar basi dan tidak boleh menghidupkan heartbeat lagi.
+        last, changed = None, 0.0
         while self._running:
             ok = self._cap.grab()
             t = time.perf_counter()  # sedekat mungkin dengan saat frame diterima dari driver
@@ -38,17 +58,24 @@ class LatestFrame:
             if ok:
                 ok, frame = self._cap.retrieve()
             if not ok or frame is None:
-                self._reopen()
+                self._reopen("tidak memberi frame")
+                changed = time.perf_counter()
                 continue
+            if last is not None and same_picture(frame, last):  # bukan frame baru
+                if t - changed > FROZEN_S:
+                    self._reopen("macet di gambar yang sama")
+                    changed = time.perf_counter()
+                continue
+            last, changed = frame, t
             with self._cond:
                 self.dropped += self._item is not None
                 self._item = (frame, t)
                 self._cond.notify()
         self._cap.release()
 
-    def _reopen(self) -> None:
+    def _reopen(self, why: str) -> None:
         self.lost += 1
-        print(f"[VISION] kamera {self.source} tidak memberi frame, mencoba lagi (heartbeat berhenti)", flush=True)
+        print(f"[VISION] kamera {shown_source(self.source)} {why}, mencoba lagi (heartbeat berhenti)", flush=True)
         self._cap.release()
         time.sleep(RETRY_S)
         if self._running:
