@@ -147,7 +147,8 @@ def _gate_stats(df: pd.DataFrame) -> tuple[int, int, int | None]:
 
 
 def compare_period(raw_nodes: pd.DataFrame, cur_df: pd.DataFrame, *, span: str, nodes,
-                   now: pd.Timestamp, date: str | None = None, part: str | None = None) -> dict:
+                   now: pd.Timestamp, date: str | None = None, part: str | None = None,
+                   apd: str | None = None, hour: int | None = None) -> dict:
     """Bandingkan jumlah pelanggaran dengan rentang sebelumnya yang sama panjang.
 
     Hari ini belum selesai, jadi dibandingkan sampai jam yang sama saja (baik untuk rentang 1 hari maupun N hari).
@@ -194,7 +195,7 @@ def compare_period(raw_nodes: pd.DataFrame, cur_df: pd.DataFrame, *, span: str, 
     if prev_window.empty:
         return base
 
-    prev_df = filter_events(prev_window, part=part)
+    prev_df = filter_events(prev_window, part=part, apd=apd, hour=hour)
     prev_v = int(prev_df["type"].isin(history.VIOLATIONS).sum())
     short = f"{cur_v} pelanggaran, {prev_label} {prev_v}"
     prev_gd, prev_gt, prev_gp = _gate_stats(prev_df) if "gate1" in nodes else (0, 0, None)
@@ -217,6 +218,8 @@ def _day_range(df: pd.DataFrame, span: str, now: pd.Timestamp, date: str | None)
         return [today - pd.Timedelta(days=1)]
     if span == "tanggal":
         return [_parse_date(date) or today]
+    if span == "sesi":
+        return [today]
     if span in ("7", "14", "30"):
         n = int(span)
         return [today - pd.Timedelta(days=n - 1 - i) for i in range(n)]
@@ -416,16 +419,17 @@ def findings(df: pd.DataFrame, *, span: str, titles: dict, now: pd.Timestamp,
 def summary(df: pd.DataFrame, span: str) -> dict:
     """Rangkuman yang disusun dari templat: tiap kalimat hanya muncul kalau angkanya ada."""
     hours, (episodes, _) = history.per_hour(df), history.zone_episodes(df)
-    kinds, per, total = hours.sum(), hours.sum(axis=1), int(hours.to_numpy().sum())
+    kinds, per = hours.sum(), history.hour_totals(df)
+    total = int(per.sum())
     when = RANGE_TEXT.get(span, "")
     if df.empty:
         return {"title": f"Belum ada kejadian {when}", "lines": [], "total": 0}
     if not total:
         return {"title": f"Tidak ada pelanggaran {when}", "lines": [f"{len(df)} kejadian tercatat."], "total": 0}
     top = kinds[kinds == kinds.max()].index
-    title = f"{total} pelanggaran {when}, " + (f"paling sering tanpa {top[0].lower()}" if len(top) == 1 else "jenisnya berimbang")
-    known = df[df["missing"].isin(history.KINDS)]
-    denied, alarm = (int((known["type"] == t).sum()) for t in ("denied", "alarm"))
+    title = f"{total} pelanggaran {when}" + ("" if not kinds.max() else f", paling sering tanpa {top[0].lower()}"
+                                             if len(top) == 1 else ", jenisnya berimbang")
+    denied, alarm = (int((df["type"] == t).sum()) for t in ("denied", "alarm"))
     parts = [f"{n} {what}" for n, what in ((denied, "ditolak di gerbang"), (alarm, "alarm di zona")) if n]
     lines = [f"{' dan '.join(parts)}."[:1].upper() + f"{' dan '.join(parts)}."[1:]]
     granted = int((df["type"] == "granted").sum())
@@ -472,11 +476,6 @@ def session_series(snap, nodes, now: float) -> dict:
 
 def violation_rows(df: pd.DataFrame, titles: dict, episodes=None, limit: int = LOG_ROWS) -> list[dict]:
     """Daftar pelanggaran (denied & alarm) terbaru di atas untuk lembar 'Semua catatan'."""
-    alarm_dur = {}
-    if episodes is not None and len(episodes):
-        for ep in episodes.itertuples():
-            if ep.alarmed:
-                alarm_dur[(ep.node, ep.start.strftime("%Y-%m-%d %H:%M"))] = ep.seconds
     viol = df[df["type"].isin(history.VIOLATIONS)]
     rows = []
     for e in viol.iloc[::-1].head(limit).itertuples():
@@ -514,8 +513,10 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float,
     span_df = _select_span(raw_nodes, span, stamp, date=date)
     df = filter_events(span_df, part=part, apd=apd, hour=hour, day=day, from_day=from_day, to_day=to_day)
     episodes, cut = history.zone_episodes(df)
+    # Lama tiap alarm dicari sebelum disaring: event `cleared` tidak menyebut APD, jadi ikut terbuang oleh saringan APD
+    lasted = history.zone_episodes(span_df)[0]
     hours = history.per_hour(df)
-    hourly_totals = hours.sum(axis=1).astype(int).tolist()
+    hourly_totals = history.hour_totals(df).tolist()
     viol_count = int(df["type"].isin(history.VIOLATIONS).sum())
     shelves, missing_total = shelf_grid(df, nodes=list(nodes), titles=titles, span=span, now=stamp, date=date, part=part)
     hist_raw = raw_nodes if span != "sesi" else _raw_table(snap, sim=sim, span="14", now=stamp)
@@ -529,13 +530,14 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float,
     )
 
     out = {
-        "span": span, **summary(df, span), "log": log_rows(df, titles, episodes), "count": len(df),
-        "violations_total": viol_count, "missing_total": missing_total, "violations": violation_rows(df, titles, episodes),
+        "span": span, **summary(df, span), "log": log_rows(df, titles, lasted), "count": len(df),
+        "violations_total": viol_count, "missing_total": missing_total, "violations": violation_rows(df, titles, lasted),
         "hourly": {"labels": [f"{h:02d}" for h in hours.index], "totals": hourly_totals},
         "shelves": shelves,
         "daily_history": daily_history(hist_raw, span=span, now=stamp, date=date),
         "findings": findings(df, span=span, titles=titles, now=stamp, date=date, part=part),
-        "compare": compare_period(raw_nodes, df, span=span, nodes=nodes, now=stamp, date=date, part=part),
+        "compare": compare_period(raw_nodes, df, span=span, nodes=nodes, now=stamp, date=date, part=part,
+                                  apd=apd, hour=hour),
         "date_bounds": date_bounds,
         "durations": [{"label": k, "n": n} for k, n in history.duration_counts(episodes)] if len(episodes) else [],
         "alarmed": int(episodes["alarmed"].sum()) if len(episodes) else 0, "cut": cut, "from": f"{ZONE_WARN_S:.0f}",
@@ -567,7 +569,11 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
 
 def hours_csv(df: pd.DataFrame) -> str:
     hours = history.per_hour(df)
-    return hours.assign(Total=hours.sum(axis=1)).to_csv()
+    totals = history.hour_totals(df)
+    unknown = totals - hours.sum(axis=1)
+    if unknown.any():  # kolom ini hanya muncul kalau memang ada, supaya Total tetap bisa dijumlah ulang
+        hours = hours.assign(**{"APD tidak tercatat": unknown})
+    return hours.assign(Total=totals).to_csv()
 
 
 # ---------- Halaman Model ----------

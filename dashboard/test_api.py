@@ -134,6 +134,21 @@ def test_recap_model_csv_and_report_routes(app, _api, _hub):
         api_module.REPORT = keep
 
 
+def test_other_devices_cannot_pick_the_source(app, _api, hub):
+    asked, real = [], hub.get
+    hub.get = lambda mode: asked.append(mode) or real("sim")
+    try:
+        remote = make_client(app, client=("192.168.1.99", 54321))
+        for path in ("/iris/recap?mode=live&span=sesi", "/iris/model?mode=live", "/iris/csv/event?mode=live"):
+            assert remote.get(path).status_code == 200
+        assert set(asked) == {"sim"}, asked
+        asked.clear()
+        make_client(app).get("/iris/model?mode=live")
+        assert asked == ["live"], asked
+    finally:
+        hub.get = real
+
+
 def test_bogus_query_params_do_not_500(app, _api, _hub):
     c = make_client(app)
     # Never pass mode=live here so MQTT is never touched; bogus modes fall back to sim

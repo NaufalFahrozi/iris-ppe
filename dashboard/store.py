@@ -75,15 +75,41 @@ def normalize_explain(e: dict) -> dict | None:
 
 
 def normalize_missing(missing) -> list[str]:
-    return [m for m in missing if isinstance(m, str)] if isinstance(missing, list) else []
+    """Selalu urut, supaya ["vest", "helmet"] dan ["helmet", "vest"] terhitung sebagai jenis yang sama di Rekap."""
+    return sorted({m for m in missing if isinstance(m, str)}) if isinstance(missing, list) else []
+
+
+def strict_json(payload) -> object:
+    """json.loads tanpa NaN, Infinity, dan 1e999: ketiganya diterima Python tapi bukan JSON yang bisa dikirim ke browser."""
+    def finite(text):
+        value = float(text)
+        if not math.isfinite(value):
+            raise ValueError(f"angka tidak sah: {text}")
+        return value
+    return json.loads(payload, parse_constant=finite, parse_float=finite)
+
+
+def _text(value) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _count(value) -> int:
+    return int(min(max(number(value) or 0, 0), 999))
 
 
 def normalize_status(data: dict) -> dict:
     """Broker publik bisa ditulisi siapa pun. Isi yang jenisnya salah dibuang, bukan membuat halaman error."""
     return {**data, "state": str(data.get("state") or "OFFLINE"), "cls": str(data.get("cls") or ""),
             "missing": normalize_missing(data.get("missing")),
-            "person_count": int(number(data.get("person_count")) or 0),
-            "violation_s": number(data.get("violation_s")) or 0.0, "conf": number(data.get("conf"))}
+            "person_count": _count(data.get("person_count")),
+            "violation_s": number(data.get("violation_s")) or 0.0, "conf": number(data.get("conf")),
+            **{k: _text(data.get(k)) for k in ("gate", "driver", "source", "held")}}
+
+
+def normalize_event(data: dict) -> dict:
+    return {**data, "type": str(data.get("type") or ""), "missing": normalize_missing(data.get("missing")),
+            "level": number(data.get("level")), "person_count": _count(data.get("person_count")),
+            "duration_s": number(data.get("duration_s"))}
 
 
 class Store:
@@ -138,8 +164,7 @@ class Store:
                 if explain:
                     self.latest_explain[node] = {**explain, "_rx": now}
             elif leaf == "event" and not retained:
-                self._add_event({**data, "node": node, "type": str(data.get("type") or ""),
-                                 "missing": normalize_missing(data.get("missing")), "_rx": now})
+                self._add_event({**normalize_event(data), "node": node, "_rx": now})
             self._write_events()
             self._trim(now)
             self.version += 1
@@ -176,10 +201,12 @@ class Store:
 
     def _trim(self, now):
         for q, t_of in ((self.detections, lambda x: x[0]), (self.brightness, lambda x: x[0]),
-                        (self.predictions, lambda x: x[0]), (self.events, lambda x: x["_rx"]),
-                        (self.states, lambda x: x[3])):
+                        (self.predictions, lambda x: x[0]), (self.events, lambda x: x["_rx"])):
             while q and now - t_of(q[0]) > HISTORY_S:
                 q.popleft()
+        # Diperiksa semuanya: state yang bertahan lama tetap di depan dan menahan state lama titik lain di belakangnya
+        if any(now - s[3] > HISTORY_S for s in self.states):
+            self.states = deque(s for s in self.states if now - s[3] <= HISTORY_S)
 
     def _log_event(self, e):
         self._unsaved.append([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e["_rx"])), e["node"], e["type"],
@@ -263,7 +290,7 @@ class MqttSource:
 
     def _on_message(self, client, userdata, msg):
         try:
-            data = json.loads(msg.payload)
+            data = strict_json(msg.payload)
         except (ValueError, RecursionError):  # termasuk JSON rusak, bukan UTF-8, dan sarang terlalu dalam
             return
         if not isinstance(data, dict):

@@ -31,6 +31,7 @@ export function createModel(actions) {
   let on = false;
   let timer = 0;
   let current = null;
+  let asked = 0;
   let lastMobile = matchMedia("(max-width: 760px)").matches;
 
   $("#rinci").addEventListener("click", () => {
@@ -65,9 +66,10 @@ export function createModel(actions) {
   async function refresh() {
     clearTimeout(timer);
     if (!on) return;
+    const mine = ++asked;
     const mode = actions.mode();
     const data = await fetch(`/iris/model?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (!on || mode !== actions.mode()) return;
+    if (!on || mine !== asked) return;
     if (data) {
       current = data;
       draw(data);

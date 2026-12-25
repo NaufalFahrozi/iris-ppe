@@ -21,8 +21,10 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.reindex(columns=COLUMNS)
     df["time"] = pd.to_datetime(df["time"], errors="coerce")
     df["level"] = pd.to_numeric(df["level"], errors="coerce")
-    df["duration_s"] = pd.to_numeric(df["duration_s"], errors="coerce").fillna(0.0)
-    df["missing"] = df["missing"].fillna("").astype(str)
+    df["person_count"] = pd.to_numeric(df["person_count"], errors="coerce")
+    duration = pd.to_numeric(df["duration_s"], errors="coerce")
+    df["duration_s"] = duration.where(duration.between(0, 86400), 0.0)  # di luar sehari pasti baris rusak
+    df["missing"] = df["missing"].fillna("").astype(str).map(lambda m: "+".join(sorted(set(filter(None, m.split("+"))))))
     # dua dashboard yang terbuka di laptop yang sama menulis event yang sama ke satu berkas
     df = df.dropna(subset=["time"]).drop_duplicates()
     return df.sort_values("time", kind="stable").reset_index(drop=True)
@@ -59,6 +61,12 @@ def per_hour(df: pd.DataFrame) -> pd.DataFrame:
     v = df[df["type"].isin(VIOLATIONS)]
     table = pd.crosstab(v["time"].dt.hour, v["missing"].map(KINDS)) if len(v) else pd.DataFrame()
     return table.reindex(index=range(24), columns=list(KINDS.values()), fill_value=0).rename_axis("jam")
+
+
+def hour_totals(df: pd.DataFrame) -> pd.Series:
+    """Semua pelanggaran per jam, termasuk yang APD-nya tidak tercatat, supaya jumlahnya sama dengan daftar kejadian."""
+    v = df[df["type"].isin(VIOLATIONS)]
+    return v["time"].dt.hour.value_counts().reindex(range(24), fill_value=0).rename_axis("jam")
 
 
 def zone_episodes(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:

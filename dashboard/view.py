@@ -70,10 +70,14 @@ def is_sim(snap: dict, node: str) -> bool:
 
 
 def node_state(snap: dict, node: str, now: float) -> str | None:
-    """State yang dilaporkan ESP32, "OFFLINE" kalau statusnya basi, None kalau belum pernah ada status."""
+    """State yang dilaporkan ESP32, "OFFLINE" kalau statusnya basi, None kalau belum pernah ada status.
+
+    Broker terputus sama dengan tidak tahu: status terakhir tidak boleh terus tampil seolah masih berlaku."""
     s = snap["nodes"].get(node)
     if not s:
         return None
+    if snap.get("broker") is False:
+        return "OFFLINE"
     return str(s.get("state", "OFFLINE")) if now - s["_rx"] <= STATUS_STALE_S else "OFFLINE"
 
 
@@ -83,6 +87,25 @@ def state_since(snap, node, state, now) -> float | None:
     if last is None or state is None:
         return None
     return last[0] if last[2] == state else last[3] if state == "OFFLINE" else None
+
+
+def camera_live(snap, node, now) -> bool:
+    return now - snap["latest_persons"].get(node, (0, []))[0] <= DETECTION_STALE_S
+
+
+def camera_trusted(snap, node, now) -> bool:
+    """False kalau ESP32 bilang aman tapi gambarnya tidak sampai ke sini. Alat di mode uji memang bekerja tanpa kamera,
+    dan tepat sesudah dashboard dibuka gambar pertama belum sempat datang."""
+    if node in snap["latest_persons"]:
+        return camera_live(snap, node, now)
+    return now - snap["started"] <= DETECTION_STALE_S or (snap["nodes"].get(node) or {}).get("source") == "test"
+
+
+def violation_seconds(state, status, pred) -> float:
+    """Lama pelanggaran zona. Dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s), kecuali
+    saat orangnya baru hilang: detection sudah kembali ke 0 sedangkan ESP32 masih menahan alarmnya."""
+    gone = pred and pred["cls"] == "KOSONG" and state in ("WARNING", "ALARM")
+    return number(pred.get("violation_s") if pred and not gone else status.get("violation_s")) or 0.0
 
 
 def is_dark(snap, node, now) -> bool:
@@ -111,9 +134,9 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
     status = snap["nodes"].get(node) or {}
     state = node_state(snap, node, now)
     seen_at, persons = snap["latest_persons"].get(node, (0, []))
-    camera_live = now - seen_at <= DETECTION_STALE_S
+    live = camera_live(snap, node, now)
     pred = snap["latest_prediction"].get(node)
-    if not camera_live:
+    if not live:
         persons = []
     if not pred or now - pred["_rx"] > DETECTION_STALE_S:
         pred = None
@@ -123,15 +146,13 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
 
     light, dark = snap["latest_brightness"].get(node), is_dark(snap, node, now)
     spots = _spots(persons)
-    # durasi dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s)
-    violation = pred.get("violation_s") if pred else status.get("violation_s")
-    violation = number(violation) or 0.0
+    violation = violation_seconds(state, status, pred)
     since = state_since(snap, node, state, now)
     held = max(0.0, now - since) if since else 0.0
     return {
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
         "board": _board(zone, state, status, persons, violation, vision_on(snap, now), spots,
-                        since, now, dark, camera_live or not seen_at),
+                        since, now, dark, camera_trusted(snap, node, now), snap.get("broker") is not False),
         "people": spots, "recent": recent(snap["recent"], node, state),
         "since": time.strftime("%H.%M", time.localtime(snap["started"])),
         "dark": dark, "timer": _timer(state, violation, held),
@@ -139,7 +160,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation, "early": _early_alarm(state, violation, held),
                  "known": state not in (None, "OFFLINE", "FAULT")},
         "doubt": "Belum pasti" if dark else None,  # pengganti "Lengkap" di atas orangnya
-        "camera": _camera(persons, camera_live, light, now, list(preview_ports)),
+        "camera": _camera(persons, live, light, now, list(preview_ports)),
         "explain": _explain(explain, spots, pred),
         "model": _model(pred, explain, metrics or {}),
         "device": _device(zone, node, state, status, now, is_sim(snap, node), pred),
@@ -147,7 +168,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
 
 
 # ---------- Papan putusan ----------
-def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False, camera_live=True):
+def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False, camera_live=True, broker=True):
     missing = status.get("missing") or []
     item = missing_text(missing)
     count = status.get("person_count") or 0
@@ -169,7 +190,8 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     if state == "OFFLINE":
         return board("Zona tidak terpantau" if zone else "Palang tidak terpantau",
                      "Awasi zona langsung" if zone else "Tahan antrean, jangan tinggalkan palang",
-                     f"{box} terputus{from_when}. Hubungi pengawas K3 untuk mengecek listrik dan WiFi-nya.")
+                     f"{box} terputus{from_when}. Hubungi pengawas K3 untuk mengecek listrik dan WiFi-nya." if broker else
+                     f"Laptop ini tidak menerima kabar{from_when}. Cek internet atau WiFi laptop.")
     if state == "FAULT":
         cut = f"Gambar hilang{from_when}. " if from_when else ""
         effect = "Alarm zona tidak bekerja" if zone else "Palang tertutup"
@@ -253,6 +275,8 @@ def _who(spots) -> str:
 def _timer(state, violation, held) -> dict | None:
     """Satu-satunya angka waktu di papan: kapan palang menutup, berapa lama lagi alarm, atau sudah berapa lama."""
     if state == "GRANTED":
+        if held > OPEN_WINDOW_S + CLOSING_S:  # kabar palang menutup tidak sampai; jangan mentok di "1 detik lagi"
+            return None
         return {"value": f"{min(OPEN_WINDOW_S, max(1, math.ceil(OPEN_WINDOW_S - held))):.0f}", "label": "detik lagi palang menutup"}
     if state == "WARNING" and violation < ZONE_ALARM_S:
         return {"value": f"{math.ceil(ZONE_ALARM_S - violation)}", "label": "detik lagi alarm"}
@@ -503,6 +527,8 @@ def summary(snap, node, now) -> dict:
     state = node_state(snap, node, now)
     tone, label = STATE_VIEW.get(state, ("off", "Belum ada data" if state is None else state))
     item = missing_text((snap["nodes"].get(node) or {}).get("missing"))
-    if tone in ("ok", "idle") and is_dark(snap, node, now):
+    if tone in ("ok", "idle") and not camera_trusted(snap, node, now):
+        tone, label = "warn", "Gambar terhenti"
+    elif tone in ("ok", "idle") and is_dark(snap, node, now):
         tone, label = "warn", "Gelap"
     return {"tone": tone, "label": label, "reason": f"{item} tidak dipakai" if item and tone in ("stop", "warn") else ""}

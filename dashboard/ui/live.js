@@ -44,6 +44,7 @@ export function createLive(actions) {
   let previewOn = false;
   let prevMissing = new Set();
   let lastPeopleSig = "";
+  let paused = false;
 
   const preview = createPreview($(".shot canvas"), {
     onChange(on) {
@@ -59,7 +60,7 @@ export function createLive(actions) {
 
   // Detik zona berjalan mulus antar pesan SSE: memperbarui judul putusan dan ruas garis waktu sekaligus.
   const zoneTicker = setInterval(() => {
-    if (!lastData || lastData.mode !== "zone") return;
+    if (paused || !lastData || lastData.mode !== "zone") return;
     if (!lastData.zone.known || lastData.zone.seconds <= 0 || !lastData.camera.live) return;
     if (lastData.board.tone === "fault" || lastData.board.tone === "off") return;
     const sec = lastData.zone.seconds + (Date.now() - lastRx) / 1000;
@@ -86,6 +87,7 @@ export function createLive(actions) {
       preview.stop();
     },
     pause() {
+      paused = true;
       preview.watch([], "");
     },
     update(d) {
@@ -93,6 +95,7 @@ export function createLive(actions) {
         prevMissing = new Set();
         lastPeopleSig = "";
       }
+      paused = false;
       lastData = d;
       lastRx = Date.now();
       node = d.node;
@@ -104,7 +107,7 @@ export function createLive(actions) {
 
       renderHeading(d, d.zone.seconds);
       // Dua orang atau lebih: daftar per orang di bawahnya sudah menyebut hal yang sama.
-      $(".alasan").hidden = !d.dark && d.camera.live && d.people?.length > 1 && d.people.some((p) => p.lack.length);
+      $(".alasan").hidden = !d.dark && !isDisrupted(d) && d.people?.length > 1 && d.people.some((p) => p.lack.length);
       text($(".alasan"), d.board.reason);
       text($(".aksi"), d.board.detail);
       $(".aksi").hidden = !d.board.detail;
@@ -122,6 +125,10 @@ export function createLive(actions) {
       preview.watch(actions.control && !d.sim ? d.camera.ports : [], d.node);
     },
   };
+
+  function isDisrupted(d) {
+    return !d.camera.live || ["fault", "off", "none"].includes(d.board.tone);
+  }
 
   function renderHeading(d, seconds) {
     text($(".judul-teks"), d.board.title);
@@ -230,7 +237,7 @@ export function createLive(actions) {
 
   function renderPeople(d) {
     const slot = $(".rak-orang");
-    const disruption = !d.camera.live || ["fault", "off", "none"].includes(d.board.tone);
+    const disruption = isDisrupted(d);
     const people = disruption ? [] : (d.people || []);
     const sig = disruption
       ? "DISRUPTION"
@@ -295,7 +302,7 @@ export function createLive(actions) {
       const hiddenBad = bad.length - shown.length;
       const parts = [];
       if (hiddenBad > 0) parts.push(`${hiddenBad} orang lain belum lengkap`);
-      if (ok.length > 0) parts.push(`${ok.length} orang lain lengkap`);
+      if (ok.length > 0) parts.push(`${ok.length} orang lain ${d.doubt ? "belum pasti" : "lengkap"}`);
       const nodes = [ul];
       if (parts.length) {
         const note = html(`<p class="orang-lain"></p>`);
@@ -381,8 +388,9 @@ export function createLive(actions) {
         el.style.setProperty("--p", String(Math.min(shown, to) / full));
       }
     };
-    // Tanpa helm sekaligus rompi: alarm tidak menunggu 8 detik, jadi ambang waktunya tidak digambar.
-    const early = root.dataset.nada === "merah" && (d.people || []).some((p) => p.lack.length > 1);
+    // Alarm yang menyala sebelum detik 8 berarti helm dan rompi sama-sama tidak ada, jadi ambangnya tidak digambar.
+    // Dihitung server dari kapan alarmnya menyala, bukan dari orang di gambar: orangnya bisa sudah memakai salah satu.
+    const early = z.early !== null;
     bar.classList.toggle("langsung", early);
     if (early) {
       bar.setAttribute("aria-label", `Sudah ${shown} detik. Tanpa helm dan rompi, langsung alarm`);

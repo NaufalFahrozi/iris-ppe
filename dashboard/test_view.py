@@ -421,7 +421,10 @@ def test_open_gate_counts_down():
     """Palang firmware tertutup OPEN_WINDOW_S setelah terbuka, ada orang di bawahnya atau tidak."""
     s = store()
     status(s, "GRANTED", cls="patuh", person_count=1)
-    seen = [build(s, now=T + t) for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2)]
+    seen = []
+    for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2):
+        detect(s, [(True, True, 0)], T + t)  # gambarnya jalan terus
+        seen.append(build(s, now=T + t))
     assert [v["timer"]["value"] for v in seen] == ["5", "4", "1", "1"] and "menutup" in seen[0]["timer"]["label"]
     assert [v["board"]["detail"].split(" ")[0] for v in seen] == ["Persilakan", "Persilakan", "Palang", "Palang"]
     status(s, "IDLE")
@@ -523,6 +526,97 @@ def test_grant_in_the_dark_is_marked():
     rows = recap.log_rows(df, {})
     assert [r["label"] for r in rows] == ["Izin masuk", "Izin masuk, gambar gelap"], rows
     assert [r["tone"] for r in rows] == ["ok", "warn"], "izin saat gelap tidak boleh terlihat seyakin izin biasa"
+
+
+def test_lost_broker_is_not_shown_as_safe():
+    s = store()
+    for node, state in (("gate1", "GRANTED"), ("zoneA", "NORMAL")):
+        status(s, state, T, node=node, person_count=1, cls="patuh")
+        detect(s, [(True, True, 0)], T, node=node)
+    heartbeat(s)
+    up, down = {**s.latest(), "broker": True}, {**s.latest(), "broker": False}
+    assert view.build(up, "gate1", T + 1)["board"]["title"] == "Gerbang terbuka"
+    v = view.build(down, "gate1", T + 1)
+    assert v["board"]["title"] == "Palang tidak terpantau" and "WiFi laptop" in v["board"]["detail"], v["board"]
+    assert v["gate"]["position"] is None and v["timer"] is None
+    assert [view.summary(down, n, T + 1)["label"] for n in ("gate1", "zoneA")] == ["Terputus"] * 2
+
+
+def test_other_tab_admits_a_frozen_picture():
+    s = store()
+    status(s, "NORMAL", T + 10, node="zoneA", person_count=1, cls="patuh")
+    detect(s, [(True, True, 0)], T + 10, node="zoneA")
+    assert view.summary(s.latest(), "zoneA", T + 11)["label"] == "Aman"
+    assert view.summary(s.latest(), "zoneA", T + 14)["label"] == "Gambar terhenti"
+
+
+def test_green_needs_a_camera():
+    s = store()
+    status(s, "GRANTED", T + 20, person_count=1, cls="patuh")  # deteksi tidak pernah masuk
+    assert build(s, now=T + 20)["board"]["tone"] == "warn"
+    status(s, "GRANTED", T + 20, person_count=1, cls="patuh", source="test")  # mode uji memang tanpa kamera
+    assert build(s, now=T + 20)["board"]["tone"] == "ok"
+
+
+def test_open_countdown_does_not_get_stuck():
+    s = store()
+    status(s, "GRANTED", T, person_count=1, cls="patuh")
+    assert build(s, now=T + 4.5)["timer"]["value"] == "1"
+    assert build(s, now=T + 9)["timer"] is None
+
+
+def test_held_alarm_keeps_its_seconds():
+    s = store()
+    status(s, "ALARM", T + 8, node="zoneA", missing=["helmet"], cls="tanpa_helm", violation_s=8.0, person_count=1)
+    status(s, "ALARM", T + 10, node="zoneA", cls="kosong", violation_s=10.0)
+    detect(s, [], T + 11, node="zoneA")  # server vision sudah kembali ke 0, ESP32 masih menahan alarm
+    zone = build(s, "zoneA", T + 11)["zone"]
+    assert zone["seconds"] == 10 and zone["early"] is None, zone
+
+
+def test_odd_types_never_break_the_stream():
+    odd = [None, "dua", [], ["ml"], {}, {"a": 1}, True, -5, 1e300, "1e999"]
+    fields = {"status": ("state", "gate", "driver", "source", "held", "cls", "missing", "person_count", "violation_s", "conf"),
+              "event": ("type", "level", "missing", "person_count", "duration_s"),
+              "detection": ("persons", "prediction", "frame_brightness"),
+              "explain": ("cls", "track", "top", "p")}
+    base = {"status": {"state": "DENIED", "missing": ["helmet"], "person_count": 1}, "event": {"type": "denied", "missing": ["helmet"]},
+            "detection": {"persons": [{"id": 1}], "prediction": {"cls": "TANPA_HELM", "conf": 0.9}},
+            "explain": {"cls": "TANPA_HELM", "track": 1, "top": [{"label": "a", "value": 1, "contrib": 1}]}}
+    for leaf, names in fields.items():
+        for name in names:
+            for value in odd:
+                s = store()
+                for k, v in base.items():
+                    s.ingest("gate1", k, v, now=T)
+                s.ingest("gate1", leaf, {**base[leaf], name: value}, now=T)
+                build(s, metrics={"selected_model": "x", "models": {}})
+                history.from_events(s.snapshot()["events"])
+    for field in ("id", "x", "helmet", "violation_s"):
+        for value in odd:
+            s = store()
+            status(s, "DENIED", missing=["helmet"], person_count=2)
+            s.ingest("gate1", "detection", {"persons": [{"id": 1, "x": 0.2, field: value}, {"id": 2, "x": 0.7}],
+                                            "prediction": {"cls": "TANPA_HELM", "model": value, "probs": value}}, now=T)
+            build(s)
+
+
+def test_numbers_that_are_not_json_are_refused():
+    for text in ('{"id": NaN}', '{"id": Infinity}', '{"id": 1e999}', '{"id": -1e999}'):
+        try:
+            store_module.strict_json(text)
+        except ValueError:
+            continue
+        raise AssertionError(text)
+    assert store_module.strict_json('{"a": 1.5, "b": 2}') == {"a": 1.5, "b": 2}
+
+
+def test_old_states_are_dropped():
+    s = store()
+    for i in range(720):  # 2 jam: gerbang diam di satu state, zona berganti-ganti
+        status(s, "IDLE", T + 10 * i)
+        status(s, ("NORMAL", "WARNING")[i % 2], T + 10 * i, node="zoneA")
+    assert len(s.states) < 200, len(s.states)
 
 
 def test_dark_person_is_not_called_complete():

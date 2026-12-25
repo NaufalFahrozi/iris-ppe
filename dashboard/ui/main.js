@@ -71,12 +71,13 @@ function start(root, config, host) {
   const find = (v) => pages.find(([id, short, title]) => id === v || short === v || title === v)?.[0];
 
   let page = find(query.get("halaman"));
-  let mode = ["live", "sim"].includes(query.get("sumber")) ? query.get("sumber") : config.mode;
+  let mode = config.control && ["live", "sim"].includes(query.get("sumber")) ? query.get("sumber") : config.mode;
   let chosen = !!page;
   let node = isNode(page) ? page : config.nodes[0].id;
   let stream = null;
   let last = Date.now();
   let toastTimer = 0;
+  let latest = null;
   page ??= node;
 
   // Mode rekam video: ?rekam=1 menyembunyikan logo di semua halaman sampai dibuka dengan ?rekam=0.
@@ -163,6 +164,7 @@ function start(root, config, host) {
 
     syncControls();
     if (!isNode(page)) live.pause();
+    else if (latest?.node === page) live.update(latest);  // jangan perlihatkan keadaan saat halaman ini ditinggalkan
     recap.active(page === "rekap");
     model.active(page === "model");
     listen();
@@ -186,6 +188,7 @@ function start(root, config, host) {
       const alive = d.points.find((p) => p.alive);
       if (alive) return show(alive.node);
     }
+    latest = d;
     updateHeader(d);
     if (isNode(page) && d.node === page) live.update(d);
   }
@@ -262,6 +265,7 @@ function start(root, config, host) {
 
   function syncControls() {
     $(".tinjau").hidden = !(mode === "sim" && config.control && isNode(page));
+    $(".modes").hidden = !config.control;
     $(".scenes").hidden = mode !== "sim" || !config.control;
     text(
       $(".menu-note"),

@@ -498,7 +498,6 @@ export function createRecap(actions) {
     };
 
     let reqId = 0;
-    let baseHourly = null;
     async function load() {
       const id = ++reqId;
       if (full) syncButtons();
@@ -512,10 +511,7 @@ export function createRecap(actions) {
       const res = await fetch(`/iris/recap?${params}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (id !== reqId || !res) return;
 
-      if (full && !baseHourly && res.hourly) {
-        baseHourly = res.hourly;
-        renderJamJam(jamjam, baseHourly);
-      }
+      if (full && res.hourly) renderJamJam(jamjam, res.hourly);
 
       const rows = res.violations || [];
       text(footerCount, `${res.violations_total} kejadian`);

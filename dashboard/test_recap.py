@@ -861,6 +861,51 @@ def test_sim_loop_stays_out_of_daily_recap():
     assert {e["held"] for e in s.snapshot()["events"] if e["_rx"] >= now} == {True}
 
 
+def _events(*rows):
+    day = pd.Timestamp("2026-12-20 00:00:00").to_pydatetime().timestamp()
+    out = []
+    for hhmm, node, kind, missing, *rest in rows:
+        h, m, s = map(int, hhmm.split(":"))
+        out.append({"node": node, "type": kind, "missing": missing, "level": 2, "person_count": 1,
+                    "duration_s": rest[0] if rest else 0, "_rx": day + 3600 * h + 60 * m + s, "held": True})
+    return out
+
+
+def test_every_total_in_recap_is_the_same():
+    df = history.from_events(_events(("08:00:00", "gate1", "denied", ["vest", "helmet"]), ("08:05:00", "gate1", "denied", []),
+                                     ("09:00:00", "zoneA", "alarm", ["helmet"])))
+    assert history.hour_totals(df).sum() == recap.summary(df, "hari")["total"] == 3
+    assert df["missing"].tolist() == ["helmet+vest", "", "helmet"]
+    assert recap.hours_csv(df).splitlines()[0].endswith("APD tidak tercatat,Total")
+    assert recap.hours_csv(df).splitlines()[9].endswith(",1,2")
+
+
+def test_broken_csv_rows_do_not_break_recap():
+    rows = [dict(zip(history.COLUMNS, r)) for r in (("2026-12-20 08:00:00", "gate1", "denied", 2, "helmet", "dua", ""),
+            ("2026-12-20 09:00:00", "zoneA", "alarm", 2, "vest", 1, 1e12), ("2026-12-20 09:01:00", "zoneA", "cleared", 0, "", 0, "inf"))]
+    df = history._clean(pd.DataFrame(rows))
+    history.zone_episodes(df)
+    assert [r["count"] for r in recap.log_rows(df, {})] == ["", "1", ""]
+
+
+def test_filter_keeps_alarm_length():
+    snap = {"events": _events(("07:59:53", "zoneA", "alarm", ["helmet"], 8), ("08:00:10", "zoneA", "cleared", [])),
+            "detections": []}
+    now = pd.Timestamp("2026-12-20 10:00:00").to_pydatetime().timestamp()
+    past, recap.past_events = recap.past_events, lambda *a, **k: []
+    try:
+        for extra in ({}, {"apd": "helmet"}, {"hour": 7}):
+            out = recap.recap(snap, sim=True, span="hari", nodes=["zoneA"], titles={}, now=now, **extra)
+            assert out["violations"][0]["kind"] == "Alarm, 25 detik", (extra, out["violations"])
+    finally:
+        recap.past_events = past
+
+
+def test_half_hour_marks_only_today():
+    now = pd.Timestamp("2026-12-20 10:00:00")
+    assert recap._day_range(pd.DataFrame({"time": [now - pd.Timedelta(days=9)]}), "sesi", now, None) == [now.normalize()]
+
+
 def test_working_hours_skip_long_empty_stretch():
     at = lambda *hours: pd.DataFrame({"time": [pd.Timestamp("2026-12-23") + pd.Timedelta(hours=h) for h in hours]})  # noqa: E731
     day = list(range(7, 17))

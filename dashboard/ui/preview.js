@@ -16,6 +16,7 @@ export function createPreview(canvas, { onChange, onFrame }) {
   }
 
   async function load() {
+    if (!ports.length) return again(0);
     if (document.hidden) return again(500);  // tab tidak terlihat: jangan minta gambar, supaya vision tidak terbebani
     const asked = node;
     try {
@@ -49,7 +50,7 @@ export function createPreview(canvas, { onChange, onFrame }) {
       if (newNode !== node) { set(false); fails = 0; }
       ports = LOCAL ? newPorts : [];
       node = newNode;
-      if (!ports.length) set(false);
+      if (!ports.length) { set(false); clearTimeout(timer); running = false; }
       else if (!running && !stopped) { running = true; again(0); }
     },
     stop() { stopped = true; clearTimeout(timer); },

@@ -74,8 +74,9 @@ class Api:
                 signal.signal(sig, stop)
 
     # ---- Pembacaan permintaan ----
-    def _mode(self, value) -> str:
-        return value if value in MODES else "sim" if self.hub.opt.sim else "live"
+    def _mode(self, request, value) -> str:
+        """Perangkat lain selalu mengikuti mode server: memilih sumber data bisa menyalakan sambungan broker atau simulator."""
+        return value if value in MODES and is_local(request) else "sim" if self.hub.opt.sim else "live"
 
     async def _source(self, mode) -> tuple[Store, object]:
         return await run_in_threadpool(self.hub.get, mode)
@@ -85,7 +86,7 @@ class Api:
 
     async def config(self, request):
         opt = self.hub.opt
-        return JSONResponse({"nodes": [{"id": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n]} for n in opt.nodes], "mode": self._mode(None),
+        return JSONResponse({"nodes": [{"id": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n]} for n in opt.nodes], "mode": self._mode(request, None),
                              "control": is_local(request), "scenes": {k: v[0] for k, v in SCENES.items()},
                              "ranges": {k: v[0] for k, v in recap.RANGES.items()}})
 
@@ -96,15 +97,15 @@ class Api:
             return 0
         pred = snap["latest_prediction"].get(node)
         status = snap["nodes"].get(node) or {}
-        val = pred.get("violation_s") if pred and now - pred["_rx"] <= view.DETECTION_STALE_S else status.get("violation_s")
-        sec = view.number(val)
-        return int(round(sec)) if sec and sec > 0 else 0
+        if pred and now - pred["_rx"] > view.DETECTION_STALE_S:
+            pred = None
+        return max(0, round(view.violation_seconds(state, status, pred)))
 
     def live(self, store, source, mode, node, now) -> dict:
-        snap = store.latest()
+        broker = self.hub.broker_up(source)
+        snap = {**store.latest(), "broker": broker}
         data = view.build(snap, node, now, preview_ports=[] if mode == "sim" else self.hub.opt.preview_port,
                           metrics=view.load_metrics())
-        broker = self.hub.broker_up(source)
         fps = view.number((snap["heartbeat"] or {}).get("fps")) if view.vision_on(snap, now) else None
         on = sum(view.node_state(snap, n, now) not in (None, "OFFLINE") for n in self.hub.opt.nodes)
         points = []
@@ -123,7 +124,7 @@ class Api:
                 "scene": getattr(source, "scene", None), "log_error": bool(store.log_error), "points": points}
 
     async def stream(self, request):
-        mode = self._mode(request.query_params.get("mode"))
+        mode = self._mode(request, request.query_params.get("mode"))
         node = self._nodes(request.query_params.get("node"))[0]
         store, source = await self._source(mode)
         self._watch_stop()
@@ -143,7 +144,7 @@ class Api:
     # ---- Rekap dan model ----
     async def _filtered(self, request):
         q = request.query_params
-        mode, span = self._mode(q.get("mode")), q.get("span")
+        mode, span = self._mode(request, q.get("mode")), q.get("span")
         store, _ = await self._source(mode)
         extra = {
             "date": q.get("date"),
@@ -177,7 +178,7 @@ class Api:
                         headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
     async def model(self, request):
-        store, _ = await self._source(self._mode(request.query_params.get("mode")))
+        store, _ = await self._source(self._mode(request, request.query_params.get("mode")))
         return JSONResponse(await run_in_threadpool(lambda: recap.model_page(
             view.load_metrics(), store.snapshot(), self.hub.opt.nodes, NODE_TITLE, time.time())))
 
@@ -191,7 +192,7 @@ class Api:
         body = await self._command(request)
         if body is None or body.get("node") not in self.hub.opt.nodes:
             return JSONResponse({"ok": False}, status_code=403 if body is None else 400)
-        _, source = await self._source(self._mode(body.get("mode")))
+        _, source = await self._source(self._mode(request, body.get("mode")))
         return JSONResponse({"ok": await run_in_threadpool(source.send_reset, body["node"])})
 
     async def scene(self, request):
