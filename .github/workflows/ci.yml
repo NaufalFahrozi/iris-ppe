@@ -65,7 +65,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        env: [esp32dev, esp32uji, wokwi]
+        env: [esp32dev, esp32uji, esp32cek, wokwi]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
