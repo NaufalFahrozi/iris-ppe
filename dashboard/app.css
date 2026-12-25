@@ -27,8 +27,7 @@ header.stAppHeader .stStatusWidget { display: none; }  /* tulisan "Running" berk
 .st-key-page { padding: 4u 34u 0; gap: 18u; }
 .st-key-page h2 { font-size: 40u; font-weight: 700; padding: 0; line-height: 1.15; }
 .st-key-page h3 { font-size: 28u; font-weight: 700; padding: 0; line-height: 1.2; }
-.st-key-page .stMarkdown p, .st-key-page .stCaptionContainer p { font-size: 22u; line-height: 1.35; }
-.st-key-page .stCaptionContainer p { color: #45525e; font-size: 21u; }
+.st-key-page .stMarkdown p { font-size: 22u; line-height: 1.35; }
 .st-key-page [data-testid="stMarkdownContainer"], .st-key-page [data-testid="stCaptionContainer"] { margin-bottom: 0; }
 .st-key-page [data-testid="stCaptionContainer"], .st-key-page [data-testid="stCaptionContainer"] p { color: #45525e; opacity: 1; font-size: 21u; }
 .st-key-page .stColumn > .stVerticalBlock { height: 100%; }

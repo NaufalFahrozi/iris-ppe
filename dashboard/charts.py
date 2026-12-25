@@ -39,7 +39,7 @@ def _ts(t):
     return datetime.fromtimestamp(t)
 
 
-def base_layout(fig, ytitle="", height=300, legend=False):
+def base_layout(fig, height=300, legend=False):
     fig.update_layout(
         template="plotly_white", height=height, margin=dict(l=8, r=12, t=34 if legend else 12, b=8),
         paper_bgcolor=SURFACE, plot_bgcolor=SURFACE, font=dict(family=FONT, size=18, color=INK), showlegend=legend,
@@ -47,8 +47,7 @@ def base_layout(fig, ytitle="", height=300, legend=False):
         hoverlabel=dict(bgcolor="white", bordercolor=AXIS, font=dict(color=INK, family=FONT, size=18)),
     )
     fig.update_xaxes(showgrid=False, linecolor=AXIS, tickfont=dict(color=INK2), showline=True, automargin=True)
-    fig.update_yaxes(gridcolor=GRID, tickfont=dict(color=INK2), zeroline=False, automargin=True,
-                     title=dict(text=ytitle, font=dict(color=INK2, size=18)))
+    fig.update_yaxes(gridcolor=GRID, tickfont=dict(color=INK2), zeroline=False, automargin=True)
     return fig
 
 

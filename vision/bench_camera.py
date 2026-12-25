@@ -20,11 +20,11 @@ RealCapture = cv2.VideoCapture
 
 
 class FakeWebcam:
-    """Antarmuka cv2.VideoCapture; `dies_after` detik kemudian kamera seolah dicabut."""
-    video, fps, dies_after = None, 30.0, None
+    """Antarmuka cv2.VideoCapture."""
+    video, fps = None, 30.0
 
     def __init__(self, *_):
-        self.cap, self.n, self.t0, self.stamp = RealCapture(self.video), 0, time.perf_counter(), {}
+        self.cap, self.n, self.t0 = RealCapture(self.video), 0, time.perf_counter()
 
     def isOpened(self):
         return True
@@ -36,11 +36,9 @@ class FakeWebcam:
         self.n += 1
         time.sleep(max(0, self.t0 + self.n / self.fps - time.perf_counter()))
         self.t = time.perf_counter()
-        return not (self.dies_after and self.t - self.t0 > self.dies_after)
+        return True
 
     def retrieve(self):
-        if self.dies_after and self.t - self.t0 > self.dies_after:
-            return False, None
         ok, im = self.cap.read()
         if not ok:
             self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)

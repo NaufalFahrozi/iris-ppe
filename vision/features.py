@@ -14,7 +14,6 @@ Kelas (label) yang dipelajari:
 from compliance import Box
 
 CLASSES = ["PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD"]
-EMPTY = "KOSONG"  # bukan kelas model: dipakai pipeline saat tidak ada orang di ROI
 SEVERITY = {"TANPA_APD": 3, "TANPA_HELM": 2, "TANPA_ROMPI": 1, "PATUH": 0}
 MISSING_VALUE = -1.0  # nilai posisi bila item tidak terdeteksi (pohon keputusan bisa memisahkannya)
 
@@ -50,11 +49,6 @@ def cls_from_ppe(helmet: bool, vest: bool) -> str:
 def ppe_from_cls(cls: str) -> tuple[bool, bool]:
     """(helm, rompi) yang dipakai menurut kelas."""
     return cls in ("PATUH", "TANPA_ROMPI"), cls in ("PATUH", "TANPA_HELM")
-
-
-def missing_items(cls: str) -> list[str]:
-    helmet, vest = ppe_from_cls(cls)
-    return [name for name, ok in (("helmet", helmet), ("vest", vest)) if not ok]
 
 
 def _ioa(item: Box, region: Box) -> float:

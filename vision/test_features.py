@@ -10,8 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from compliance import Box
-from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, missing_items, person_features,
-                      ppe_from_cls)
+from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, person_features, ppe_from_cls)
 from ppe_classifier import DatasetLogger, ProbSmoother, node_prediction
 
 W, H = 640, 480
@@ -25,8 +24,6 @@ def test_class_mapping_roundtrip():
     for h in (True, False):
         for v in (True, False):
             assert ppe_from_cls(cls_from_ppe(h, v)) == (h, v)
-    assert missing_items("TANPA_APD") == ["helmet", "vest"]
-    assert missing_items("PATUH") == []
 
 
 def test_features_complete_and_relative():

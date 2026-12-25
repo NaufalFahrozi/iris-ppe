@@ -16,7 +16,8 @@ import threading
 import time
 
 from rules import FAILSAFE_S, OPEN_WINDOW_S, REARM_S, ZONE_ALARM_S, ZONE_WARN_S
-from sim_explain import example_explain, example_probs  # vision/, path-nya ditambahkan oleh store.py
+from features import SEVERITY, cls_from_ppe  # vision/, path-nya ditambahkan oleh store.py
+from sim_explain import example_explain, example_probs
 
 OK, NO_VEST, NO_HELMET, NONE = (True, True), (True, False), (False, True), (False, False)
 BACKFILL_S = 30 * 60  # riwayat contoh yang dibuat saat mulai, supaya halaman Riwayat tidak kosong
@@ -47,14 +48,6 @@ def missing_of(people):
         if not vest:
             miss.add("vest")
     return sorted(miss)
-
-
-def class_of(person):
-    helmet, vest = person
-    return "PATUH" if helmet and vest else "TANPA_HELM" if vest else "TANPA_ROMPI" if helmet else "TANPA_APD"
-
-
-SEVERITY = {"TANPA_APD": 3, "TANPA_HELM": 2, "TANPA_ROMPI": 1, "PATUH": 0}  # sama dengan features.SEVERITY
 
 
 class Simulator:
@@ -124,7 +117,7 @@ class Simulator:
             self.violation_since[node], violation_s = None, 0.0
         self.last_seen[node] = (people, violation_s)
 
-        classes = [class_of(p) for p in people]
+        classes = [cls_from_ppe(*p) for p in people]
         label = max(classes, key=SEVERITY.get, default="KOSONG")  # orang dengan pelanggaran terberat
         probs = example_probs(label, now) if people else None
         conf = probs[label] if probs else 1.0

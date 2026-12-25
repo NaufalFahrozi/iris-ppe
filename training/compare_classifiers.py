@@ -45,7 +45,7 @@ from sklearn.tree import DecisionTreeClassifier  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "training"))
 import classifier_eval as ce  # noqa: E402
-from train_classifier import LABELS_ID, clean, load, split  # noqa: E402
+from train_classifier import clean, load, split  # noqa: E402
 
 from features import CLASSES, MODEL_FEATURES  # noqa: E402
 from ppe_models import (HELMET_COLS, VEST_COLS, Columns, GeometryFeatures, RuleBlend, SoftmaxSVC,  # noqa: E402
@@ -259,7 +259,7 @@ def score_rows(s: dict, names: list[str], label) -> list[str]:
     return rows
 
 
-def plot_forest(evals: dict, picked: str, path: Path) -> None:
+def plot_forest(evals: dict, path: Path) -> None:
     keys = [("rule", "aturan geometri", "#8a8f98"), (STAGE3, "LR Stage 3", "#2f6db5"),
             ("nested", "prosedur Stage 4", "#d9730d")]
     fig, ax = plt.subplots(figsize=(7.2, 0.95 * len(evals) + 1.3))
@@ -385,7 +385,7 @@ def main() -> None:
               "evaluations": {k: {"title": t, **strip(s)} for k, (t, s) in evals.items()},
               "calibration_lr17": calib, "smoothing_window_f1": windows, "per_segment": per_seg}
     (args.out_dir / "results.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
-    plot_forest(evals, picked, args.out_dir / "f1_per_evaluation.png")
+    plot_forest(evals, args.out_dir / "f1_per_evaluation.png")
     write_tables(args.out_dir / "tables.md", result)
     print(f"[SIMPAN] {args.out_dir} | terpilih {picked} | {minutes} menit")
 
