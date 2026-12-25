@@ -11,7 +11,7 @@ Batch 8. IRIS adalah nama merek, bukan singkatan.
 
 ```
 Webcam → laptop: YOLO26m + ByteTrack → 17 fitur per orang → classifier scikit-learn
-       → MQTT (HiveMQ, TLS 8883) → ESP32 (LED, buzzer, OLED, servo) dan dashboard Streamlit
+       → MQTT (HiveMQ, TLS 8883) → ESP32 (LED, buzzer, OLED, layar pekerja, servo) dan dashboard Streamlit
 ```
 
 - Kamera adalah satu-satunya sensor. Tingkat cahaya diukur dari gambar kamera, bukan sensor terpisah.
@@ -37,7 +37,8 @@ Webcam → laptop: YOLO26m + ByteTrack → 17 fitur per orang → classifier sci
 .venv\Scripts\python vision\test_compliance.py
 .venv\Scripts\python vision\test_features.py
 .venv\Scripts\python -m streamlit run dashboard\app.py -- --sim
-pio run -d firmware -e esp32dev -e wokwi
+pio run -d firmware -e esp32dev -e esp32cek -e wokwi
+.venv\Scripts\python firmware\test\host\run_host.py
 ```
 
 Tes vision adalah skrip biasa, bukan pytest. Dashboard dan `vision/sim_publisher.py` bisa dipakai tanpa kamera dan ESP32.

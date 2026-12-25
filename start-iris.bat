@@ -1,6 +1,6 @@
 @echo off
 rem IRIS launcher: double-click, pilih mode dari menu. Dashboard dan vision dibuka di jendela masing-masing.
-rem ESP32: rakitan fisik (kabel ROLE/SOURCE ke GND) atau simulasi wokwi.com (tombol play dan slide switch diklik manual).
+rem ESP32: rakitan fisik (kabel ROLE) atau simulasi wokwi.com (tombol play dan slide switch diklik manual).
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 title IRIS Launcher
@@ -119,9 +119,8 @@ exit /b
 echo.
 echo ---------------- Rakitan fisik ESP32 ----------------
 echo  1. Colok ESP32 ke USB, tunggu OLED menulis "IRIS %NODE% [LIVE]"
-echo  2. Kabel SOURCE di D33 dicolok ke GND = mode LIVE
-echo  3. Kabel ROLE di D32 %JUMPER%
-echo  4. Hotspot WiFi harus 2,4 GHz dan WPA2, ESP32 tidak bisa 5 GHz
+echo  2. Kabel ROLE di D32 %JUMPER%
+echo  3. Hotspot WiFi harus 2,4 GHz dan WPA2, ESP32 tidak bisa 5 GHz
 echo ------------------------------------------------------
 exit /b
 

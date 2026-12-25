@@ -241,9 +241,9 @@ Cerita lainnya, termasuk laptop yang mati di tengah training, ada di [docs/pelaj
 
 ## Hardware
 
-Rakitannya sengaja kami jaga tetap sama dengan Stage 2. Satu-satunya sensor IRIS adalah kamera, dan ESP32 cukup
-mengurus apa yang dilihat dan didengar orang di gerbang. Nomor pin di bawah sama persis dengan
-[`firmware/src/config.h`](firmware/src/config.h).
+Satu-satunya sensor IRIS adalah kamera, dan ESP32 cukup mengurus apa yang dilihat dan didengar orang di gerbang. Di
+Stage 4 tiga tombol uji dicabut dan pinnya dipakai layar besar untuk pekerja; tombol itu tinggal ada di simulasi Wokwi.
+Nomor pin di bawah sama persis dengan [`firmware/src/config.h`](firmware/src/config.h).
 
 | Komponen | Fungsi | Pin ESP32 |
 |---|---|---|
@@ -251,9 +251,10 @@ mengurus apa yang dilihat dan didengar orang di gerbang. Nomor pin di bawah sama
 | Servo SG90 | palang gerbang | GPIO 19 |
 | LED hijau, kuning, merah + resistor | patuh, peringatan, pelanggaran | GPIO 18, 17, 16 |
 | Buzzer aktif | alarm (di Wokwi diganti piezo pasif dengan nada PWM) | GPIO 23 |
-| OLED SSD1306 128×64 (I2C) | status dan APD yang kurang | SDA 22, SCL 21 |
-| Push button ×4 | tombol uji `PERSON`, `HELMET`, `VEST`, dan `RESET` untuk supervisor | GPIO 25, 26, 27, 14 |
-| Slide switch ×2 | `ROLE` (gerbang/zona) dan `SOURCE` (live/uji); di rakitan fisik cukup kabel jumper ke GND | GPIO 32, 33 |
+| Layar MAX7219 32×8 | satu kata besar untuk pekerja: `SIAP`, `MASUK`, `HELM`, `ROMPI` (Stage 4, belum dipasang) | DIN 25, CS 26, CLK 27 |
+| OLED SSD1306 128×64 (I2C) | rincian untuk petugas | SDA 22, SCL 21 |
+| Push button | `RESET`, membungkam alarm | GPIO 14 |
+| Kabel `ROLE` | ke GND = gerbang, lepas = zona | GPIO 32 |
 | Elko 16 V | menahan lonjakan arus saat servo bergerak (rakitan fisik saja) | jalur 5 V (VIN) dekat servo |
 | Webcam USB | mata IRIS: sumber gambar untuk server vision | – |
 
@@ -288,9 +289,9 @@ Klik dua kali **`start-iris.bat`**, lalu pilih nomornya:
 | 5 | Dashboard mode simulasi (tanpa internet, ESP32, maupun kamera) |
 
 Launcher akan mengecek venv, model, dan GPU, menyalakan dashboard, lalu menjalankan vision di jendela terpisah. Ia juga
-menanyakan ESP32-nya rakitan fisik atau simulasi Wokwi, lalu menampilkan langkahnya. Di rakitan fisik: kabel `SOURCE`
-(D33) ke GND untuk LIVE, kabel `ROLE` (D32) ke GND untuk gerbang atau dilepas untuk zona. Di Wokwi, tekan ▶ lalu geser
-switch `SOURCE` ke kiri untuk LIVE dan `ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
+menanyakan ESP32-nya rakitan fisik atau simulasi Wokwi, lalu menampilkan langkahnya. Di rakitan fisik: kabel `ROLE`
+(D32) ke GND untuk gerbang atau dilepas untuk zona. Di Wokwi, tekan ▶ lalu geser switch `SOURCE` ke kiri untuk LIVE dan
+`ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
 
 ### Pasang dari nol
 
@@ -322,7 +323,7 @@ Menjalankan bagian satu per satu, memakai broker lokal, merekam data, dan melati
 
 ## Pengujian
 
-Setiap *push* menjalankan tes otomatis di GitHub: logika vision, classifier, dan dashboard, build firmware untuk tiga
+Setiap *push* menjalankan tes otomatis di GitHub: logika vision, classifier, dan dashboard, build firmware untuk empat
 target, serta firmware yang dijalankan di ESP32 tiruan dan dikirimi pesan rusak. Yang butuh kamera, WiFi, dan alat asli
 tetap kami uji dengan tangan. Semua hasilnya, termasuk yang gagal dulu, ada di [log pengujian](docs/testing-log.md).
 

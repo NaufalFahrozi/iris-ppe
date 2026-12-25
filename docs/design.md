@@ -1,6 +1,6 @@
 # Design — IRIS
 
-Rancangan dasar (langkah 1), diperbarui sampai rakitan fisik Stage 3. Penanggung jawab hardware/firmware: Christian;
+Rancangan sistem, diperbarui sampai Stage 4 (branch `stage4`). Penanggung jawab hardware/firmware: Christian;
 integrasi: Naufal. Nilai di bagian 4.3 sudah final setelah pengujian.
 
 ## 1. Alur sistem
@@ -9,8 +9,8 @@ integrasi: Naufal. Nilai di bagian 4.3 sudah final setelah pengujian.
 flowchart LR
     subgraph Input
         CAM[Kamera gerbang / zona]
-        BTN[Push button<br/>reset supervisor + simulasi deteksi]
-        SW[Slide switch<br/>peran & sumber data]
+        BTN[Tombol RESET]
+        SW[Kabel ROLE<br/>gerbang atau zona]
     end
     subgraph Server["Server vision (laptop RTX 4050)"]
         YOLO[YOLO26m + ByteTrack<br/>+ classifier scikit-learn]
@@ -23,7 +23,8 @@ flowchart LR
         SERVO[Servo palang]
         LED[LED hijau/kuning/merah]
         BUZ[Buzzer]
-        OLED[OLED SSD1306]
+        OLED[OLED SSD1306<br/>untuk petugas]
+        MAT[Layar MAX7219 32x8<br/>untuk pekerja]
         SER[Serial Monitor]
     end
     DASH[Dashboard Streamlit<br/>paho-mqtt + Plotly]
@@ -31,7 +32,7 @@ flowchart LR
     CAM --> YOLO -->|detection, explain, heartbeat| BROKER --> LOGIC
     BTN --> LOGIC
     SW --> LOGIC
-    LOGIC --> SERVO & LED & BUZ & OLED & SER
+    LOGIC --> SERVO & LED & BUZ & OLED & MAT & SER
     LOGIC -->|status, event| BROKER
     BROKER -->|semua topic| DASH
     DASH -->|override| BROKER
@@ -39,8 +40,8 @@ flowchart LR
 ```
 
 Hasil deteksi YOLO, yang di Stage 3 diputuskan oleh classifier per orang, diperlakukan sebagai **sensor virtual** yang
-masuk lewat MQTT. Wokwi tidak bisa menjalankan kamera/YOLO, jadi pada mode uji (TEST) hasil deteksi disimulasikan
-dengan push button.
+masuk lewat MQTT. Wokwi tidak bisa menjalankan kamera/YOLO, jadi di simulasi hasil deteksinya bisa ditirukan dengan
+push button (mode TEST). Firmware untuk rakitan fisik tidak punya mode itu.
 
 ## 2. Komponen dan alasan pemilihan
 
@@ -50,13 +51,17 @@ dengan push button.
 | Servo SG90 (`wokwi-servo`) | 1 | Palang gerbang (0° tutup, 90° buka) | Aktuasi mekanis yang terlihat jelas di demo; dikendalikan PWM 50 Hz |
 | LED hijau, kuning, merah (`wokwi-led`) + resistor 220 Ω | 3 + 3 | Status patuh / peringatan & gangguan / pelanggaran | Indikator murah, terbaca dari jauh; resistor membatasi arus ±(3,3−2)/220 ≈ 6 mA |
 | Buzzer piezo (`wokwi-buzzer`) | 1 | Alarm audio | Peringatan yang tetap terdengar walau pekerja tidak melihat lampu; nada diatur PWM (LEDC) |
-| OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Menampilkan status dan APD yang kurang | Informasi spesifik untuk pekerja ("HELM TIDAK TERDETEKSI"); I2C hanya butuh 2 pin |
-| Push button (`wokwi-pushbutton`) | 4 | `RESET` supervisor; `PERSON`, `HELMET`, `VEST` untuk simulasi deteksi | Input fisik; satu-satunya input yang bisa diotomatisasi oleh scenario `wokwi-cli` (`set-control pressed`) |
-| Slide switch (`wokwi-slide-switch`) | 2 | `ROLE` (GATE/ZONE), `SOURCE` (LIVE/TEST) | Pilihan mode yang terlihat di rangkaian; satu rangkaian bisa mendemokan kedua mode |
+| OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Status, kelas, dan keyakinan model untuk petugas | Muat empat baris rincian; I2C hanya butuh 2 pin |
+| Layar MAX7219 4-in-1, 32×8 titik merah (rakitan fisik saja) | 1 | Satu kata besar untuk pekerja: SIAP, MASUK, HELM, ROMPI | Huruf OLED terlalu kecil dibaca dari 2,5 m; huruf di layar ini setinggi ±28 mm (hitungan, belum diukur) |
+| Push button (`wokwi-pushbutton`) | 1 (Wokwi: 4) | `RESET` untuk petugas; di Wokwi ditambah `PERSON`, `HELMET`, `VEST` | Bungkam alarm tetap bisa dilakukan tanpa laptop |
+| Slide switch (`wokwi-slide-switch`) | 2 (rakitan fisik: satu kabel `ROLE`) | `ROLE` (GATE/ZONE); `SOURCE` (LIVE/TEST) hanya di Wokwi | Satu rangkaian bisa mendemokan kedua mode |
 | Label teks (`wokwi-text`) | 4 | Keterangan INPUT/OUTPUT dan fungsi slide switch | Hanya visual di Wokwi, agar rangkaian mudah dibaca |
 | Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD, sekaligus satu-satunya sensor IRIS. Tingkat cahaya juga diukur dari gambar kamera (`frame_brightness`), jadi tidak perlu sensor cahaya terpisah |
 
-Catatan implementasi nyata: tombol `PERSON/HELMET/VEST` hanya ada untuk mode uji; node lapangan cukup punya `RESET`.
+Tombol `PERSON/HELMET/VEST` dan kabel `SOURCE` ada di rakitan Stage 3, lalu dicabut di Stage 4: gunanya cuma menguji
+tanpa kamera, dan tiga pinnya sekarang dipakai layar pekerja. Menguji tanpa kamera tetap bisa lewat
+`vision/sim_publisher.py`, dan kabelnya dicek dengan build `esp32cek`.
+
 Satu ESP32 per titik (gerbang/zona) dengan `ROLE` tetap. Di rakitan fisik Stage 3, servo mendapat 5 V dari pin `VIN`
 (USB) dengan elko 16 V di jalur 5 V dekat servo, dan buzzer aktif dari kit cukup diberi logika HIGH.
 
@@ -67,18 +72,18 @@ dengan stage 2.
 
 ## 3. Pemetaan GPIO
 
-Status: final (2026-10-30), lulus uji wokwi-cli, dicek visual di editor wokwi.com, dan sudah direview Christian.
+Set dasarnya final sejak 2026-10-30. Layar pekerja (25–27) ditambahkan 25 Desember 2026 dan **belum diuji di board**.
 
 Prinsip tata letak: **input di sisi kiri board, output di sisi kanan**, dan urutan komponen di diagram mengikuti
 urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmware/diagram.json`).
 
 | GPIO | Sisi | Arah | Terhubung ke | Catatan |
 |---|---|---|---|---|
-| 32 | kiri | Input, pull-up internal | Slide switch `ROLE` (kaki tengah; kaki kiri ke GND) | Kiri = LOW = GATE, kanan (lepas) = HIGH = ZONE |
-| 33 | kiri | Input, pull-up internal | Slide switch `SOURCE` | Kiri = LOW = LIVE (MQTT), kanan = HIGH = TEST (tombol) |
-| 25 | kiri | Input, pull-up internal | Tombol `PERSON` → GND | Aktif LOW, toggle (mode TEST) |
-| 26 | kiri | Input, pull-up internal | Tombol `HELMET` → GND | Aktif LOW, toggle (mode TEST) |
-| 27 | kiri | Input, pull-up internal | Tombol `VEST` → GND | Aktif LOW, toggle (mode TEST) |
+| 32 | kiri | Input, pull-up internal | Kabel `ROLE` ke GND | Tersambung = GATE, lepas = ZONE |
+| 25 | kiri | Output | Layar pekerja, DIN | Wokwi: tombol `PERSON` |
+| 26 | kiri | Output | Layar pekerja, CS | Wokwi: tombol `HELMET` |
+| 27 | kiri | Output | Layar pekerja, CLK | Wokwi: tombol `VEST` |
+| 33 | kiri | – | Tidak dipakai | Wokwi: switch `SOURCE`, kiri = LIVE (MQTT), kanan = TEST (tombol) |
 | 14 | kiri | Input, pull-up internal | Tombol `RESET` → GND | Aktif LOW; reset/ack alarm |
 | 23 | kanan | Output (PWM) | Buzzer (+) | `ledcWriteTone` |
 | 22 | kanan | I2C SDA | OLED SDA | I2C bisa di pin mana pun via `Wire.begin(SDA, SCL)` |
@@ -94,6 +99,15 @@ firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM
 SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari USB), dengan elko 16 V di jalur 5 V
 dekat servo untuk menahan lonjakan arus. Rakitan ini dipakai di semua uji Stage 3 (`docs/testing-log.md`).
 
+**Sebelum memasang firmware Stage 4 di rakitan Stage 3, cabut kabel D25, D26, dan D27 dari tombolnya.** Ketiganya sekarang
+keluaran; tombol yang ditekan akan menyambungkannya langsung ke GND. Kabel `SOURCE` (D33) boleh tetap terpasang, dan
+baru dicabut kalau firmware lama sudah tidak dipakai, karena di sana kabel yang lepas berarti mode tombol.
+
+**Layar pekerja** (`firmware/src/matrix.cpp`): VCC ke 5 V, GND bersama. Masukan MAX7219 menurut datasheet baru pasti
+terbaca HIGH mulai 3,5 V, sedangkan ESP32 mengeluarkan 3,3 V. Karena itu seluruh isi layar ditulis ulang tiap detik, dan
+kalau tetap kacau disiapkan penaik tegangan 74HCT125. Terangnya dibatasi `MATRIX_INTENSITY` karena arus USB dibagi dengan
+servo.
+
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
 pull-up internal). GPIO 16/17 aman pada modul ESP32-WROOM (DevKitC v4); pada modul WROVER keduanya dipakai PSRAM.
 
@@ -107,7 +121,7 @@ OLED ke GND.3). OLED dari 3V3. Servo V+ dari pin 5V di Wokwi; di rakitan fisik d
 ## 4. State machine
 
 Evaluasi dilakukan setiap loop dari **snapshot deteksi** terakhir: `person_count`, daftar pelanggar, APD yang kurang,
-dan umur snapshot. Pada `SOURCE=LIVE` snapshot berasal dari MQTT; pada `SOURCE=TEST` dari tombol.
+dan umur snapshot. Snapshot berasal dari MQTT, atau dari tombol pada mode TEST di Wokwi.
 
 **Stage 3: aktuator digerakkan oleh kelas prediksi classifier.** Snapshot sekarang berisi `cls` (kelas ML),
 `conf`, dan `person_count`. Firmware tidak lagi menghitung "patuh/tidak" sendiri: ia mencari baris kelas di tabel
@@ -146,7 +160,7 @@ stateDiagram-v2
     IDLE --> GRANTED: ada orang & semua patuh
     IDLE --> DENIED: ada pelanggar
     GRANTED --> DENIED: pelanggar masuk ROI (T5)
-    GRANTED --> IDLE: ROI kosong / jendela buka habis
+    GRANTED --> IDLE: ROI kosong ≥ 1 s / jendela buka habis
     DENIED --> GRANTED: semua patuh
     DENIED --> IDLE: ROI kosong
     IDLE --> FAULT: timeout
@@ -157,7 +171,7 @@ stateDiagram-v2
 | State | Palang | LED | Buzzer | OLED |
 |---|---|---|---|---|
 | `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
-| `IDLE` | tertutup | — | — | "SIAP" |
+| `IDLE` | tertutup | — | — | "SIAP", atau "TUNGGU" selama izin ditahan |
 | `GRANTED` | **terbuka** maks `OPEN_WINDOW_MS` | hijau | 1 bip pendek | "MASUK" |
 | `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
 
@@ -167,6 +181,15 @@ stateDiagram-v2
   `GRANT_FRESH_MS`. Batas `FAULT` 8 detik terlalu longgar untuk ini: buka 5 detik ditambah jeda 2 detik cuma 7 detik,
   jadi di firmware Stage 3 palang masih bisa terbuka sekali lagi setelah datanya berhenti. Begitu ESP32 menyambung
   ulang, data lama dibuang dan node tetap `FAULT` sampai deteksi dan heartbeat baru masuk.
+- **Setelah data tersendat, izin ditahan dulu.** Yang datang pertama sesudah jeda biasanya antrean pesan lama. Jadi
+  setelah jeda di atas `GRANT_FRESH_MS`, data harus mengalir lagi selama seperempat lama jedanya (2–8 detik) sebelum
+  palang boleh terbuka. `DENIED` tidak pernah ditahan. Kalau datanya terus tersendat 16 detik, node masuk `FAULT`.
+- **Orang yang belum pasti menahan izin baru.** Orang yang terlihat kurang dari 1 detik belum dinilai, jadi server
+  mengirim jumlahnya di `pending`. Selama itu palang tidak mulai membuka, supaya orang kedua yang baru masuk tidak ikut
+  lolos. Orang yang datang sendirian tidak jadi lebih lama. Orang kedua yang masuk setelah palang terbuka tetap baru
+  ketahuan sekitar 1 detik kemudian.
+- **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
+  lain yang belum dinilai. Jendela 5 detik tidak diperpanjang.
 
 ### 4.2 Mode zona (monitoring)
 
@@ -200,7 +223,8 @@ kamera kosong 2 detik penuh, dan `tanpa_apd` harus bertahan 1 detik sebelum alar
 state berubah. Karena itu ESP32 menghitung kapan pelanggaran sekarang dimulai (waktu terima dikurangi `violation_s`).
 Kalau mulainya setelah RESET dan sudah melewati batas alarm biasa, buzzer berbunyi lagi dan event `alarm` baru dikirim.
 Ini butuh `violation_s` dari server. Kalau nomor pelacakan orang yang sama berganti, hitungannya mulai dari nol, jadi
-buzzer bisa berbunyi lagi untuk orang itu. Selama pelanggar lama masih ada, pelanggar kedua belum memutus bungkaman.
+buzzer bisa berbunyi lagi untuk orang itu. Pelanggar baru yang datang selagi pelanggar lama masih ada juga dihitung sendiri,
+dan membunyikan buzzer lagi setelah 8 detik.
 
 ### 4.3 Konstanta konfigurasi (`firmware/src/config.h`)
 
@@ -208,18 +232,24 @@ buzzer bisa berbunyi lagi untuk orang itu. Selama pelanggar lama masih ada, pela
 |---|---|---|
 | `FAILSAFE_TIMEOUT_MS` | 8000 (awalnya 5000; dinaikkan karena jeda broker publik memicu FAULT palsu, uji V6) | Tanpa heartbeat/deteksi selama ini → `FAULT` |
 | `GRANT_FRESH_MS` | 2000 | Umur data paling tua untuk izin baru |
+| `BACKLOG_HOLD_MAX_MS` | 8000 | Batas atas masa tahan izin setelah data tersendat |
+| `FLOW_STEP_MS` | 500 | Jeda antarpesan yang masih dihitung mengalir |
 | `OPEN_WINDOW_MS` | 5000 | Lama palang terbuka per izin |
+| `GATE_EMPTY_HOLD_MS` | 1000 | Orang hilang kurang dari ini tidak menutup palang |
 | `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |
 | `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
 | `ZONE_NO_PPE_HOLD_MS` | 1000 | `tanpa_apd` harus bertahan selama ini sebelum alarm |
 | `ZONE_EMPTY_HOLD_MS` | 2000 | Orang hilang dari kamera kurang dari ini tidak mengakhiri peringatan/alarm |
 | `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
+| `MATRIX_INTENSITY` | 3 (0–15) | Terang layar pekerja |
+| `MATRIX_WORD_MS` | 800 | Lama tiap kata saat bergantian |
+| `MATRIX_DIN_LEFT` | true | Colokan DIN di kiri kalau dilihat dari depan; ganti kalau tulisannya terbalik |
 | `BUZZER_ACTIVE` | true (Wokwi: false) | Buzzer aktif `digitalWrite`; pasif `ledcWriteTone` |
 
 **WiFi:** SSID & password hotspot di `firmware/src/secrets.h` (salin dari `secrets.example.h`; masuk `.gitignore`).
 Tanpa file itu firmware memakai `Wokwi-GUEST` dengan channel 6 (khusus simulasi). Build: `pio run -e esp32dev -t
-upload` untuk hardware, `pio run -e wokwi` untuk simulasi (menambah `-DIRIS_WOKWI`).
+upload` untuk hardware, `-e esp32cek` untuk mengecek kabel, `-e wokwi` untuk simulasi (menambah `-DIRIS_WOKWI`).
 
 ### 4.4 Modul firmware (`firmware/src/`)
 
@@ -232,7 +262,8 @@ Sampai Stage 3 firmware ada di satu `main.cpp` 648 baris. Di Stage 4 dipecah men
 | `ppe_class` | `CLASS_TABLE`: kelas prediksi → aksi gerbang dan zona |
 | `detection` | Payload `detection` → `Snapshot`; tidak menyentuh pin atau jaringan |
 | `state_machine` | Aturan pindah state gerbang dan zona |
-| `actuators`, `display`, `inputs` | LED/buzzer/servo, OLED, tombol dan jumper |
+| `actuators`, `inputs` | LED/buzzer/servo; tombol RESET dan kabel ROLE (tombol simulasi hanya di Wokwi) |
+| `display`, `matrix` | Isi OLED dan pilihan kata layar pekerja; driver MAX7219 |
 | `net_mqtt`, `report` | WiFi, TLS, MQTT; isi payload `status` dan `event` |
 
 Firmware bisa dijalankan di laptop tanpa board lewat `firmware/test/host/run_host.py`: source yang sama dikompilasi
@@ -243,12 +274,11 @@ dengan tiruan Arduino dan jam simulasi. Opsi `--base <commit>` membandingkan jej
 Satu baris per kejadian, diawali tag:
 
 ```
-[BOOT] IRIS node=gate1 role=GATE source=TEST
-[INPUT] person=1 helmet=1 vest=0
+[BOOT] IRIS node=gate1 role=GATE source=LIVE
 [STATE] IDLE -> DENIED cls=tanpa_rompi missing=vest persons=1
 [ACT] servo=0 gate=closed
-[NET] wifi connected ip=10.10.0.2          (irisan 2)
-[ML] cls=tanpa_helm conf=0.67 model=logistic_regression driver=ml persons=1   (stage 3)
+[NET] wifi connected ip=10.10.0.2
+[ML] cls=tanpa_helm conf=0.67 model=logistic_regression driver=ml persons=1
 ```
 
 ## 5. MQTT (final irisan 2)
@@ -309,6 +339,9 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
   buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
 - Prediksi hanya dikirim di dalam `detection`; tidak ada topic prediksi terpisah, jadi ESP32 dan dashboard selalu
   membaca satu sumber yang sama.
+- `pending` (Stage 4): jumlah orang di area yang belum 1 detik terlihat, atau yang nomor pelacakannya baru berganti. ESP32
+  tidak mulai membuka palang selama angkanya di atas nol. Kalau field ini tidak ada, dianggap nol.
+- `status.held` (Stage 4): `"people"` atau `"data"`, ada hanya selama izin ditahan.
 - `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
   dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
 
@@ -342,8 +375,7 @@ ESP32 tidak berubah. ESP32 tidak berlangganan topic ini.
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
 - Server mengirim `detection` paling banyak 5 kali per detik (`run_vision.py --rate`, default 5; terukur ±4,3 pesan/s
-  saat uji zona Stage 3) dan `heartbeat` 1 Hz. ESP32 masuk `FAULT` bila
-  salah satunya berhenti > `FAILSAFE_TIMEOUT_MS`.
+  saat uji zona Stage 3) dan `heartbeat` 1 Hz. ESP32 masuk `FAULT` bila salah satunya berhenti > `FAILSAFE_TIMEOUT_MS`.
 - ESP32 publish `status` saat state/APD berubah dan tiap `STATUS_PERIOD_MS`. *Last Will* broker:
   `{"node":"gate1","state":"OFFLINE"}` (retain) jika ESP32 putus tidak wajar.
 - ESP32 memakai PubSubClient, yang hanya bisa publish QoS 0; karena itu `event` QoS 0.

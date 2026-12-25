@@ -14,11 +14,11 @@ Pemasangan dari nol ada di [README](../README.md#coba-sendiri). Halaman ini beri
 #    Tambahkan --preview-port 8765 kalau gambar kamera mau tampil di dashboard (hanya di laptop ini).
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
 
-# 3. ESP32: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.
-#    Untuk rakitan fisik (dari folder firmware/): salin src/secrets.example.h jadi src/secrets.h,
+# 3. ESP32 (dari folder firmware/): salin src/secrets.example.h jadi src/secrets.h,
 #    isi nama dan password WiFi (harus 2,4 GHz dan WPA2; ESP32 tidak bisa 5 GHz), lalu:
 pio run -e esp32dev -t upload
 pio device monitor
+#    Tanpa rakitan: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.
 ```
 
 ## Memakai broker lokal
@@ -63,6 +63,7 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Untuk apa | Perintah (dari root repo) |
 |---|---|
 | Simulator server vision (tanpa kamera) | `.venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo` |
+| Cek kabel rakitan: semua keluaran menyala bergiliran, tanpa WiFi dan kamera | `pio run -d firmware -e esp32cek -t upload` |
 | Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
 | Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
 | Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_view.py`, masing-masing dengan `.venv\Scripts\python` |
