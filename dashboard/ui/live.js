@@ -1,0 +1,258 @@
+// Layar gerbang dan zona: putusan, gambar kamera dengan palang sebagai bingkainya, kejadian terakhir, dan rincian.
+// Semua kalimat dan keputusan tampilan datang dari view.py; di sini hanya menggambar.
+import { comma, html, mark, setMark, sync, text } from "./dom.js";
+import { createPreview } from "./preview.js";
+import { dress, worker } from "./worker.js";
+
+const MARKUP = `
+<section class="live">
+  <section class="verdict" aria-live="polite">
+    <h1 data-verdict></h1>
+    <p class="why"></p>
+    <p class="do"></p>
+    <p class="timer"><b></b><span>detik tanpa APD lengkap</span></p>
+    <button type="button" class="hush">Diamkan buzzer</button>
+  </section>
+
+  <section class="scene">
+    <div class="view">
+      <div class="sketch"><i class="floor"></i><div class="crowd"></div><p class="note"></p></div>
+      <div class="shot"><canvas width="1280" height="720"></canvas><div class="boxes"></div></div>
+      <div class="blind"><b>Kamera tidak mengirim gambar</b></div>
+      <p class="dim">${mark("warn")}<span>Gambar terlalu gelap, hasilnya kurang bisa dipercaya</span></p>
+    </div>
+    <div class="band">
+      <p class="position"></p>
+      <div class="rail"><i class="fill"></i><span class="t-warn"></span><span class="t-alarm"></span></div>
+    </div>
+    <div class="arm" aria-hidden="true"></div>
+    <div class="hinge" aria-hidden="true"><i class="lamp"></i></div>
+  </section>
+
+  <section class="strip">
+    <h2>Kejadian terakhir</h2>
+    <ol class="events"></ol>
+    <p class="quiet"></p>
+    <button type="button" class="other"><span class="o-title"></span><span class="o-state"><i class="m"></i><b></b></span><span class="o-why"></span></button>
+    <button type="button" class="more" aria-expanded="false"><span></span></button>
+  </section>
+
+  <section class="details">
+    <article class="d-camera">
+      <h2>Kamera</h2>
+      <dl><div><dt>Orang di area</dt><dd class="c-count"></dd></div><div><dt>Cahaya gambar</dt><dd class="c-light"></dd></div>
+      <div><dt>Kecepatan</dt><dd class="c-fps"></dd></div></dl>
+      <p class="c-say">YOLO26m mencari orang, kepala, helm, dan rompi di tiap gambar.</p>
+    </article>
+    <article class="d-model">
+      <h2>Model</h2>
+      <p class="m-name"></p>
+      <p class="m-class"><b></b><span></span></p>
+      <div class="chances"></div>
+      <table class="reasons"><caption></caption><tbody></tbody></table>
+    </article>
+    <article class="d-board">
+      <h2>ESP32</h2>
+      <p class="b-got"></p>
+      <div class="oled" role="img"><p></p><p></p><p></p><p></p></div>
+      <dl><div><dt>Lampu</dt><dd class="b-led"></dd></div><div class="b-arm"><dt>Palang</dt><dd></dd></div><div><dt>Buzzer</dt><dd class="b-buzzer"></dd></div></dl>
+      <p class="b-age"></p>
+    </article>
+  </section>
+</section>`;
+
+const LED = { green: "Hijau", yellow: "Kuning", red: "Merah" };
+const SAVED = "iris-rincian";
+
+export function createLive(actions) {
+  const root = html(MARKUP);
+  const $ = (sel) => root.querySelector(sel);
+  let node = null, previewing = false;
+
+  const preview = createPreview($(".shot canvas"), {
+    onChange: (on) => { previewing = on; root.classList.toggle("previewing", on); },
+    onFrame: (marks, w, h) => { $(".shot").style.aspectRatio = `${w} / ${h}`; boxes(marks); },
+  });
+
+  $(".hush").addEventListener("click", () => actions.reset(node));
+  $(".other").addEventListener("click", () => actions.go($(".other").dataset.node));
+  $(".more").addEventListener("click", () => open(!root.classList.contains("opened")));
+  open(remember() === "1");
+
+  const title = $("h1");
+  new ResizeObserver(fit).observe($(".verdict"));
+  document.fonts?.ready.then(fit);
+
+  return {
+    root,
+    stop: () => preview.stop(),
+    pause: () => preview.watch([], ""),
+    update(d) {
+      node = d.node;
+      root.dataset.mode = d.mode;
+      root.dataset.tone = d.board.tone;
+      root.dataset.gate = d.gate.position === "open" ? "open" : d.gate.position ? "closed" : "unknown";
+      if (title.textContent !== d.board.title) { title.textContent = d.board.title; fit(); }
+      text($(".why"), d.board.reason);
+      text($(".do"), d.board.detail);
+      $(".hush").hidden = !d.board.can_reset || !actions.control;
+      scene(d);
+      strip(d);
+      details(d);
+      preview.watch(d.camera.ports, d.node);
+    },
+  };
+
+  // Kata putusan sebesar mungkin, tapi tidak pernah terpotong
+  function fit() {
+    title.style.fontSize = "";
+    const room = title.clientWidth, need = title.scrollWidth;
+    if (room && need > room) title.style.fontSize = `${(parseFloat(getComputedStyle(title).fontSize) * room) / need}px`;
+  }
+
+  function open(on) {
+    root.classList.toggle("opened", on);
+    $(".more").setAttribute("aria-expanded", on);
+    text($(".more span"), on ? "Tutup rincian" : "Rincian");
+    try { localStorage.setItem(SAVED, on ? "1" : "0"); } catch { /* penyimpanan browser dimatikan */ }
+  }
+
+  function scene(d) {
+    const live = d.camera.live;
+    root.classList.toggle("blinded", !live);
+    $(".dim").hidden = !d.dark;
+    text($(".position"), { open: "Palang terbuka", closed: "Palang tertutup", unknown: "Posisi palang tidak diketahui" }[root.dataset.gate]);
+    const lamp = $(".lamp");
+    lamp.dataset.led = d.device.known ? d.device.led ?? "off" : "unknown";
+    lamp.classList.toggle("blink", !!d.device.blink);
+
+    root.classList.toggle("empty", live && !d.people.length);
+    const crowd = $(".crowd");
+    crowd.dataset.count = d.people.length;
+    sync(crowd, d.people.length || !live ? d.people : [null], person, (el, p) => {
+      el.classList.toggle("ghost", !p);
+      el.style.left = `${100 * (p ? p.x : 0.5)}%`;
+      dress(el.querySelector(".worker"), p ?? { helmet: true, vest: true });
+      if (p) tag(el.querySelector(".tag"), p.lack.length ? "stop" : "ok", p.tag, d.mode === "zone" ? p.seconds : 0);
+    });
+    text($(".note"), d.sim ? "Digambar dari data simulasi" : "Digambar dari data, gambar kamera hanya tampil di laptop");
+
+    if (d.mode !== "zone") return;
+    // Rel dari 0 sampai 2 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
+    const z = d.zone, end = z.alarm + 2, at = z.known ? Math.min(z.seconds / end, 1) : 0;
+    root.dataset.phase = !z.known || !z.seconds ? "calm" : z.seconds >= z.alarm || d.board.tone === "stop" ? "alarm" : z.seconds >= z.warn ? "warn" : "early";
+    $(".fill").style.transform = `scaleX(${at})`;
+    $(".t-warn").style.left = `${(100 * z.warn) / end}%`;
+    $(".t-alarm").style.left = `${(100 * z.alarm) / end}%`;
+    text($(".t-warn"), `${z.warn} detik peringatan`);
+    text($(".t-alarm"), `${z.alarm} detik alarm`);
+    $(".timer").hidden = !(z.known && z.seconds > 0);
+    text($(".timer b"), comma(z.seconds, z.seconds < 100 ? 1 : 0));
+  }
+
+  function person() {
+    const el = html(`<div class="person"><p class="tag"><i class="m"></i><span></span></p></div>`);
+    el.append(worker());
+    return el;
+  }
+
+  function tag(el, tone, label, seconds) {
+    el.dataset.tone = tone;
+    setMark(el.querySelector(".m"), tone);
+    text(el.querySelector("span"), seconds ? `${label} ${Math.floor(seconds)} detik` : label);
+  }
+
+  // Kotak di atas gambar kamera. Datanya menempel di frame yang sama, jadi tidak pernah tertinggal dari orangnya
+  function boxes(marks) {
+    sync($(".boxes"), marks, () => html(`<div class="box"><p class="tag"><i class="m"></i><span></span></p></div>`), (el, m) => {
+      const [x1, y1, x2, y2] = m.box, lack = [!m.helmet && "helm", !m.vest && "rompi"].filter(Boolean);
+      Object.assign(el.style, { left: `${100 * x1}%`, top: `${100 * y1}%`, width: `${100 * (x2 - x1)}%`, height: `${100 * (y2 - y1)}%` });
+      const tone = !m.in ? "out" : m.wait ? "wait" : lack.length ? "stop" : "ok";
+      el.dataset.tone = tone;
+      tag(el.querySelector(".tag"), tone, { out: "", wait: "Diperiksa", ok: "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`,
+          root.dataset.mode === "zone" && tone === "stop" ? m.s : 0);
+    });
+    untangle(marks);
+  }
+
+  // Tulisan per orang tidak boleh saling menutupi: coba di atas kotak, di dalam, lalu di bawah. Kalau semuanya
+  // terpakai tinggal tandanya. Yang belum lengkap memilih tempat lebih dulu.
+  function untangle(marks) {
+    const area = $(".boxes"), W = area.clientWidth, H = area.clientHeight, taken = [];
+    const tags = [...area.children].map((el, i) => ({ el, tag: el.querySelector(".tag"), box: marks[i].box }))
+      .filter((t) => t.el.dataset.tone !== "out").sort((a, b) => (b.el.dataset.tone === "stop") - (a.el.dataset.tone === "stop"));
+    for (const t of tags) t.tag.classList.remove("short");
+    const sizes = tags.map(({ tag }) => [tag.offsetWidth, tag.offsetHeight]);
+    tags.forEach(({ el, tag, box: [x1, y1, x2, y2] }, i) => {
+      const place = (w, h) => {
+        const x = Math.max(0, Math.min(W - w, W * x1));
+        for (const y of [H * y1 - h, H * y1, H * y2, H * y2 - h]) {
+          if (y >= 0 && y + h <= H && !taken.some((r) => x < r[2] && x + w > r[0] && y < r[3] && y + h > r[1])) return [x, y, x + w, y + h];
+        }
+        return null;
+      };
+      const [w, h] = sizes[i], full = place(w, h), at = full ?? place(h, h) ?? [W * x1, H * y1, W * x1 + h, H * y1 + h];
+      tag.classList.toggle("short", !full);
+      taken.push(at);
+      tag.style.transform = `translate(${at[0] - W * x1 - el.clientLeft}px, ${at[1] - H * y1 - el.clientTop}px)`;
+    });
+  }
+
+  function strip(d) {
+    sync($(".events"), d.recent, () => html(`<li><i class="m"></i><b></b><span></span><time></time></li>`), (el, e) => {
+      setMark(el.querySelector(".m"), e.tone);
+      text(el.querySelector("b"), e.label);
+      text(el.querySelector("span"), e.what);
+      text(el.querySelector("time"), e.time);
+    });
+    const none = $(".quiet");
+    none.hidden = d.recent.length > 0;
+    text(none, `Belum ada sejak pukul ${d.since}`);
+    const o = d.points.find((p) => p.node !== d.node), el = $(".other");
+    el.hidden = !o;
+    if (!o) return;
+    el.dataset.node = o.node;
+    el.dataset.tone = o.tone;
+    text(el.querySelector(".o-title"), o.title);
+    setMark(el.querySelector(".m"), o.tone);
+    text(el.querySelector("b"), o.label);
+    text(el.querySelector(".o-why"), o.reason);
+  }
+
+  function details({ camera, explain, model, device, fps }) {
+    if (!root.classList.contains("opened")) return;
+    text($(".c-count"), camera.live ? camera.count : "belum ada data");
+    text($(".c-light"), camera.light ?? "belum ada data");
+    text($(".c-fps"), fps === null ? "belum ada data" : `${fps} gambar per detik`);
+
+    text($(".m-name"), [model.name || "scikit-learn", model.score].filter(Boolean).join(", "));
+    text($(".m-class b"), model.cls ?? "Belum ada data");
+    text($(".m-class span"), model.cls === null || model.empty ? "" : model.shift || (model.conf === null ? "" : `yakin ${model.conf}%`));
+    sync($(".chances"), model.probs, () => html(`<div class="chance"><span></span><i></i><b></b></div>`), (el, p) => {
+      el.classList.toggle("chosen", p.chosen);
+      text(el.querySelector("span"), p.label);
+      text(el.querySelector("b"), p.p === null ? "" : `${Math.round(p.p * 100)}%`);
+      el.querySelector("i").style.setProperty("--p", p.p ?? 0);
+    });
+    text($(".reasons caption"), explain.rows.length ? "Ciri yang paling berpengaruh" : explain.note);
+    sync($(".reasons tbody"), explain.rows.slice(0, 3), () => html(`<table><tr><td></td><td></td><td></td></tr></table>`).querySelector("tr"), (el, r) => {
+      text(el.children[0], r.label);
+      text(el.children[1], r.value);
+      text(el.children[2], r.pro >= r.con ? "mendukung" : "melawan");
+    });
+
+    $(".d-board").classList.toggle("dead", !device.known);
+    text($(".b-got"), !device.known ? "Tidak ada kabar dari alat" : device.test ? "Mode uji, bukan kamera" : device.received ? `Menerima: ${device.received}` : "Belum menerima kelas");
+    text($(".b-led"), device.known ? `${LED[device.led] ?? "Mati"}${device.blink ? ", berkedip" : ""}` : "tidak diketahui");
+    $(".b-arm").hidden = device.known && !device.servo;
+    text($(".b-arm dd"), device.servo ?? "tidak diketahui");
+    text($(".b-buzzer"), device.buzzer ?? "tidak diketahui");
+    root.querySelectorAll(".oled p").forEach((p, i) => text(p, device.oled?.[i] || " "));
+    $(".oled").setAttribute("aria-label", `Isi layar OLED: ${(device.oled ?? []).filter(Boolean).join(", ")}`);
+    text($(".b-age"), device.known ? `Kabar terakhir ${device.age}` : device.age ?? "");
+  }
+}
+
+function remember() {
+  try { return localStorage.getItem(SAVED); } catch { return null; }
+}

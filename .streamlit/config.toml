@@ -33,5 +33,15 @@ family = "barlow"
 url = "app/static/barlow-700.woff2"
 weight = "700"
 
+[[theme.fontFaces]]
+family = "barlow condensed"
+url = "app/static/barlow-condensed-600.woff2"
+weight = "600"
+
+[[theme.fontFaces]]
+family = "barlow condensed"
+url = "app/static/barlow-condensed-700.woff2"
+weight = "700"
+
 [client]
 toolbarMode = "minimal"  # sembunyikan tombol Deploy & menu developer
