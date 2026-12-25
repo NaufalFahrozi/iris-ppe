@@ -399,6 +399,15 @@ def test_simulator_matches_firmware_flow():
     assert [e["type"] for e in s.events if e["node"] == "gate1"][-3:] == ["fault", "recovered", "granted"]
 
 
+def test_held_grant_is_explained():
+    for held, reason in (("people", "orang"), ("data", "tersendat")):
+        s = store()
+        status(s, "IDLE", cls="patuh", person_count=1, held=held)
+        v = build(s)
+        assert v["board"]["title"] == "Tunggu sebentar" and reason in v["board"]["reason"], v["board"]
+        assert v["device"]["oled"][1] == "TUNGGU", v["device"]["oled"]
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_")]
     for name, fn in tests:

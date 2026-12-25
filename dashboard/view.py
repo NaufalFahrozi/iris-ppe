@@ -161,6 +161,9 @@ def _board(zone, state, status, persons, pred, violation, vision):
                      f"{bad} dari {len(persons)} orang belum lengkap. Palang menunggu semuanya patuh."
                      if len(persons) > 1 and bad else "Palang terbuka setelah helm dan rompi dipakai.")
     if state == "IDLE":
+        if status.get("held"):
+            return board("Tunggu sebentar", "Data kamera tersendat" if status["held"] == "data" else
+                         "Memeriksa orang yang baru datang", "Palang belum dibuka sampai hasilnya pasti.")
         if cls == "PATUH":
             return board("Palang ditutup lagi", "APD lengkap, jeda sebelum izin berikutnya",
                          f"Satu izin membuka palang paling lama {OPEN_WINDOW_S:.0f} detik.")
@@ -302,7 +305,8 @@ def oled_lines(node, state, status) -> list[str]:
     title, line1, line2 = {
         "FAULT": ("OFFLINE", "Vision tidak aktif",
                   "Gerbang terkunci" if node.startswith("gate") else "Monitoring berhenti"),
-        "IDLE": ("SIAP", "Silakan mendekat", ""),
+        "IDLE": ("TUNGGU", "Data tersendat" if status.get("held") == "data" else "Memeriksa orang", "")
+        if status.get("held") else ("SIAP", "Silakan mendekat", ""),
         "GRANTED": ("MASUK", "APD lengkap", pred),
         "DENIED": ("DITOLAK", f"Kurang: {item}", pred),
         "NORMAL": ("AMAN", f"Orang: {status.get('person_count', 0)}", pred),
