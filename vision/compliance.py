@@ -82,7 +82,8 @@ class TrackState:
     history: deque = field(default_factory=deque)  # (waktu, helm, rompi)
     violation_since: float | None = None
     last_seen: float = 0.0
-    first_seen: float | None = None
+    first_seen: float | None = None  # ikut diwariskan
+    id_since: float | None = None    # sejak ID ini sendiri muncul; tidak diwariskan
     inherited: bool = False  # sudah pernah diwariskan ke ID lain
 
     def update(self, helmet: bool, vest: bool, now: float, window_s: float = VOTE_WINDOW_S) -> dict:
@@ -92,6 +93,8 @@ class TrackState:
         self.last_seen = now
         if self.first_seen is None:
             self.first_seen = now
+        if self.id_since is None:
+            self.id_since = now
         n = len(self.history)
         h = sum(x[1] for x in self.history) * 2 >= n  # mayoritas (seri dianggap patuh)
         v = sum(x[2] for x in self.history) * 2 >= n
@@ -111,7 +114,9 @@ class TrackState:
             self.violation_since = now
         return {"helmet": h, "vest": v,
                 "violation_s": 0.0 if self.violation_since is None else round(now - self.violation_since, 1),
-                "confirmed": now - self.first_seen >= MIN_TRACK_AGE_S}
+                "confirmed": now - self.first_seen >= MIN_TRACK_AGE_S,
+                # ID baru yang mewarisi riwayat bisa jadi orang lain yang menggantikan: palang menunggu dulu
+                "settled": now - self.id_since >= MIN_TRACK_AGE_S}
 
 
 class ComplianceTracker:
@@ -140,7 +145,7 @@ class ComplianceTracker:
                 best, best_d = tid, d
         if best is not None:
             old = self.tracks[best]
-            self.tracks[track_id] = replace(old, history=deque(old.history))
+            self.tracks[track_id] = replace(old, history=deque(old.history), id_since=None)
             old.inherited = True
 
     def update(self, track_id: int, helmet: bool, vest: bool, now: float, box: Box | None = None, visible=()) -> dict:

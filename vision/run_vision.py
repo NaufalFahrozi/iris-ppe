@@ -211,6 +211,7 @@ def main() -> None:
             p.pop("probs")  # probabilitas lengkap hanya dikirim di level node agar payload tetap kecil
         payload = iris_mqtt.detection_payload(people)
         payload["prediction"] = prediction
+        payload["pending"] = sum(ok and not st["settled"] for st, ok in zip(states, inside))  # palang menunggu mereka dinilai
         payload["frame_brightness"] = light
         if logger:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])

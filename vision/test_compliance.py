@@ -198,6 +198,19 @@ def test_track_is_inherited_only_once():
     assert not t.update(3, False, False, now=2.2, box=Box(60, 100, 160, 400), visible={2, 3})["confirmed"]
 
 
+def test_substitute_is_not_settled():
+    """A yang patuh hilang, B langsung berdiri di tempatnya: riwayat A diwarisi, tetapi B belum boleh memicu izin."""
+    t = ComplianceTracker()
+    box = Box(100, 100, 200, 400)
+    for i in range(41):
+        a = t.update(1, True, True, i * 0.05, box, {1})
+    b = t.update(2, False, False, 2.1, box, {2})
+    assert a["settled"] and b["confirmed"] and b["helmet"] and not b["settled"], (a, b)
+    for i in range(1, 22):
+        b = t.update(2, False, False, 2.1 + i * 0.05, box, {2})
+    assert b["settled"] and not b["helmet"], b
+
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for fn in tests:
