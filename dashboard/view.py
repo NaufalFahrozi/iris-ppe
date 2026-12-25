@@ -119,7 +119,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
     spots = _spots(persons)
     # durasi dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s)
     violation = pred.get("violation_s") if pred else status.get("violation_s")
-    violation = float(violation) if isinstance(violation, (int, float)) else 0.0
+    violation = number(violation) or 0.0
     return {
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
         "board": _board(zone, state, status, persons, pred, violation, vision_on(snap, now), spots),

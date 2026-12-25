@@ -54,7 +54,9 @@ def normalize_prediction(p: dict) -> dict | None:
     cls = p.get("cls")
     if not cls:
         return None
-    return {**p, "cls": normalize_class(cls), "conf": number(p.get("conf"))}
+    probs = p.get("probs") if isinstance(p.get("probs"), dict) else {}
+    return {**p, "cls": normalize_class(cls), "conf": number(p.get("conf")), "violation_s": number(p.get("violation_s")),
+            "probs": {k: number(v) for k, v in probs.items() if number(v) is not None}}
 
 
 def normalize_explain(e: dict) -> dict | None:

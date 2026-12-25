@@ -161,7 +161,7 @@ class Api:
 
     async def scene(self, request):
         body = await self._command(request)
-        if body is None or body.get("scene") not in SCENES:
+        if body is None or body.get("scene") not in list(SCENES):
             return JSONResponse({"ok": False}, status_code=403 if body is None else 400)
         _, source = await self._source("sim")
         source.scene = body["scene"]
