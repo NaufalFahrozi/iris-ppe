@@ -368,3 +368,24 @@ ke-48 browser Zen juga dipakai memutar musik.
 
 Memori privat baru dicatat sejak menit ke-22, karena angka sebelumnya ikut turun saat Windows memangkas memori. Uji ini
 membuktikan sisi laptop saja: ESP32, WiFi, webcam, dan suhu rakitan belum ikut.
+
+## Stage 4 — Bersih-bersih, perbaikan bug, dan layar pekerja (25 Desember 2026)
+
+Semuanya diuji **di laptop saja**: firmware dikompilasi dengan tiruan Arduino (`run_host.py`), vision lewat tesnya. Layar
+MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. Belum ada yang diuji di board.
+
+| ID | Test Case | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| J1 | Antrean pesan lama datang setelah jaringan tersendat | Palang tidak terbuka dari data lama; orang yang masih menunggu tetap dibukakan | 11 dari 11 | Lulus di laptop |
+| J2 | Tinjauan ulang J1: pelanggaran tetap ditolak selama ditahan, dua pesan lama berjarak 2 detik, pindah `ROLE` | Palang tidak terbuka, `DENIED` tidak ikut tertahan | 4 dari 4; keempatnya ditemukan peninjau di versi pertama perbaikan J1 | Lulus di laptop |
+| J3 | Orang yang baru terlihat (`pending`) dan orang yang hilang sekejap | Palang menunggu orang yang belum dinilai, dan tidak menutup karena deteksi hilang 0,8 detik | 7 dari 7 | Lulus di laptop |
+| J4 | Firmware rakitan fisik: kata di layar pekerja, pin yang dilepas, tanpa mode tombol | Kata sesuai state; D33 yang lepas tidak berpengaruh | 8 dari 8 | Lulus di laptop |
+| J5 | Selama data mengalir, dengan `GATE_EMPTY_HOLD_MS` = 0 | Sama persis dengan firmware Stage 3 | 282 skenario sama persis | Lulus di laptop |
+| J6 | 150 skenario acak jaringan putus-putus | Palang hanya terbuka dari data segar | Terbuka 614 kali, semuanya dari data segar | Lulus di laptop |
+| J7 | Helm dan rompi patuh di waktu berbeda | Baru patuh kalau dua-duanya terpakai bersamaan | Sesuai (`test_compliance.py`, 21 dari 21) | Lulus |
+| J8 | Gambar kamera beku, dan dua vision di satu node | Dianggap kamera putus; vision kedua menolak jalan | Sesuai | Lulus |
+
+Ukuran `esp32dev` sekarang 1.240.797 byte (63,1% dari 1.966.080), RAM statis 52.308 byte. `esp32cek` 374.183 byte.
+
+**Batas yang diketahui.** Orang kedua yang masuk setelah palang terbuka baru ketahuan sekitar 1 detik kemudian. Kalau
+listriknya putus saat palang terbuka, servo kehilangan tenaga dan palang tidak menutup sendiri.

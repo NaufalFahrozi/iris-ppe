@@ -27,7 +27,8 @@ tercatat di [log pengujian](testing-log.md).
 - **OLED-nya diam total.** Penyebabnya ternyata bukan modulnya, tapi satu kabel jumper yang rusak. Setelah kabelnya
   diganti, OLED langsung jalan.
 - **Alarm zona putus-sambung.** Di uji zona, orang yang sesaat hilang dari deteksi dianggap sudah selesai melanggar.
-  29 dari 43 event `cleared` ternyata karena itu, bukan karena orangnya patuh lagi. Belum kami ubah di firmware, tapi
-  kami catat apa adanya (lihat [hasil Stage 3](hasil-stage3.md)).
+  29 dari 43 event `cleared` ternyata karena itu, bukan karena orangnya patuh lagi. Di Stage 4 firmware
+  menunggu 2 detik sebelum menganggap orangnya pergi; di putar ulang rekaman yang sama, alarmnya turun dari 32 menjadi 12.
+  Di board belum diuji. (uji H4)
 - **Programnya membuka kamera yang salah.** Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor
   webcam bergeser dan vision malah membuka kamera HP. Sekarang nomor `--source` kami cek dulu sebelum mulai.
