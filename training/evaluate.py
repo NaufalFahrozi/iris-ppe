@@ -108,7 +108,7 @@ def bench_video(model: YOLO, video: Path, imgsz: int, frames: int) -> dict:
 
 
 def write_markdown(report: dict, path: Path) -> None:
-    lines = [f"# Metrik model IRIS\n", f"Bobot: `{report['weights']}`  \nDiukur: {report['date']}\n"]
+    lines = ["# Metrik model IRIS\n", f"Bobot: `{report['weights']}`  \nDiukur: {report['date']}\n"]
     for name, r in report["sets"].items():
         lines += [f"\n## {name} — mAP50 {r['map50']:.3f}, mAP50-95 {r['map50_95']:.3f}\n",
                   f"Data `{r['data']}` (split {r['split']}, imgsz {r['imgsz']}); "

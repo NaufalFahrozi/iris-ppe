@@ -1,4 +1,4 @@
-// Tiruan Arduino untuk menjalankan firmware di laptop (lihat ../README.md). Jam-nya simulasi, bukan jam asli.
+// Tiruan Arduino untuk menjalankan firmware di laptop. Jam-nya simulasi, bukan jam asli.
 #pragma once
 #include <algorithm>
 #include <cctype>
