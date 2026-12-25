@@ -25,6 +25,7 @@ import argparse
 import json
 import random
 import statistics as st
+import sys
 import threading
 import time
 from pathlib import Path
@@ -192,6 +193,7 @@ def fake_node(node: str, seconds: float, seed=None) -> None:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # tanda panah di laporan gagal dicetak kalau keluaran dialihkan ke berkas
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", type=Path)
     ap.add_argument("--fake-node")
