@@ -117,7 +117,7 @@ class Api:
                 "seconds": self._point_seconds(snap, n, st, now),
                 **view.summary(snap, n, now),
             })
-        return {**data, "online": f"{on} kotak alat tersambung", "sim": data["sim"] or mode == "sim",
+        return {**data, "online": f"Kamera dan {on} alat tersambung", "sim": data["sim"] or mode == "sim",
                 "clock": time.strftime("%H.%M.%S", time.localtime(now)),
                 "health": view.health(snap, node, now, broker), "fps": None if fps is None else round(fps),
                 "scene": getattr(source, "scene", None), "log_error": bool(store.log_error), "points": points}

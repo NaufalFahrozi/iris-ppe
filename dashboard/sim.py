@@ -36,7 +36,7 @@ SCENES = {  # pilihan di menu kanan atas -> (label, orang di area)
     "tanpa_rompi": ("Tanpa rompi", [NO_VEST]),
     "tanpa_apd": ("Tanpa helm dan rompi", [NONE]),
     "campuran": ("Dua orang, satu tanpa rompi", [OK, NO_VEST]),
-    "ramai": ("Empat orang, dua belum lengkap", [OK, NO_HELMET, OK, NO_VEST]),
+    "ramai": ("Empat orang, semua belum lengkap", [NO_VEST, NO_VEST, NO_VEST, NONE]),
     DARK: ("Ruangan gelap", [OK]),
     SERVER_DOWN: ("Kamera atau server vision mati", None),
     BOARD_DOWN: ("ESP32 putus", [OK]),

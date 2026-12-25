@@ -20,9 +20,9 @@ const SPAN_OPTIONS = [
 ];
 const PART_OPTIONS = [
   ["", "Semua jam"],
-  ["pagi", "Pagi"],
-  ["siang", "Siang, 11 sampai 15"],
-  ["sore", "Sore, 15 ke atas"],
+  ["pagi", "Pagi, sebelum 11"],
+  ["siang", "Siang, 11 sampai 14.59"],
+  ["sore", "Sore, mulai 15"],
 ];
 const APD_OPTIONS = [
   ["", "Semua APD"],
@@ -356,7 +356,7 @@ export function createRecap(actions) {
       const nextIdx = (pickIndex + 1) % list.length;
       const nx = list[nextIdx];
       text(nextBtn.querySelector("b"), `${nextIdx ? "Berikutnya: " : "Kembali: "}${nx.next_title}`);
-      text(nextBtn.querySelector("small"), `${nx.count} kali, temuan ${nextIdx + 1} dari ${list.length}`);
+      text(nextBtn.querySelector("small"), `${nx.count} kali. Temuan ke-${nextIdx + 1} dari ${list.length}`);
       nextBtn.onclick = () => {
         pickIndex = nextIdx;
         papan(d);
@@ -454,6 +454,11 @@ export function createRecap(actions) {
     body.append(chart);
 
     const cmp = d.compare || {};
+    if (d.daily_history?.at(-1)?.selected && cmp.prev_total !== null && cmp.prev_total !== undefined) {
+      const foot = html(`<p class="ket"></p>`);
+      text(foot, `Hari ini belum selesai. Karena itu pembandingnya, ${cmp.prev_total} pelanggaran, juga dihitung sampai jam yang sama.`);
+      body.append(foot);
+    }
     if (where !== "zoneA" && cmp.gate_total > 0) {
       const foot = html(`<p class="ket"></p>`);
       text(foot, `Orang yang lewat tidak sama banyak tiap hari. Di rentang ini gerbang memeriksa ${cmp.gate_total} kali.`);

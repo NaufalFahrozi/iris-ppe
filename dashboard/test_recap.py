@@ -98,7 +98,7 @@ def test_side_names_for_zero_to_four_people():
     assert view.side_names(1) == [""]
     assert view.side_names(2) == ["kiri", "kanan"]
     assert view.side_names(3) == ["kiri", "tengah", "kanan"]
-    assert view.side_names(4) == ["nomor 1", "nomor 2", "nomor 3", "nomor 4"]
+    assert view.side_names(4) == ["nomor 1 dari kiri", "nomor 2 dari kiri", "nomor 3 dari kiri", "nomor 4 dari kiri"]
 
 
 def test_point_out_guidance_for_one_to_four_people():
@@ -194,12 +194,12 @@ def test_point_out_guidance_for_one_to_four_people():
     v4 = view.build(s4.latest(), "gate1", T)
     assert_json_safe(v4)
     assert [p["side"] for p in v4["people"]] == [
-        "nomor 1",
-        "nomor 2",
-        "nomor 3",
-        "nomor 4",
+        "nomor 1 dari kiri",
+        "nomor 2 dari kiri",
+        "nomor 3 dari kiri",
+        "nomor 4 dari kiri",
     ]
-    assert v4["board"]["reason"] == "Nomor 2 tanpa helm, nomor 4 tanpa rompi"
+    assert v4["board"]["reason"] == "Nomor 2 dari kiri tanpa helm, nomor 4 dari kiri tanpa rompi"
     assert v4["board"]["detail"].startswith("Minta mereka melengkapi APD.")
 
     # 4 people: 3 violators -> count summary instead of listing 3 positions
@@ -592,12 +592,12 @@ def test_sim_past_helpers_and_special_scenes():
     assert_json_safe(v_ramai)
     assert len(v_ramai["people"]) == 4
     assert [p["side"] for p in v_ramai["people"]] == [
-        "nomor 1",
-        "nomor 2",
-        "nomor 3",
-        "nomor 4",
+        "nomor 1 dari kiri",
+        "nomor 2 dari kiri",
+        "nomor 3 dari kiri",
+        "nomor 4 dari kiri",
     ]
-    assert v_ramai["board"]["reason"] == "Nomor 2 tanpa helm, nomor 4 tanpa rompi"
+    assert v_ramai["board"]["reason"] == "4 orang belum lengkap"
 
     # gelap -> dark flag True
     sim.scene = "gelap"
@@ -615,7 +615,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_esp = view.build(snap_esp, "gate1", now)
     assert_json_safe(v_esp)
     assert v_esp["board"]["tone"] == "off"
-    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "2 kotak alat terputus"}
+    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "2 alat terputus"}
 
     # server -> after FAILSAFE_S, ESP32 reports FAULT and health reports camera stopped
     sim.scene = "server"
@@ -843,10 +843,11 @@ def test_nan_in_prediction_does_not_break_json():
 
 def test_sim_loop_stays_out_of_daily_recap():
     # Putaran otomatis tidak membanjiri jam sekarang; keadaan yang dipilih orang tetap dihitung.
-    now = pd.Timestamp("2026-12-23 14:30").timestamp()
+    now = pd.Timestamp("2026-12-23 09:30").to_pydatetime().timestamp()
     base = past_events(now, today=True)
     assert base[: len(past_events(now))] == past_events(now) and max(e["_rx"] for e in base) <= now
     event = {"node": "zoneA", "type": "alarm", "_rx": now - 5, "missing": ["helmet"], "person_count": 1, "duration_s": 8}
+    assert max(time.localtime(e["_rx"]).tm_hour for e in base[len(past_events(now)):]) <= 9, "tidak ada kejadian dari masa depan"
     count = lambda *held: len(recap._raw_table(  # noqa: E731
         {"events": [{**event, "held": h} for h in held]}, sim=True, span="14", now=pd.Timestamp.fromtimestamp(now)))
     assert count() == count(False, False) == count(True) - 1

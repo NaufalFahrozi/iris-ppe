@@ -32,6 +32,15 @@ const CATALOG = {
     src: "/iris/ui/contoh/tanpa-apd-1.jpg",
     boxes: [[0.628, 0.245, 0.93, 0.995]],
   },
+  "1,0|1,0|1,0|0,0": {
+    src: "/iris/ui/contoh/ramai-4.jpg",
+    boxes: [
+      [0.117, 0.066, 0.329, 0.995],
+      [0.319, 0.121, 0.507, 0.995],
+      [0.49, 0.132, 0.71, 0.995],
+      [0.672, 0.068, 0.877, 0.995],
+    ],
+  },
   "1,1|1,0": {
     src: "/iris/ui/contoh/campuran-2.jpg",
     boxes: [

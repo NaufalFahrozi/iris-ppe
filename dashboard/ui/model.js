@@ -1,7 +1,7 @@
 // Halaman Model (mengikuti d/model.html): semua kalimat dan angka datang dari metrics.json lewat recap.model_page.
 // Semua gambar uji kurang APD adalah cekungan gelap; palang memisahkan yang ketahuan dari yang terlewat.
 // "Orang baru belum pernah diuji" dan "Aturan lama masih lebih sering benar" langsung terlihat tanpa klik.
-import { comma, helmetSilhouettePath, html, openDrawer, text, vestSilhouettePath } from "./dom.js";
+import { comma, html, openDrawer, text } from "./dom.js";
 
 const REFRESH_MS = 15000;
 
@@ -94,13 +94,13 @@ export function createModel(actions) {
     text($(".sub"), `Hitungan uji: ${missed} dari ${totalBad} gambar orang tanpa helm atau rompi. Tetap lihat orangnya.`);
 
     const board = $(".papan");
-    // Satu tanda = helm di atas rompi (terbaca sebagai satu orang), 100 tanda total.
-    const defs = html(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="iris-hk"><g transform="translate(1 0) scale(.1)">${helmetSilhouettePath()}</g><g transform="translate(3 16) scale(.1)">${vestSilhouettePath()}</g></g></defs></svg>`);
+    // Satu tanda = satu orang tanpa helm atau rompi, 100 tanda total.
+    const defs = html(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="iris-hk"><circle cx="13" cy="8" r="7.5"/><path d="M1 39V29a11 11 0 0 1 11-11h2a11 11 0 0 1 11 11v10z"/></g></defs></svg>`);
     const uji = html(`<div class="uji"><div class="kelompok k-ketahuan"><p><b></b><span> ketahuan</span></p></div><div class="batas" aria-hidden="true"></div><div class="kelompok k-lolos"><p><b></b><span> terlewat, dikira lengkap</span></p></div></div>`);
     text(uji.querySelector(".k-ketahuan b"), String(100 - per100));
     uji.querySelector(".k-ketahuan").append(swarmSvg(100 - per100, 4, mobile ? 13 : 0, `${100 - per100} dari 100 gambar pelanggaran ketahuan`));
     text(uji.querySelector(".k-lolos b"), String(per100));
-    uji.querySelector(".k-lolos").append(swarmSvg(per100, 4, mobile ? 13 : 0, `${per100} dari 100 gambar pelanggaran terlewat, dikira lengkap`));
+    uji.querySelector(".k-lolos").append(swarmSvg(per100, 4, mobile ? 13 : per100 <= 12 ? 3 : 0, `${per100} dari 100 gambar pelanggaran terlewat, dikira lengkap`));
     board.replaceChildren(defs, uji);
 
     // Tiga fakta langsung terlihat tanpa klik (semua dari metrics.json, tidak ada angka ditulis mati).
@@ -216,7 +216,7 @@ function swarmSvg(n, rows, cols, ariaLabel) {
   const count = Math.max(0, n);
   const w = 32;
   const h = 50;
-  const B = cols ? Math.max(1, Math.ceil(count / cols)) : rows;
+  const B = cols ? Math.max(cols < 13 ? rows : 1, Math.ceil(count / cols)) : rows; // tinggi sama supaya ukuran orangnya sama
   const widthCols = cols || Math.max(1, Math.ceil(count / B));
   let uses = "";
   for (let i = 0; i < count; i++) {

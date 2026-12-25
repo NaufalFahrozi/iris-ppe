@@ -69,7 +69,7 @@ def _raw_table(snap, *, sim: bool, span: str, now: pd.Timestamp) -> pd.DataFrame
     """
     events = snap["events"]
     if sim and span != "sesi":
-        events = past_events(now.timestamp(), today=True) + [e for e in events if e.get("held", True)]
+        events = past_events(now.to_pydatetime().timestamp(), today=True) + [e for e in events if e.get("held", True)]
         events.sort(key=lambda e: e["_rx"])
     return history.from_events(events) if sim or span == "sesi" else history.load_csv(EVENT_CSV)
 
@@ -488,7 +488,7 @@ def violation_rows(df: pd.DataFrame, titles: dict, episodes=None, limit: int = L
             m = episodes[(episodes["node"] == e.node) & (episodes["start"] <= e.time) & (episodes["end"] >= e.time)]
             if len(m):
                 sec = float(m.iloc[0]["seconds"])
-        kind_text = "Ditolak masuk" if e.type == "denied" else (f"Alarm, selesai {_seconds(sec)}" if sec is not None else "Alarm")
+        kind_text = "Ditolak masuk" if e.type == "denied" else (f"Alarm, {_seconds(sec)}" if sec is not None else "Alarm")
         day_ts = e.time.normalize()
         rows.append({
             "day": day_ts.strftime("%Y-%m-%d"),

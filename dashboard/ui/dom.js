@@ -46,7 +46,7 @@ export function apdNode(kind, state = "ada") {
   const open = `<svg class="apd ${kind} ${state}" viewBox="${b.vb}" aria-hidden="true">`;
   if (state === "hilang") {
     const id = `iris-s-${++seq}`;
-    return html(`${open}<defs><clipPath id="${id}">${b.sil}</clipPath></defs><g fill="var(--bibir)">${b.sil}</g><g clip-path="url(#${id})"><g fill="var(--lubang)" transform="translate(3 7)">${b.sil}</g></g></svg>`);
+    return html(`${open}<defs><clipPath id="${id}">${b.sil}</clipPath></defs><g fill="var(--bibir)">${b.sil}</g><g clip-path="url(#${id})"><g fill="var(--lubang)" transform="translate(3 7)">${b.sil}</g></g><g class="tepi" fill="none" stroke="currentColor" stroke-width="4">${b.sil}</g></svg>`);
   }
   if (state === "belum") {
     return html(`${open}<g fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round" opacity=".7">${b.sil}</g></svg>`);

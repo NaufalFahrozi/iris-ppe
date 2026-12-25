@@ -423,7 +423,7 @@ def test_open_gate_counts_down():
     status(s, "GRANTED", cls="patuh", person_count=1)
     seen = [build(s, now=T + t) for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2)]
     assert [v["timer"]["value"] for v in seen] == ["5", "4", "1", "1"] and "menutup" in seen[0]["timer"]["label"]
-    assert [v["board"]["detail"].split(" ")[0] for v in seen] == ["Persilakan", "Persilakan", "Tahan", "Tahan"]
+    assert [v["board"]["detail"].split(" ")[0] for v in seen] == ["Persilakan", "Persilakan", "Palang", "Palang"]
     status(s, "IDLE")
     assert build(s)["timer"] is None
 
@@ -446,7 +446,7 @@ def test_long_denial_offers_next_step():
         status(s, "DENIED", T + t, missing=["helmet"], person_count=1, cls="tanpa_helm")
     assert build(s, now=T + view.DOUBT_S - 1)["board"]["detail"].startswith("Minta ia memakai helm")
     late = build(s, now=T + view.DOUBT_S + 1)["board"]
-    assert late["reason"] == "Helm tidak dipakai" and late["detail"].startswith("Sudah dipakai? Minta menghadap kamera")
+    assert late["reason"] == "Helm tidak dipakai" and late["detail"].startswith("Minta ia memakai helm. Sudah dipakai?")
     assert "pengawas" in late["detail"], "selalu ada langkah berikutnya"
 
 

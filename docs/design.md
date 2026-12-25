@@ -428,13 +428,14 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 
 | Halaman | Isi | Sumber data |
 |---|---|---|
-| Gerbang masuk, Zona kerja A | Satu papan putusan (keadaan, alasan, tindakan petugas, hitungan detik), gambar kamera dengan palang sebagai bingkainya, dan empat kejadian terakhir. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, benda yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
-| Rekap K3 | Rangkuman satu kalimat, pelanggaran per jam menurut APD yang kurang, lama kejadian di zona, catatan kejadian, unduh CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
-| Model | Tebakan dibanding kenyataan, perbandingan dengan cara lain, serta kelas yang dipilih dan cahaya gambar 30 menit terakhir | `docs/assets/classifier/metrics.json` dan memori |
+| Gerbang, Zona | Gambar kamera, lalu satu panel putusan: keadaan, helm dan rompi tiap orang, dan tindakan petugas. Di bawahnya palang (rebah atau berdiri sesuai laporan ESP32) atau garis waktu menuju alarm. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, benda yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
+| Rekap K3 | Satu temuan yang perlu dicek dan jamnya, rak per lokasi (satu gambar = satu APD yang tidak dipakai, satu papan = satu jam), perbandingan dengan rentang sebelumnya, grafik per hari 14 hari, catatan kejadian, unduh CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
+| Model | Berapa dari 100 gambar pelanggaran yang terlewat, dan tiga batas model yang diketahui. **Rincian uji** berisi tebakan dibanding kenyataan dan perbandingan dengan cara lain | `docs/assets/classifier/metrics.json` |
 
 Aturan tampilannya:
 
-- **Papan putusan mengikuti `status` dari ESP32, bukan tebakan model.** LED, buzzer, dan OLED di Rincian diturunkan dari
+- Di halaman mana pun, tab Gerbang dan Zona menyebut keadaannya. Alarm, peringatan, dan gangguan mengisi tabnya penuh.
+- **Panel putusan mengikuti `status` dari ESP32, bukan tebakan model.** LED, buzzer, dan OLED di Rincian diturunkan dari
   `state` itu dengan aturan yang sama seperti firmware; ESP32 tidak mengirim isi OLED-nya, jadi `oled_lines` di `view.py`
   harus ikut diubah kalau teks firmware berubah.
 - Semua kalimat dibuat di `view.py`, bukan di JavaScript, supaya bisa diuji tanpa browser.
@@ -442,7 +443,8 @@ Aturan tampilannya:
   bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.
 - Kalau kecerahan gambar di bawah 0,15, papan memberi peringatan dan minta petugas memeriksa langsung. Palangnya tetap
   mengikuti hasil kamera; dashboard tidak pernah ikut memutuskan. Dasar angkanya ada di log pengujian.
-- Hijau, kuning, dan merah hanya untuk status, selalu bersama kata dan bentuk. Grafik memakai abu-abu dan biru.
+- Hijau, kuning, dan merah hanya untuk status, selalu bersama kata dan bentuk. Rak dan grafik memakai biru dan hitam.
+- Rekap menggambar jam 07 sampai 16 dan jam lain yang ada kejadiannya. Tiga jam kosong berturut-turut di luar itu dilewati.
 - Batas 3 s, 8 s, 5 s, dan fail-safe dibaca dari `firmware/src/config.h`, jadi tidak ada dua sumber angka.
 - "Lama kejadian" dihitung dari event `warning`/`alarm` sampai `cleared` di zona. Yang terputus gangguan tidak dihitung.
   Gerbang tidak ikut karena ESP32 tidak mencatat kapan orang yang ditolak pergi. Pelanggaran di Rekap berarti satu
@@ -460,18 +462,22 @@ Aturan tampilannya:
 | `store.py` | `Store` = data di memori (30 menit) + log ke `events.csv`; `MqttSource` = langganan broker, menyambung ulang sendiri |
 | `rules.py` | Batas waktu, nama state, dan nama event |
 | `sim.py` | Simulator di dalam proses untuk mode Simulasi |
-| `ui/` | Tampilan: `main.js` (kerangka), `live.js`, `recap.js`, `model.js`, `charts.js`, `worker.js` (gambar orang), `style.css` |
+| `ui/` | Tampilan: `main.js` (kerangka), `live.js`, `recap.js`, `model.js`, `samples.js` (foto contoh simulasi), `style.css`, `huruf/`, `contoh/` |
 | `test_view.py`, `test_recap.py`, `test_api.py` | Uji tanpa browser dan broker |
 
-**Simulasi** (`-- --sim`, atau lewat ikon pengaturan di kanan atas) memakai data contoh, tidak menulis `events.csv`, dan
+**Simulasi** (`-- --sim`, atau lewat tombol **Sumber data** di kanan atas) memakai data contoh, tidak menulis `events.csv`, dan
 selalu diberi label "Data simulasi". Satu keadaan bisa ditahan untuk latihan demo, misalnya "Tanpa helm" atau "Server
-vision mati". Label yang sama muncul di mode Live kalau datanya dari `sim_publisher.py`.
+vision mati". Orangnya foto stok (`ui/contoh/SUMBER.md`) dengan label "Contoh, bukan kamera langsung". Putaran otomatisnya tidak
+ikut dihitung di Rekap; keadaan yang ditahan orang ikut. Label yang sama muncul di mode Live kalau datanya dari `sim_publisher.py`.
+
+**Mode rekam:** `?rekam=1` di alamat menyembunyikan logo di semua halaman, `?rekam=0` mengembalikannya. Untuk video yang
+tidak boleh memuat logo.
 
 ### 6.1 Pratinjau kamera
 
 Bawaannya mati. Nyalakan dengan `run_vision.py --preview-port 8765`; untuk node kedua di laptop yang sama pakai 8766.
-Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa pratinjau, orangnya digambar
-dari data deteksi beserta APD-nya.
+Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa pratinjau, layarnya
+menulis "Gambar kamera belum dikirim" dan panel putusannya tetap jalan.
 
 - Hanya terikat ke `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Permintaan dari situs lain ditolak.
 - Gambar hanya ada di memori: tidak ditulis ke disk dan tidak lewat MQTT.

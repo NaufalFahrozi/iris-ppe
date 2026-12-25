@@ -202,7 +202,7 @@ export function createLive(actions) {
       Object.assign(el.style, { left: `${a * 100}%`, top: `${b * 100}%`, width: `${(c - a) * 100}%`, height: `${(d - b) * 100}%` });
       const nama = el.querySelector(".nama");
       nama.className = `nama${b < 0.07 ? " dalam" : ""}${lack.length > 1 && items.length > 1 && i === 0 ? " kekiri" : ""}`;
-      text(nama, lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k] || k).join(" dan ")}` : doubt || "Lengkap");
+      text(nama, items.length > 3 ? i + 1 : lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k] || k).join(" dan ")}` : doubt || "Lengkap");
     });
   }
 
@@ -215,7 +215,7 @@ export function createLive(actions) {
         box: m.box,
         lack,
         wait: !!m.wait,
-        label: num + (m.wait ? "Diperiksa" : lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k]).join(" dan ")}` : lastData?.doubt || "Lengkap"),
+        label: num ? num.slice(0, -2) : (m.wait ? "Diperiksa" : lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k]).join(" dan ")}` : lastData?.doubt || "Lengkap"),
       };
     });
     sync($(".boxes"), items, () => html(`<div class="kotak"><span class="nama"></span></div>`), (el, item) => {
@@ -275,7 +275,7 @@ export function createLive(actions) {
       return;
     }
 
-    // Lebih dari 3 orang: tampilkan yang kurang dulu, paling banyak 3 baris, lalu "dan N orang lain lengkap".
+    // Lebih dari 3 orang: tampilkan yang kurang dulu, paling banyak 2 baris, lalu "dan N orang lain lengkap".
     if (people.length > 3) {
       const bad = people.filter((p) => p.lack.length);
       const ok = people.filter((p) => !p.lack.length);
@@ -290,7 +290,7 @@ export function createLive(actions) {
         return;
       }
       const ul = html(`<ul class="orang"></ul>`);
-      const shown = bad.slice(0, 3);
+      const shown = bad.slice(0, 2);
       for (const p of shown) ul.append(personRow(sideLabel(p.side), p, null, apdState));
       const hiddenBad = bad.length - shown.length;
       const parts = [];

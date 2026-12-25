@@ -462,7 +462,25 @@ disusul `denied` di detik yang sama, 1–3 kali tiap putaran video. Setelah pela
 video yang sama diputar ±25 detik dan hanya mencatat satu `denied`, tanpa `granted`. Baru diuji dengan satu video dan
 ESP32 tiruan.
 
-## Stage 4 — Dashboard yang dipakai sekarang (D1–D10, 25 Desember 2026)
+## Stage 4 — Dashboard yang dipakai sekarang (E1–E8, 26 Desember 2026)
+
+Layarnya dirancang ulang setelah versi 25 Desember terasa terlalu penuh. Alur data, perintah, dan hitungannya sama. Diuji di
+laptop dengan simulasi dan video stok. **Webcam, board, HP asli, dan layar di luar ruangan belum diuji.**
+
+| ID | Test Case | Hasil | Status |
+|---|---|---|---|
+| E1 | `dashboard/test_view.py`, `test_recap.py`, `test_api.py` | 37/37, 17/17, 8/8 | Lulus |
+| E2 | Tes vision (`compliance`, `features`, `explain`, `latency`, `ppe_models`, `preview_server`) | 24/24, 13/13, 10/10, 9/9, 4/4, 11/11 | Lulus |
+| E3 | Semua keadaan di 1900x910, 1366x640, dan lebar 390 dan 360 px, dicek dari tangkapan layar | Awalnya bertabrakan saat empat orang kurang APD, dan huruf jatuh ke Segoe UI. Sekarang tidak ada yang bertabrakan atau meluap ke samping | Lulus setelah diperbaiki (simulasi) |
+| E4 | Mode langsung: YOLO dan classifier membaca video stok, 6 sampai 8 orang di gambar, broker lokal | Kotak, nomor, dan daftar orang tampil. Daftar dibatasi dua orang, sisanya dihitung | Lulus setelah diperbaiki (video) |
+| E5 | Rekap di mode simulasi | Awalnya putaran otomatis menambah puluhan pelanggaran ke jam sekarang dan ada kejadian "hari ini" yang jamnya belum lewat (salah zona waktu). Data live tidak terpengaruh | Lulus setelah diperbaiki |
+| E6 | Jeda status ESP32 tiruan dikirim sampai tulisan putusan di browser berubah, 30 kali, dua kali uji | Median 30 ms, paling lama 47 ms | Lulus (video) |
+| E7 | Kecepatan deteksi dengan dashboard terbuka, aliran 30 FPS | 28,6 dan 27,8 FPS; frame sampai keputusan median 26,2 dan 25,5 ms. Diukur saat laptop juga memutar film, jadi belum ada pembanding tanpa dashboard | Perlu diulang |
+| E8 | Dua penilai yang belum pernah melihat layar ini diminta mencari alasan menolak (model AI, bukan petugas K3) | Keduanya menolak versi pertama, terutama karena angka pembanding yang tampak tidak cocok. Temuan yang berdasar sudah diperbaiki | Perlu diulang dengan orang |
+
+## Stage 4 — Dashboard 25 Desember (D1–D10)
+
+> Layarnya sudah diganti; lihat E1–E8 di atas. Bagian ini disimpan sebagai pembanding.
 
 Diuji di laptop dengan ESP32 tiruan. "Simulasi" berarti datanya buatan; "video" berarti YOLO dan classifier asli membaca
 video stok. **Webcam, board, dan rakitan fisik belum diuji.**

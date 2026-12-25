@@ -156,7 +156,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     where, need = _point_out(spots, missing)
     tone = STATE_VIEW.get(state, ("off", ""))[0] if state else "none"
     held = max(0.0, now - since) if since else 0.0
-    from_when = f" sejak {time.strftime('%H.%M.%S', time.localtime(since))}" if since else ""
+    from_when = f" sejak pukul {time.strftime('%H.%M', time.localtime(since))}" if since else ""
     box = "Kotak zona" if zone else "Kotak gerbang"
 
     def board(title, reason, detail="", tone=tone):
@@ -188,19 +188,19 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
 
     if state == "GRANTED":
         closing = "Persilakan lewat. Jangan berhenti di bawah palang." if OPEN_WINDOW_S - held > CLOSING_S else \
-            "Tahan yang belum lewat. Palang segera menutup."
+            "Palang segera menutup. Yang belum lewat, tahan dulu."
         if not camera_live:
             return board("Cek langsung", f"Palang terbuka, {blind.lower()}",
                          "Hanya yang helm dan rompinya lengkap boleh lewat. Palang tidak menunggu orang di bawahnya.", tone="warn")
         if dark:
             # judulnya sengaja lain dari izin biasa: di sini petugas yang memeriksa, bukan menyuruh lewat
-            return board("Cek langsung", "Palang terbuka, tapi gambarnya gelap",
-                         "Tahan orangnya, lihat sendiri helm dan rompinya. Kalau lengkap, boleh lewat. Palang terbuka lagi selama ia masih di sini.", tone="warn")
+            return board("Cek langsung", "Palang terbuka, gambar gelap",
+                         "Tahan orangnya. Cek sendiri helm dan rompinya, baru boleh lewat.", tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
                      f"{_everyone(count)} memakai helm dan rompi", closing)
     if state == "DENIED":
         if held >= DOUBT_S and where:  # kamera bisa salah, jadi petugas diberi langkah berikutnya
-            return board("Gerbang terkunci", where, "Sudah dipakai? Minta menghadap kamera tanpa terhalang. Masih ditolak? Hubungi pengawas K3.")
+            return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Sudah dipakai? Hadapkan ke kamera. Masih ditolak? Hubungi pengawas K3.")
         if where:
             return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Palang terbuka sendiri setelah semua lengkap.")
         bad = sum(1 for p in persons if not (p.get("helmet") and p.get("vest")))
@@ -218,7 +218,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
             return board("Palang ditutup lagi", "Helm dan rompi lengkap", "Terbuka lagi sebentar lagi kalau orangnya masih di sini.")
         if dark:
             return board("Gerbang siap", "Gambar gelap, nyalakan lampu", "Kamera bisa tidak melihat orang yang datang.", tone="warn")
-        return board("Gerbang siap", "Belum ada orang di depan kamera", "Palang terbuka untuk orang yang memakai helm dan rompi.")
+        return board("Gerbang siap", "Belum ada orang di depan kamera", "Palang akan terbuka kalau helm dan rompi dipakai.")
 
     if state == "NORMAL":
         if dark:
@@ -270,7 +270,7 @@ def side_names(count: int) -> list[str]:
     """Sebutan letak dari kiri ke kanan gambar. Lebih dari tiga orang diberi nomor, sama dengan nomor di gambarnya."""
     if count <= 3:
         return [[], [""], ["kiri", "kanan"], ["kiri", "tengah", "kanan"]][count]
-    return [f"nomor {i}" for i in range(1, count + 1)]
+    return [f"nomor {i} dari kiri" for i in range(1, count + 1)]
 
 
 def _spots(persons) -> list[dict]:
@@ -362,7 +362,7 @@ def health(snap, node, now, broker=None) -> dict:
         return {"tone": "wait", "text": f"Menunggu kamera dan {box}"}
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]
     if len(lost) > 1 and node in lost:
-        return {"tone": "bad", "text": f"{'' if camera else 'Kamera dan '}{len(lost)} kotak alat terputus"}
+        return {"tone": "bad", "text": f"{'' if camera else 'Kamera dan '}{len(lost)} alat terputus"}
     return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati, kotak tersambung" if board else
             f"Kamera dan {box} terputus"}
 

@@ -214,7 +214,8 @@
 .fakta small, .fakta span { font-size: max(15px, calc(18 * var(--u))); color: var(--redup); }
 .fakta button:not(.tombol, .taut) { cursor: pointer; border-top-color: var(--tinta); }
 .fakta u { text-decoration-thickness: 1px; text-underline-offset: .25em; color: var(--tinta); }
-.fakta .lain:hover b { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.fakta .lain b { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+.fakta .lain:hover b { text-decoration-thickness: 2px; }
 .fakta #jumlah:hover u { text-decoration-thickness: 2px; }
 .fakta .ujung { grid-column: -2; flex-direction: row; align-items: flex-start; gap: calc(24 * var(--u)); }
 
@@ -277,6 +278,9 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); }
 /* ---------- HP 390 px ---------- */
 @media (min-width: 761px) {
   .rak-orang:has(.orang-lain) .orang li { padding: calc(10 * var(--u)) 0; }
+  .orang:has(li:nth-child(3)) li { padding: calc(8 * var(--u)) 0; line-height: 1.25; }
+  .orang:has(li:nth-child(3)) .helmet { height: calc(50 * var(--u)); }
+  .orang:has(li:nth-child(3)) .vest { height: calc(54 * var(--u)); }
 }
 @media (max-width: 760px) {
   .iris { --u: .55px; --s1: 15px; --s2: 17px; --s3: 21px; --s4: 27px; --s5: 50px; --tepi: 20px; --kepala: auto; --lajur: 112px; overflow-y: auto; }
