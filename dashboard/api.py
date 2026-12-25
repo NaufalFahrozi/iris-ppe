@@ -99,7 +99,7 @@ class Api:
         status = snap["nodes"].get(node) or {}
         if pred and now - pred["_rx"] > view.DETECTION_STALE_S:
             pred = None
-        return max(0, round(view.violation_seconds(state, status, pred)))
+        return max(0, int(view.violation_seconds(state, status, pred)))  # ke bawah, sama dengan judul halamannya
 
     def live(self, store, source, mode, node, now) -> dict:
         broker = self.hub.broker_up(source)

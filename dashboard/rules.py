@@ -52,7 +52,7 @@ STATE_VIEW = {
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
                "cleared": "Selesai", "fault": "Kamera mati", "recovered": "Kamera kembali",
-               "offline": "Kotak terputus", "online": "Kotak kembali"}  # dua terakhir dicatat store.py
+               "offline": "Alat terputus", "online": "Alat kembali"}  # dua terakhir dicatat store.py
 DEVICE_EVENTS = ("fault", "recovered", "offline", "online")  # gangguan alat, bukan kejadian orang
 
 

@@ -4,7 +4,7 @@ Foto di folder ini hanya tampil di mode simulasi dan selalu diberi label "Contoh
 diambil oleh kamera IRIS, dan kotak deteksinya diletakkan sesuai posisi orang di foto, bukan hasil model.
 
 Semua dari [Pexels](https://www.pexels.com/) dengan [Lisensi Pexels](https://www.pexels.com/license/), dipotong ke
-1280x720. Wajah pekerja yang terlihat saat APD-nya kurang diburamkan, atau dipilih foto yang membelakangi kamera.
+1280x720. Wajah yang terlihat jelas diburamkan, atau dipilih foto yang membelakangi kamera.
 
 | Berkas | Nomor foto Pexels | Dipakai untuk |
 |---|---|---|

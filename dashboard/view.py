@@ -178,7 +178,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     tone = STATE_VIEW.get(state, ("off", ""))[0] if state else "none"
     held = max(0.0, now - since) if since else 0.0
     from_when = f" sejak pukul {time.strftime('%H.%M', time.localtime(since))}" if since else ""
-    box = "Kotak zona" if zone else "Kotak gerbang"
+    box = "Alat zona" if zone else "Alat gerbang"
 
     def board(title, reason, detail="", tone=tone):
         return {"tone": tone, "title": title, "reason": reason, "detail": detail, "ppe": ppe,
@@ -186,7 +186,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
 
     if state is None:
         return board("Belum ada data", f"{box} belum mengirim kabar",
-                     "Nyalakan kotak dan kameranya, atau pilih Simulasi di menu kanan atas.")
+                     "Nyalakan alat dan kameranya, atau pilih Simulasi di menu kanan atas.")
     if state == "OFFLINE":
         return board("Zona tidak terpantau" if zone else "Palang tidak terpantau",
                      "Awasi zona langsung" if zone else "Tahan antrean, jangan tinggalkan palang",
@@ -217,7 +217,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         if dark:
             # judulnya sengaja lain dari izin biasa: di sini petugas yang memeriksa, bukan menyuruh lewat
             return board("Cek langsung", "Palang terbuka, gambar gelap",
-                         "Tahan orangnya. Cek sendiri helm dan rompinya, baru boleh lewat.", tone="warn")
+                         "Tahan orangnya, cek sendiri helm dan rompinya. Palang keburu menutup? Nanti terbuka lagi sendiri.", tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
                      f"{_everyone(count)} memakai helm dan rompi", closing)
     if state == "DENIED":
@@ -371,7 +371,7 @@ def health(snap, node, now, broker=None) -> dict:
 
     Sebab yang paling hulu disebut lebih dulu: tanpa broker, kabar kamera dan ESP32 juga tidak sampai."""
     waiting = now - snap["started"] < CONNECT_S
-    box = "kotak gerbang" if node.startswith("gate") else "kotak zona"
+    box = "alat gerbang" if node.startswith("gate") else "alat zona"
     if broker is False:
         return {"tone": "wait", "text": "Menyambung ke broker"} if waiting else \
             {"tone": "bad", "text": "Broker terputus, cek internet"}
@@ -387,7 +387,7 @@ def health(snap, node, now, broker=None) -> dict:
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]
     if len(lost) > 1 and node in lost:
         return {"tone": "bad", "text": f"{'' if camera else 'Kamera dan '}{len(lost)} alat terputus"}
-    return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati, kotak tersambung" if board else
+    return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati, alat tersambung" if board else
             f"Kamera dan {box} terputus"}
 
 

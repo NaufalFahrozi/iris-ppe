@@ -236,17 +236,17 @@ def test_health_sentences_all_states():
     # Newly opened, broker ok (or sim=None), no data yet -> waiting for camera and ESP32
     assert view.health(s.latest(), "gate1", T + 2, broker=True) == {
         "tone": "wait",
-        "text": "Menunggu kamera dan kotak gerbang",
+        "text": "Menunggu kamera dan alat gerbang",
     }
     assert view.health(s.latest(), "gate1", T + 2, broker=None) == {
         "tone": "wait",
-        "text": "Menunggu kamera dan kotak gerbang",
+        "text": "Menunggu kamera dan alat gerbang",
     }
 
     # After wait, neither camera nor ESP32 connected
     assert view.health(s.latest(), "gate1", T + view.CONNECT_S + 1, broker=True) == {
         "tone": "bad",
-        "text": "Kamera dan kotak gerbang terputus",
+        "text": "Kamera dan alat gerbang terputus",
     }
 
     # Camera live, ESP32 missing (after wait) or OFFLINE -> ESP32 disconnected
@@ -255,12 +255,12 @@ def test_health_sentences_all_states():
     send_detection(s_cam, [], now=T)
     assert view.health(s_cam.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "Kotak gerbang terputus",
+        "text": "Alat gerbang terputus",
     }
     send_status(s_cam, "OFFLINE", now=T)
     assert view.health(s_cam.latest(), "gate1", T, broker=None) == {
         "tone": "bad",
-        "text": "Kotak gerbang terputus",
+        "text": "Alat gerbang terputus",
     }
 
     # ESP32 connected, camera missing -> camera not sending data
@@ -268,7 +268,7 @@ def test_health_sentences_all_states():
     send_status(s_board, "IDLE", now=T)
     assert view.health(s_board.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "Kamera mati, kotak tersambung",
+        "text": "Kamera mati, alat tersambung",
     }
 
     # Camera live and ESP32 connected, but ESP32 in FAULT -> ESP32 hasn't received camera data
@@ -278,7 +278,7 @@ def test_health_sentences_all_states():
     send_status(s_fault, "FAULT", now=T)
     assert view.health(s_fault.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "Data kamera tidak sampai ke kotak gerbang",
+        "text": "Data kamera tidak sampai ke alat gerbang",
     }
 
     # Normal: both camera and ESP32 live
@@ -626,7 +626,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_srv = view.build(snap_srv, "gate1", now)
     assert_json_safe(v_srv)
     assert v_srv["board"]["tone"] == "fault"
-    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati, kotak tersambung"}
+    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati, alat tersambung"}
 
 
 def test_recap_findings_rules_and_limits():

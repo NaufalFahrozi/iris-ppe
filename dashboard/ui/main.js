@@ -293,7 +293,7 @@ function shortStatus(d, h) {
   const deadCam = (d.points || []).filter((p) => p.tone === "fault").map((p) => (p.mode === "gate" ? "gerbang" : "zona"));
   if (deadCam.length) return `Kamera ${deadCam.join(" & ")} mati`;
   if (/broker/i.test(h.text)) return "Broker putus";
-  if (/kotak/i.test(h.text)) return "Alat putus";
+  if (/alat/i.test(h.text)) return "Alat putus";
   return h.text;
 }
 

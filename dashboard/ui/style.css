@@ -62,7 +62,7 @@
 .status .sempit { display: none; }
 .status.tunggu::before { background: var(--redup); }
 .status.putus { color: var(--tinta); font-weight: 600; }
-.status.putus::before { background: none; border: 2px solid var(--tinta); border-radius: 0; width: 10px; height: 10px; }
+.status.putus::before { background: var(--tinta); border-radius: 0; width: 10px; height: 10px; }
 .simulasi { background: #fff; border: 1px solid var(--redup); border-radius: 4px; padding: calc(4 * var(--u)) calc(10 * var(--u)); color: var(--tinta); cursor: pointer; transition: border-color .15s, background-color .15s; }
 .simulasi:hover { border-color: var(--tinta); background: var(--kabut); }
 
@@ -232,7 +232,8 @@
 dialog.lembar { border: 0; padding: 0; margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(max(560px, calc(760 * var(--u))), 100vw); max-width: none; background: #fff; color: var(--tinta); }
 dialog.lembar[open] { display: flex; flex-direction: column; animation: masuk .28s var(--gerak); }
 @keyframes masuk { from { transform: translateX(48px); opacity: 0; } }
-dialog.lembar::backdrop { background: rgb(19 36 44 / .5); }
+/* Kepala tidak ikut diredupkan: alarm di tab harus tetap terbaca saat laci terbuka */
+dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72px); }
 .lkepala { padding: calc(36 * var(--u)) calc(44 * var(--u)) calc(20 * var(--u)); display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; }
 .lkepala h2 { font-size: var(--s3); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 .lisi { overflow: auto; padding: 0 calc(44 * var(--u)) calc(28 * var(--u)); flex: 1; font-size: max(15px, calc(18 * var(--u))); }
@@ -296,6 +297,8 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); }
   .kepala nav a:first-child { padding-left: 16px; }
   .kepala nav a:last-child { padding-right: 16px; }
   .kepala nav a small, .kepala nav a.keras small { font-size: 14px; }
+  .kepala nav a.keras { margin-bottom: 8px; border-radius: 4px; }
+  dialog.lembar::backdrop { top: 0; }
   .kepala nav a[aria-current]::after { inset-inline: 10px; }
   .menu { inset: 60px 16px auto 16px; width: auto; }
 

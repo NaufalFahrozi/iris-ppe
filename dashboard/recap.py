@@ -445,7 +445,7 @@ def summary(df: pd.DataFrame, span: str) -> dict:
         lines.append(f"{dark} izin masuk diberikan saat gambar gelap.")
     broken = int(df["type"].isin(("fault", "offline")).sum())
     if broken:
-        lines.append(f"Kamera atau kotaknya terputus {broken} kali. Selama itu pelanggaran tidak tercatat.")
+        lines.append(f"Kamera atau alatnya terputus {broken} kali. Selama itu pelanggaran tidak tercatat.")
     return {"title": title, "lines": lines, "total": total}
 
 

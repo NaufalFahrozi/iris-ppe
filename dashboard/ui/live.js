@@ -297,7 +297,8 @@ export function createLive(actions) {
         return;
       }
       const ul = html(`<ul class="orang"></ul>`);
-      const shown = bad.slice(0, 2);
+      // Yang kurang paling banyak didahulukan, lalu tetap disusun dari kiri ke kanan.
+      const shown = [...bad].sort((a, b) => b.lack.length - a.lack.length).slice(0, 2).sort((a, b) => bad.indexOf(a) - bad.indexOf(b));
       for (const p of shown) ul.append(personRow(sideLabel(p.side), p, null, apdState));
       const hiddenBad = bad.length - shown.length;
       const parts = [];
@@ -373,10 +374,10 @@ export function createLive(actions) {
     const warnAt = Math.round(z.warn);
     const alarmAt = Math.round(z.alarm);
     const shown = Math.max(1, Math.floor(seconds));
-    const full = Math.max(alarmAt + 4, Math.ceil(shown * 1.15));
+    const full = alarmAt * 2;  // skala tetap, supaya batas 3 dan 8 detik tidak bergeser; lewat dari itu garisnya penuh
 
     if (!box.querySelector(".waktu")) {
-      box.replaceChildren(html(`<div class="waktu"><div class="garisw" role="img"><i class="isi r0"></i><i class="isi w r1"></i><i class="isi a r2"></i><i class="batasw w"><span></span></i><i class="batasw a"><span></span></i></div></div>`));
+      box.replaceChildren(html(`<div class="waktu"><div class="garisw" role="img"><i class="isi r0"></i><i class="isi w r1"></i><i class="isi a r2"></i><i class="batasw nol"><span>Mulai melanggar</span></i><i class="batasw w"><span></span></i><i class="batasw a"><span></span></i></div></div>`));
     }
     const bar = box.querySelector(".garisw");
     bar.setAttribute("aria-label", `Sudah ${shown} detik. Peringatan di detik ${warnAt}, alarm di detik ${alarmAt}`);
@@ -392,6 +393,7 @@ export function createLive(actions) {
     // Dihitung server dari kapan alarmnya menyala, bukan dari orang di gambar: orangnya bisa sudah memakai salah satu.
     const early = z.early !== null;
     bar.classList.toggle("langsung", early);
+    bar.querySelector(".batasw.nol").hidden = early;
     if (early) {
       bar.setAttribute("aria-label", `Sudah ${shown} detik. Tanpa helm dan rompi, langsung alarm`);
       seg(bar.querySelector(".r0"), full, full);
@@ -430,7 +432,7 @@ export function createLive(actions) {
     };
 
     const dev = d.device;
-    addRow("Kotak alat", dev.known ? "Tersambung" : (dev.age || "Tidak diketahui"));
+    addRow("Alat", dev.known ? "Tersambung" : (dev.age || "Tidak diketahui"));
     addRow("Kamera", d.camera.live ? (d.fps !== null ? `${d.fps} gambar per detik` : "Aktif") : "Tidak terhubung");
     addRow("Cahaya gambar", d.camera.light ?? "Tidak diketahui");
     addRow("Lampu", dev.known ? `${LED_NAME[dev.led] ?? "Mati"}${dev.blink ? ", berkedip" : ""}` : "Tidak diketahui");

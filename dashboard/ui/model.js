@@ -93,12 +93,12 @@ export function createModel(actions) {
     const mobile = matchMedia("(max-width: 760px)").matches;
 
     text($("h1"), missed > 0 ? `Sekitar ${per100} dari 100 gambar pelanggaran masih terlewat` : "Tidak ada gambar pelanggaran yang terlewat di data uji");
-    text($(".sub"), `Hitungan uji: ${missed} dari ${totalBad} gambar orang tanpa helm atau rompi. Tetap lihat orangnya.`);
+    text($(".sub"), `Hasil uji asli${d.tested_at ? `, ${d.tested_at}` : ""}: ${missed} dari ${totalBad} gambar orang tanpa helm atau rompi. Tetap lihat orangnya.`);
 
     const board = $(".papan");
     // Satu tanda = satu orang tanpa helm atau rompi, 100 tanda total.
     const defs = html(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="iris-hk"><circle cx="13" cy="8" r="7.5"/><path d="M1 39V29a11 11 0 0 1 11-11h2a11 11 0 0 1 11 11v10z"/></g></defs></svg>`);
-    const uji = html(`<div class="uji"><div class="kelompok k-ketahuan"><p><b></b><span> ketahuan</span></p></div><div class="batas" aria-hidden="true"></div><div class="kelompok k-lolos"><p><b></b><span> terlewat, dikira lengkap</span></p></div></div>`);
+    const uji = html(`<div class="uji"><div class="kelompok k-ketahuan"><p><b></b><span> gambar ketahuan</span></p></div><div class="batas" aria-hidden="true"></div><div class="kelompok k-lolos"><p><b></b><span> gambar dikira lengkap</span></p></div></div>`);
     text(uji.querySelector(".k-ketahuan b"), String(100 - per100));
     uji.querySelector(".k-ketahuan").append(swarmSvg(100 - per100, 4, mobile ? 13 : 0, `${100 - per100} dari 100 gambar pelanggaran ketahuan`));
     text(uji.querySelector(".k-lolos b"), String(per100));
@@ -127,7 +127,7 @@ export function createModel(actions) {
       const rule100 = Math.round(rule.values[0] * 100);
       const used100 = Math.round(used.values[0] * 100);
       text(lama.querySelector("b"), rule100 > used100 ? "Aturan lama masih lebih sering benar" : "Model sekarang lebih sering benar");
-      text(lama.querySelector("small"), `${rule100} dari 100 tebakan, model ini ${used100}`);
+      text(lama.querySelector("small"), `${rule100} lawan ${used100} dari 100${rule100 > used100 ? ", tapi tidak bisa menyebut seberapa yakin" : ""}`);
     }
 
     const tahan = $("#tahan");
@@ -176,6 +176,11 @@ export function createModel(actions) {
     });
     const note = html(`<p class="rinci-ket">Kotak gelap: APD kurang tapi dikira lengkap.</p>`);
     body.append(h1, mat, note);
+    if (d.weakest) {
+      const weak = html(`<p class="rinci-ket"></p>`);
+      text(weak, d.weakest);
+      body.append(weak);
+    }
 
     const h2 = html(`<h3>Dibandingkan cara lain</h3>`);
     const cmp = html(`<table class="angka"><thead><tr><th>Cara</th><th>Akurasi</th><th>F1</th></tr></thead><tbody></tbody></table>`);
@@ -201,7 +206,7 @@ export function createModel(actions) {
 
     const h3 = html(`<h3>Catatan</h3>`);
     body.append(h3);
-    for (const line of [...(d.lines || []), d.basis, d.weakest, d.reason].filter(Boolean)) {
+    for (const line of [...(d.lines || []), d.basis, d.reason].filter(Boolean)) {
       const p = html(`<p class="rinci-catatan"></p>`);
       text(p, line);
       body.append(p);

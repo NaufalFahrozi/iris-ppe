@@ -106,7 +106,7 @@ def test_fault_and_offline():
     assert build(s)["board"]["title"] == "Data terputus"
     v = build(s, now=T + 20)
     assert v["board"]["title"] == "Palang tidak terpantau" and v["gate"]["position"] is None
-    assert v["board"]["detail"].startswith("Kotak gerbang terputus sejak ") and v["board"]["reason"].startswith("Tahan antrean")
+    assert v["board"]["detail"].startswith("Alat gerbang terputus sejak ") and v["board"]["reason"].startswith("Tahan antrean")
     zone = store()
     status(zone, "FAULT", node="zoneA")
     b = build(zone, "zoneA")["board"]
@@ -439,7 +439,7 @@ def test_lost_box_is_logged_once():
     for t, state in enumerate(("IDLE", "OFFLINE", "OFFLINE", "IDLE", "GRANTED")):
         status(s, state, now=T + t)
     assert [e["type"] for e in s.latest()["recent"]] == ["online", "offline"]
-    assert [r["label"] for r in build(s, now=T + 5)["recent"]] == ["Kotak kembali", "Kotak terputus"]
+    assert [r["label"] for r in build(s, now=T + 5)["recent"]] == ["Alat kembali", "Alat terputus"]
 
 
 def test_long_denial_offers_next_step():

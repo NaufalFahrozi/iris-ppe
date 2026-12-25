@@ -229,7 +229,7 @@ export function createRecap(actions) {
     lastMarkSig = "";
 
     const board = $(".papan");
-    const judul = html(`<p class="judul">Satu gambar, satu APD yang tidak dipakai</p>`);
+    const judul = html(`<p class="judul">Satu gambar, satu APD yang tidak dipakai. Satu kejadian bisa dua</p>`);
     const lihat = html(`<button type="button" class="taut lihat"></button>`);
     const alas = html(`<i class="alas" hidden></i>`);
     const raks = html(`<div class="raks"></div>`);
