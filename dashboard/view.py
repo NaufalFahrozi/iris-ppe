@@ -301,7 +301,7 @@ def _point_out(spots, missing) -> tuple[str, str]:
     if len(bad) == len(spots) and len(lacks) == 1:
         return f"{'Keduanya' if len(bad) == 2 else 'Semuanya'} tanpa {item}", need
     if len(bad) > 2:
-        return (f"{_everyone(len(bad))} belum lengkap" if len(bad) == len(spots) else
+        return (f"{len(bad)} orang belum lengkap" if len(bad) == len(spots) else
                 f"{len(bad)} dari {len(spots)} orang belum lengkap"), need
     who = [f"{s['side']} {_lack_text(s['lack']).lower()}" for s in bad]
     if len(spots) > 3:
@@ -312,7 +312,7 @@ def _point_out(spots, missing) -> tuple[str, str]:
 def event_text(event) -> str:
     """APD yang kurang di sebuah event. ESP32 hanya mengirim gabungannya, jadi kalau orangnya banyak itu disebut."""
     missing, count = event.get("missing") or [], event.get("person_count") or 0
-    if not missing:
+    if not missing or event.get("type") in ("fault", "recovered"):  # gangguan alat bukan salah orang di depan kamera
         return ""
     return f"Kurang {missing_text(missing).lower()}, {count:.0f} orang di area" if count > 1 else _lack_text(missing)
 

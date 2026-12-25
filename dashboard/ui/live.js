@@ -151,8 +151,8 @@ export function createLive(actions) {
     text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
 
     if (d.mode !== "zone") return;
-    // Rel dari 0 sampai 2 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
-    const z = d.zone, end = z.alarm + 2, at = z.known ? Math.min(z.seconds / end, 1) : 0;
+    // Rel dari 0 sampai 3 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
+    const z = d.zone, end = z.alarm + 3, at = z.known ? Math.min(z.seconds / end, 1) : 0;
     root.dataset.phase = !z.known || !z.seconds ? "calm" : z.seconds >= z.alarm || d.board.tone === "stop" ? "alarm" : z.seconds >= z.warn ? "warn" : "early";
     $(".fill").style.transform = `scaleX(${at})`;
     $(".t-warn").style.left = `${(100 * z.warn) / end}%`;

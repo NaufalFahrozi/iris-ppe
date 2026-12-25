@@ -110,11 +110,12 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
     lasted = {} if episodes is None else {(e.node, e.end): e.seconds for e in episodes.itertuples()}
     rows = []
     for e in df.iloc[::-1].head(limit).itertuples():
-        count = "" if pd.isna(e.person_count) or e.type in ("fault", "recovered") else str(e.person_count).removesuffix(".0")
+        device = e.type in ("fault", "recovered")
+        count = "" if device or pd.isna(e.person_count) else str(e.person_count).removesuffix(".0")
         seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
                      "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)),
-                     "what": history.KINDS.get(e.missing, ""),
+                     "what": "" if device else history.KINDS.get(e.missing, ""),
                      "count": count, "seconds": "" if seconds is None else _seconds(seconds)})
     return rows
 

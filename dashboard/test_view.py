@@ -479,6 +479,7 @@ def test_event_text_does_not_blame_everyone():
     assert view.event_text({"missing": ["helmet"], "person_count": 1}) == "Tanpa helm"
     assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "Kurang helm dan rompi, 4 orang di area"
     assert view.event_text({"missing": ["vest"]}) == "Tanpa rompi" and view.event_text({"missing": []}) == ""
+    assert view.event_text({"type": "recovered", "missing": ["helmet"], "person_count": 2}) == "", "gangguan alat bukan salah orangnya"
 
 
 if __name__ == "__main__":
