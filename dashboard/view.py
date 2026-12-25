@@ -357,7 +357,7 @@ def health(snap, node, now, broker=None) -> dict:
     if camera and board:
         if state == "FAULT":
             return {"tone": "bad", "text": f"Data kamera tidak sampai ke {box}"}
-        return {"tone": "ok", "text": "Gerbang tersambung" if node.startswith("gate") else "Zona tersambung"}
+        return {"tone": "ok", "text": "Kamera dan alat tersambung"}
     if waiting and state is None:
         return {"tone": "wait", "text": f"Menunggu kamera dan {box}"}
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]

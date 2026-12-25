@@ -14,7 +14,6 @@ Dari perangkat lain semuanya hanya bisa dilihat. Kedua POST hanya diterima dari 
 
 import asyncio
 import json
-import re
 import signal
 import threading
 import time
@@ -91,6 +90,16 @@ class Api:
                              "ranges": {k: v[0] for k, v in recap.RANGES.items()}})
 
     # ---- Tampilan langsung ----
+    @staticmethod
+    def _point_seconds(snap, node, state, now) -> int:
+        if node.startswith("gate") or state not in ("WARNING", "ALARM"):
+            return 0
+        pred = snap["latest_prediction"].get(node)
+        status = snap["nodes"].get(node) or {}
+        val = pred.get("violation_s") if pred and now - pred["_rx"] <= view.DETECTION_STALE_S else status.get("violation_s")
+        sec = view.number(val)
+        return int(round(sec)) if sec and sec > 0 else 0
+
     def live(self, store, source, mode, node, now) -> dict:
         snap = store.latest()
         data = view.build(snap, node, now, preview_ports=[] if mode == "sim" else self.hub.opt.preview_port,
@@ -98,11 +107,20 @@ class Api:
         broker = self.hub.broker_up(source)
         fps = view.number((snap["heartbeat"] or {}).get("fps")) if view.vision_on(snap, now) else None
         on = sum(view.node_state(snap, n, now) not in (None, "OFFLINE") for n in self.hub.opt.nodes)
-        return {**data, "online": f"{on} kotak alat tersambung", "sim": data["sim"] or mode == "sim", "clock": time.strftime("%H.%M.%S", time.localtime(now)),
+        points = []
+        for n in self.hub.opt.nodes:
+            st = view.node_state(snap, n, now)
+            points.append({
+                "node": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n],
+                "mode": "gate" if n.startswith("gate") else "zone",
+                "seen": n in snap["nodes"], "alive": st not in (None, "OFFLINE"),
+                "seconds": self._point_seconds(snap, n, st, now),
+                **view.summary(snap, n, now),
+            })
+        return {**data, "online": f"{on} kotak alat tersambung", "sim": data["sim"] or mode == "sim",
+                "clock": time.strftime("%H.%M.%S", time.localtime(now)),
                 "health": view.health(snap, node, now, broker), "fps": None if fps is None else round(fps),
-                "scene": getattr(source, "scene", None), "log_error": bool(store.log_error),
-                "points": [{"node": n, "title": NODE_TITLE[n], "seen": n in snap["nodes"], "alive": view.node_state(snap, n, now) not in
-                            (None, "OFFLINE"), **view.summary(snap, n, now)} for n in self.hub.opt.nodes]}
+                "scene": getattr(source, "scene", None), "log_error": bool(store.log_error), "points": points}
 
     async def stream(self, request):
         mode = self._mode(request.query_params.get("mode"))
@@ -124,22 +142,37 @@ class Api:
 
     # ---- Rekap dan model ----
     async def _filtered(self, request):
-        mode, span = self._mode(request.query_params.get("mode")), request.query_params.get("span")
+        q = request.query_params
+        mode, span = self._mode(q.get("mode")), q.get("span")
         store, _ = await self._source(mode)
-        return mode, span if span in recap.RANGES else "30", self._nodes(request.query_params.get("where")), store
+        extra = {
+            "date": q.get("date"),
+            "part": q.get("part") if q.get("part") in recap.TIME_PARTS else None,
+            "apd": q.get("apd") if q.get("apd") in recap.APD_KEYS else None,
+            "hour": recap._parse_hour(q.get("hour")),
+            "day": q.get("day"),
+            "from_day": q.get("from_day"),
+            "to_day": q.get("to_day"),
+        }
+        return mode, span if span in recap.RANGES else "30", self._nodes(q.get("where")), store, extra
 
     async def recap(self, request):
-        mode, span, nodes, store = await self._filtered(request)
+        mode, span, nodes, store, extra = await self._filtered(request)
         return JSONResponse(await run_in_threadpool(lambda: recap.recap(
-            store.snapshot(), sim=mode == "sim", span=span, nodes=nodes, titles=NODE_TITLE, now=time.time())))
+            store.snapshot(), sim=mode == "sim", span=span, nodes=nodes, titles=NODE_TITLE, now=time.time(), **extra)))
 
     async def csv(self, request):
-        mode, span, nodes, store = await self._filtered(request)
+        mode, span, nodes, store, extra = await self._filtered(request)
         what = request.path_params["what"]
         df = await run_in_threadpool(lambda: recap.events_table(
-            store.snapshot(), sim=mode == "sim", span=span, nodes=nodes, now=recap.pd.Timestamp.now()))
-        text = recap.hours_csv(df) if what == "jam" else df.to_csv(index=False)
-        name = f"iris-{'rekap-jam' if what == 'jam' else 'event'}-{time.strftime('%Y%m%d')}{'-simulasi' if mode == 'sim' else ''}.csv"
+            store.snapshot(), sim=mode == "sim", span=span, nodes=nodes, now=recap.pd.Timestamp.now(), **extra))
+        if what == "jam":
+            text, tag = recap.hours_csv(df), "rekap-jam"
+        elif what == "pelanggaran":
+            text, tag = df[df["type"].isin(recap.history.VIOLATIONS)].to_csv(index=False), "pelanggaran"
+        else:
+            text, tag = df.to_csv(index=False), "event"
+        name = f"iris-{tag}-{time.strftime('%Y%m%d')}{'-simulasi' if mode == 'sim' else ''}.csv"
         return Response(text, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
@@ -183,8 +216,7 @@ class Api:
         return [Route("/iris/config", self.config), Route("/iris/stream", self.stream), Route("/iris/recap", self.recap),
                 Route("/iris/csv/{what:str}", self.csv), Route("/iris/model", self.model),
                 Route("/iris/model/laporan", self.report), Route("/iris/reset", self.reset, methods=["POST"]),
-                Route("/iris/scene", self.scene, methods=["POST"]), Route("/iris/ui/style.css", stylesheet),
-                Mount("/iris/ui", UiFiles(directory=UI))]
+                Route("/iris/scene", self.scene, methods=["POST"]), Mount("/iris/ui", UiFiles(directory=UI))]
 
 
 class UiFiles(StaticFiles):
@@ -194,12 +226,3 @@ class UiFiles(StaticFiles):
         response = super().file_response(*args, **kwargs)
         response.headers.update(FRESH)
         return response
-
-
-def expand_units(css: str) -> str:
-    """Ganti satuan `20u` menjadi calc(20 * var(--u)); artinya dijelaskan di ui/style.css."""
-    return re.sub(r"(?<![\w#.-])(-?\d*\.?\d+)u\b", r"calc(\1 * var(--u))", css)
-
-
-async def stylesheet(_request):
-    return Response(expand_units((UI / "style.css").read_text(encoding="utf-8")), media_type="text/css", headers=FRESH)

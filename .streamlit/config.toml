@@ -3,7 +3,7 @@
 headless = true             # jangan tanya email saat pertama kali jalan; launcher yang membuka browser
 port = 8501
 address = "localhost"       # hanya dari laptop ini, karena tidak ada login; untuk HP lihat docs/menjalankan.md
-enableStaticServing = true  # font di dashboard/static, supaya tampilan sama walau tanpa internet
+enableStaticServing = true  # logo dan favicon di dashboard/static
 
 [browser]
 gatherUsageStats = false
@@ -16,32 +16,7 @@ secondaryBackgroundColor = "#eef1f3"
 textColor = "#16202a"
 borderColor = "#b9c2c8"
 baseFontSize = 20
-font = "barlow, 'Segoe UI', system-ui, sans-serif"
-
-[[theme.fontFaces]]
-family = "barlow"
-url = "app/static/barlow-500.woff2"
-weight = "400 500"
-
-[[theme.fontFaces]]
-family = "barlow"
-url = "app/static/barlow-600.woff2"
-weight = "600"
-
-[[theme.fontFaces]]
-family = "barlow"
-url = "app/static/barlow-700.woff2"
-weight = "700"
-
-[[theme.fontFaces]]
-family = "barlow condensed"
-url = "app/static/barlow-condensed-600.woff2"
-weight = "600"
-
-[[theme.fontFaces]]
-family = "barlow condensed"
-url = "app/static/barlow-condensed-700.woff2"
-weight = "700"
+font = "'Segoe UI', system-ui, sans-serif"  # huruf layar IRIS dimuat sendiri oleh dashboard/ui/main.js
 
 [client]
 toolbarMode = "minimal"  # sembunyikan tombol Deploy & menu developer

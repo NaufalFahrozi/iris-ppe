@@ -1,113 +1,230 @@
-// Halaman Model: seberapa sering model benar, salahnya di mana, dan apa yang ia pilih 30 menit terakhir.
-import { percentLine } from "./charts.js";
-import { comma, html, sync, text } from "./dom.js";
+// Halaman Model (mengikuti d/model.html): semua kalimat dan angka datang dari metrics.json lewat recap.model_page.
+// Semua gambar uji kurang APD adalah cekungan gelap; palang memisahkan yang ketahuan dari yang terlewat.
+// "Orang baru belum pernah diuji" dan "Aturan lama masih lebih sering benar" langsung terlihat tanpa klik.
+import { comma, helmetSilhouettePath, html, openDrawer, text, vestSilhouettePath } from "./dom.js";
 
-const REFRESH_MS = 5000;
-const LANES = [["PATUH", "Lengkap"], ["TANPA_HELM", "Tanpa helm"], ["TANPA_ROMPI", "Tanpa rompi"], ["TANPA_APD", "Tanpa helm dan rompi"]];
+const REFRESH_MS = 15000;
+
 const MARKUP = `
-<section class="page model">
-  <div class="lead"><div><h1></h1><p class="lines"></p></div><a class="report" href="/iris/model/laporan" target="_blank" rel="noopener">Buka laporan evaluasi</a></div>
-  <div class="split">
-    <figure class="matrix"><figcaption>Tebakan model dibanding kenyataan, jumlah baris uji</figcaption><table><thead></thead><tbody></tbody></table>
-      <p class="hint"><i class="risk"></i>APD kurang tapi dianggap lengkap. Ini yang bisa membuka palang.</p><p class="hint basis"></p></figure>
-    <figure class="compare"><figcaption>Dibanding cara lain, data uji yang sama</figcaption>
-      <table><thead><tr><th></th><th class="num">Akurasi</th><th class="num">Presisi</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody></tbody></table>
-      <p class="hint">Presisi, recall, dan F1 adalah rata-rata empat kelas.</p>
-      <p class="say reason"></p><p class="say weakest"></p></figure>
+<main class="model-wrap lapor">
+  <div class="atas">
+    <div>
+      <h1></h1>
+      <p class="sub"></p>
+    </div>
   </div>
-  <section class="session"><header><h2>30 menit terakhir</h2><span class="simulated">Data simulasi</span></header>
-    <p class="hint">Kelas yang dipilih model. Kosong di keempat baris berarti tidak ada orang, arsiran berarti tidak ada data kamera.</p><div class="lanes"></div><p class="ticks"></p></section>
-</section>`;
+  <section class="papan"></section>
+  <div class="fakta">
+    <p id="baru"><b></b><small></small></p>
+    <p id="lama"><b></b><small></small></p>
+    <p id="tahan"><b></b><small></small></p>
+    <div class="ujung">
+      <button type="button" class="tombol" id="rinci">Rincian uji</button>
+    </div>
+  </div>
+</main>`;
 
 export function createModel(actions) {
-  const root = html(MARKUP), $ = (sel) => root.querySelector(sel);
-  let on = false, timer = 0;
-  return { root, active(v) { if (v !== on) { on = v; v ? refresh() : clearTimeout(timer); } }, refresh, stop: () => { on = false; clearTimeout(timer); } };
+  const root = html(MARKUP);
+  const $ = (sel) => root.querySelector(sel);
+
+  let on = false;
+  let timer = 0;
+  let current = null;
+  let lastMobile = matchMedia("(max-width: 760px)").matches;
+
+  $("#rinci").addEventListener("click", () => {
+    if (current?.ready) openTestDetails(current);
+  });
+
+  const onResize = () => {
+    const m = matchMedia("(max-width: 760px)").matches;
+    if (m !== lastMobile) {
+      lastMobile = m;
+      if (current?.ready) draw(current);
+    }
+  };
+  addEventListener("resize", onResize);
+
+  return {
+    root,
+    active(v) {
+      if (v === on) return;
+      on = v;
+      if (v) refresh();
+      else clearTimeout(timer);
+    },
+    refresh,
+    stop() {
+      on = false;
+      clearTimeout(timer);
+      removeEventListener("resize", onResize);
+    },
+  };
 
   async function refresh() {
     clearTimeout(timer);
     if (!on) return;
-    const mode = actions.mode(), data = await fetch(`/iris/model?mode=${mode}`).then((r) => r.json()).catch(() => null);
+    const mode = actions.mode();
+    const data = await fetch(`/iris/model?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!on || mode !== actions.mode()) return;
-    if (data) draw(data);
+    if (data) {
+      current = data;
+      draw(data);
+    }
     timer = setTimeout(refresh, REFRESH_MS);
   }
 
   function draw(d) {
-    root.classList.toggle("unready", !d.ready);
-    text($(".lead h1"), d.ready ? d.title : "Belum ada hasil evaluasi");
-    text($(".lines"), d.ready ? d.lines.join(" ") : "Jalankan training/train_classifier.py, hasilnya muncul di sini.");
-    if (d.ready) evaluation(d);
-    $(".session .simulated").hidden = actions.mode() !== "sim";
-    sync($(".lanes"), d.session.nodes, lane, (el, n) => {
-      text(el.querySelector("h3"), n.title);
-      const holes = silent(n.runs);
-      sync(el.querySelector(".classes"), LANES, () => html(`<div><p></p><div class="runs"></div></div>`), (row, [key, label]) => {
-        text(row.querySelector("p"), label);
-        sync(row.querySelector(".runs"), [...holes, ...n.runs.filter((r) => r.key === key)], () => document.createElement("i"), (i, r) => {
-          i.className = !r.key ? "silent" : r.key === "PATUH" ? "fine" : "";
-          Object.assign(i.style, { left: `${r.left}%`, width: `${r.width}%` });
-        });
+    $("#rinci").hidden = !d.ready;
+    if (!d.ready) {
+      text($("h1"), "Belum ada hasil evaluasi");
+      text($(".sub"), "Berkas metrics.json belum tersedia atau belum lengkap.");
+      $(".papan").replaceChildren(html(`<p class="hampa">Jalankan training/train_classifier.py untuk membuat evaluasi model.</p>`));
+      for (const id of ["#baru", "#lama", "#tahan"]) $(id).hidden = true;
+      return;
+    }
+
+    const totalBad = d.bad_total ?? 0;
+    const missed = d.missed ?? 0;
+    const per100 = totalBad > 0 ? Math.round((100 * missed) / totalBad) : 0;
+    const mobile = matchMedia("(max-width: 760px)").matches;
+
+    text($("h1"), missed > 0 ? `Sekitar ${per100} dari 100 gambar pelanggaran masih terlewat` : "Tidak ada gambar pelanggaran yang terlewat di data uji");
+    text($(".sub"), `Hitungan uji: ${missed} dari ${totalBad} gambar orang tanpa helm atau rompi. Tetap lihat orangnya.`);
+
+    const board = $(".papan");
+    // Satu tanda = helm di atas rompi (terbaca sebagai satu orang), 100 tanda total.
+    const defs = html(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="iris-hk"><g transform="translate(1 0) scale(.1)">${helmetSilhouettePath()}</g><g transform="translate(3 16) scale(.1)">${vestSilhouettePath()}</g></g></defs></svg>`);
+    const uji = html(`<div class="uji"><div class="kelompok k-ketahuan"><p><b></b><span> ketahuan</span></p></div><div class="batas" aria-hidden="true"></div><div class="kelompok k-lolos"><p><b></b><span> terlewat, dikira lengkap</span></p></div></div>`);
+    text(uji.querySelector(".k-ketahuan b"), String(100 - per100));
+    uji.querySelector(".k-ketahuan").append(swarmSvg(100 - per100, 4, mobile ? 13 : 0, `${100 - per100} dari 100 gambar pelanggaran ketahuan`));
+    text(uji.querySelector(".k-lolos b"), String(per100));
+    uji.querySelector(".k-lolos").append(swarmSvg(per100, 4, mobile ? 13 : 0, `${per100} dari 100 gambar pelanggaran terlewat, dikira lengkap`));
+    board.replaceChildren(defs, uji);
+
+    // Tiga fakta langsung terlihat tanpa klik (semua dari metrics.json, tidak ada angka ditulis mati).
+    const baru = $("#baru");
+    baru.hidden = !d.split_same_people;
+    if (d.split_same_people) {
+      text(baru.querySelector("b"), "Orang baru belum pernah diuji");
+      text(
+        baru.querySelector("small"),
+        d.people_count
+          ? `Baru ${d.people_count} orang, dan semuanya juga dipakai melatih`
+          : "Orang di data uji juga ada di data latih",
+      );
+    }
+
+    const lama = $("#lama");
+    const used = (d.compare || []).find((c) => c.used);
+    const rule = (d.compare || []).find((c) => c.name.includes("Stage 2"));
+    const hasCompare = used && rule && typeof used.values?.[0] === "number" && typeof rule.values?.[0] === "number";
+    lama.hidden = !hasCompare;
+    if (hasCompare) {
+      const rule100 = Math.round(rule.values[0] * 100);
+      const used100 = Math.round(used.values[0] * 100);
+      text(lama.querySelector("b"), rule100 > used100 ? "Aturan lama masih lebih sering benar" : "Model sekarang lebih sering benar");
+      text(lama.querySelector("small"), `${rule100} dari 100 tebakan, model ini ${used100}`);
+    }
+
+    const tahan = $("#tahan");
+    const hasFalse = d.false_alarm !== null && d.ok_total !== null;
+    tahan.hidden = !hasFalse;
+    if (hasFalse) {
+      text(tahan.querySelector("b"), "APD lengkap pun kadang tertahan");
+      text(tahan.querySelector("small"), `${d.false_alarm} dari ${d.ok_total} gambar uji. Minta menghadap kamera lagi`);
+    }
+  }
+
+  function openTestDetails(d) {
+    const body = document.createElement("div");
+
+    const intro = html(`<p></p>`);
+    text(intro, `${d.tested_at ? `Diuji ${d.tested_at}. ` : ""}${d.right} dari ${d.total} gambar ditebak benar.`);
+    body.append(intro);
+
+    const h1 = html(`<h3>Kenyataan dan tebakan</h3>`);
+    const mat = html(`<table class="angka"><thead><tr><th>Kenyataannya</th></tr></thead><tbody></tbody></table>`);
+    const headTr = mat.querySelector("thead tr");
+    for (const c of d.classes) {
+      const th = document.createElement("th");
+      text(th, c);
+      headTr.append(th);
+    }
+    const tb = mat.querySelector("tbody");
+    d.matrix.forEach((row, i) => {
+      const tr = document.createElement("tr");
+      const tdName = document.createElement("td");
+      text(tdName, d.classes[i]);
+      tr.append(tdName);
+      row.forEach((v, j) => {
+        const td = document.createElement("td");
+        if (i === j) {
+          const b = document.createElement("b");
+          text(b, String(v));
+          td.append(b);
+        } else {
+          text(td, String(v));
+          if (j === d.ok_at && v > 0) td.className = "bahaya";
+        }
+        tr.append(td);
       });
-      const light = n.light.at(-1);
-      text(el.querySelector(".now-light"), light ? `, sekarang ${Math.round(light[1])}%` : "");
-      text(el.querySelector(".cut"), `Garis putus: batas gelap, ${d.session.dark}%`);
-      el.line.update(gaps(n.light), d.session.dark);
+      tb.append(tr);
     });
-    sync($(".ticks"), d.session.ticks, () => document.createElement("span"), (el, t) => { text(el, t.label); el.style.left = `${t.at}%`; el.classList.toggle("first", t.at < 4); });
-  }
+    const note = html(`<p class="rinci-ket">Kotak gelap: APD kurang tapi dikira lengkap.</p>`);
+    body.append(h1, mat, note);
 
-  function lane() {
-    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar, terendah tiap 10 detik<b class="now-light"></b> <span class="cut"></span></p></div>`);
-    el.line = percentLine();
-    el.append(el.line);
-    return el;
-  }
+    const h2 = html(`<h3>Dibandingkan cara lain</h3>`);
+    const cmp = html(`<table class="angka"><thead><tr><th>Cara</th><th>Akurasi</th><th>F1</th></tr></thead><tbody></tbody></table>`);
+    const sorted = [...(d.compare || [])].sort((a, b) => (b.values?.[0] ?? -1) - (a.values?.[0] ?? -1));
+    for (const c of sorted) {
+      const tr = document.createElement("tr");
+      const nameTd = document.createElement("td");
+      if (c.used) {
+        const b = document.createElement("b");
+        text(b, `${c.name}, dipakai`);
+        nameTd.append(b);
+      } else {
+        text(nameTd, c.name);
+      }
+      const accTd = document.createElement("td");
+      const f1Td = document.createElement("td");
+      text(accTd, typeof c.values?.[0] === "number" ? comma(c.values[0], 3) : "–");
+      text(f1Td, typeof c.values?.[3] === "number" ? comma(c.values[3], 3) : "–");
+      tr.append(nameTd, accTd, f1Td);
+      cmp.querySelector("tbody").append(tr);
+    }
+    body.append(h2, cmp);
 
-  function evaluation(d) {
-    for (const key of ["basis", "reason", "weakest"]) text($(`.${key}`), d[key]);
-    const head = $(".matrix thead");
-    head.replaceChildren(...html(`<table><tr><th></th><th colspan="${d.classes.length}">Tebakan model</th><th></th></tr><tr><th>Kenyataan</th></tr></table>`).querySelectorAll("tr"));
-    for (const c of [...d.classes, "Tepat"]) head.lastElementChild.append(cell("th", c));
-    sync($(".matrix tbody"), d.matrix, () => document.createElement("tr"), (tr, row, i) => {
-      const sum = row.reduce((a, b) => a + b, 0) || 1;
-      tr.replaceChildren(cell("th", d.classes[i]), ...row.map((v, j) => {
-        const td = cell("td", v);
-        td.className = i === j ? "right" : !v ? "zero" : j === d.ok_at ? "wrong risk" : "wrong";
-        td.style.setProperty("--p", (v / sum).toFixed(3));
-        return td;
-      }), cell("td", `${Math.round(100 * d.recall[i])}%`));
-      tr.lastElementChild.className = "sum";
-    });
-    sync($(".compare tbody"), d.compare, () => document.createElement("tr"), (tr, m) => {
-      tr.className = m.used ? "used" : "";
-      tr.replaceChildren(cell("th", m.used ? `${m.name}, dipakai` : m.name), ...m.values.map((v) => cell("td", typeof v === "number" ? comma(v, 3) : "–", "num")));
-    });
+    const h3 = html(`<h3>Catatan</h3>`);
+    body.append(h3);
+    for (const line of [...(d.lines || []), d.basis, d.weakest, d.reason].filter(Boolean)) {
+      const p = html(`<p class="rinci-catatan"></p>`);
+      text(p, line);
+      body.append(p);
+    }
+
+    const reportLink = html(`<p class="rinci-taut"><a class="taut" href="/iris/model/laporan" target="_blank" rel="noopener">Buka laporan lengkap (metrics.md)</a></p>`);
+    body.append(reportLink);
+
+    openDrawer(actions.host, { title: "Rincian uji", body });
   }
 }
 
-function cell(name, value, cls = "") {
-  const el = document.createElement(name);
-  el.className = cls;
-  text(el, value);
-  return el;
-}
-
-// Bagian yang tidak punya prediksi sama sekali: kameranya mati, bukan "tidak ada orang"
-function silent(runs) {
-  const out = [];
-  let end = 0;
-  for (const r of runs) {
-    if (r.left - end > 0.6) out.push({ left: end, width: r.left - end });
-    end = Math.max(end, r.left + r.width);
+function swarmSvg(n, rows, cols, ariaLabel) {
+  const count = Math.max(0, n);
+  const w = 32;
+  const h = 50;
+  const B = cols ? Math.max(1, Math.ceil(count / cols)) : rows;
+  const widthCols = cols || Math.max(1, Math.ceil(count / B));
+  let uses = "";
+  for (let i = 0; i < count; i++) {
+    const x = cols ? i % cols : Math.floor(i / B);
+    const y = cols ? Math.floor(i / cols) : i % B;
+    uses += `<use href="#iris-hk" x="${x * w}" y="${y * h}"/>`;
   }
-  if (100 - end > 0.6) out.push({ left: end, width: 100 - end });
-  return out;
-}
-
-// Sisipkan celah di tempat data kamera terputus, supaya garisnya tidak menyambung melewati waktu yang kosong
-function gaps(points) {
-  const out = [];
-  points.forEach((p, i) => { if (i && p[0] - points[i - 1][0] > 1.2) out.push(null); out.push(p); });
-  return out;
+  const svg = html(`<svg viewBox="0 0 ${widthCols * w - 6} ${B * h - 11}" role="img"><g fill="var(--lubang)">${uses}</g></svg>`);
+  svg.setAttribute("aria-label", ariaLabel);
+  return svg;
 }

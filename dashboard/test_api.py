@@ -6,7 +6,6 @@ import asyncio
 import csv
 import io
 import json
-import re
 import sys
 import traceback
 from pathlib import Path
@@ -17,7 +16,7 @@ from starlette.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import api as api_module  # noqa: E402
-from api import Api, expand_units  # noqa: E402
+from api import Api  # noqa: E402
 from hub import Hub, NODE_TITLE, options  # noqa: E402
 from sim import SCENES  # noqa: E402
 import recap  # noqa: E402
@@ -82,6 +81,27 @@ def test_recap_model_csv_and_report_routes(app, _api, _hub):
     d_sesi = r_sesi.json()
     assert d_sesi["span"] == "sesi" and "session" in d_sesi and d_sesi["chart"] is None
 
+    # Recap findings, compare, hourly, and part/apd/date filters (e.g. kemarin sore di zona)
+    r7 = c.get("/iris/recap?span=7&where=semua")
+    assert r7.status_code == 200
+    d7 = r7.json()
+    assert isinstance(d7["findings"], list) and len(d7["findings"]) <= 4
+    assert "compare" in d7 and "membaik" not in (d7["compare"]["short"] + d7["compare"]["extra"]).lower()
+    assert "memburuk" not in (d7["compare"]["short"] + d7["compare"]["extra"]).lower()
+    assert len(d7["hourly"]["totals"]) == 24
+
+    r_sore = c.get("/iris/recap?span=kemarin&where=zoneA&part=sore")
+    assert r_sore.status_code == 200
+    d_sore = r_sore.json()
+    assert all(row["hour"] >= 15 and row["node"] == "zoneA" for row in d_sore["violations"])
+
+    # Violations-only CSV with kemarin + zoneA + sore filter
+    rp_csv = c.get("/iris/csv/pelanggaran?span=kemarin&where=zoneA&part=sore")
+    assert rp_csv.status_code == 200
+    assert "pelanggaran" in rp_csv.headers["content-disposition"]
+    p_rows = list(csv.DictReader(io.StringIO(rp_csv.text)))
+    assert all(r["node"] == "zoneA" and r["type"] in ("denied", "alarm") for r in p_rows)
+
     # Model route
     rm = c.get("/iris/model")
     assert rm.status_code == 200
@@ -121,7 +141,9 @@ def test_bogus_query_params_do_not_500(app, _api, _hub):
         "/iris/recap?mode=bogus&span=999&where=unknown_node",
         "/iris/recap?mode=&span=&where=",
         "/iris/recap?mode=123&span=../../etc&where=gate99",
+        "/iris/recap?mode=bogus&span=tanggal&date=not-a-date&part=tengah_malam&apd=sepatu&hour=99&day=bad",
         "/iris/csv/event?mode=bogus&span=invalid&where=nope",
+        "/iris/csv/pelanggaran?mode=bogus&span=tanggal&date=bad&part=nope&hour=-5",
         "/iris/csv/jam?mode=bogus&span=invalid&where=nope",
         "/iris/csv/unknown_kind?mode=bogus&span=invalid&where=nope",
         "/iris/model?mode=bogus&node=nope",
@@ -209,32 +231,20 @@ def test_unhashable_field_in_post_body_returns_400(app, _api, _hub):
     assert r_scene.status_code == 400 and r_scene.json() == {"ok": False}, f"scene list -> {r_scene.status_code}"
 
 
-def test_style_css_unit_expansion(app, _api, _hub):
-    sample = (
-        ".card-20u, .col_2u, .box2u, .row-10u-wide, .u20 { "
-        "padding: 20u 10u; gap: 1.5u; margin: -4u .5u; font: 500 26u/1.3 sans-serif; "
-        "color: #0f7b46; border-color: #12u; background: #a2u; "
-        "width: var(--gap-2u); height: 100px; transform: rotate(-55deg); }"
-    )
-    expanded = expand_units(sample)
-    assert "padding: calc(20 * var(--u)) calc(10 * var(--u));" in expanded
-    assert "gap: calc(1.5 * var(--u));" in expanded
-    assert "margin: calc(-4 * var(--u)) calc(.5 * var(--u));" in expanded
-    assert "font: 500 calc(26 * var(--u))/1.3 sans-serif;" in expanded
-    # Hex colors, class names, custom properties, and regular CSS units remain untouched
-    for keep in (".card-20u", ".col_2u", ".box2u", ".row-10u-wide", ".u20", "#0f7b46", "#12u", "#a2u", "var(--gap-2u)", "100px", "-55deg"):
-        assert keep in expanded, f"corrupted token {keep!r} in {expanded}"
-
-    # HTTP route GET /iris/ui/style.css
+def test_style_css_and_font_routes(app, _api, _hub):
     c = make_client(app)
     r = c.get("/iris/ui/style.css")
     assert r.status_code == 200
     assert "text/css" in r.headers["content-type"]
     assert r.headers.get("cache-control") == "no-cache"
-    assert "calc(" in r.text and "var(--u)" in r.text
-    assert "#f2f4f4" in r.text and "#0f7b46" in r.text and ".verdict" in r.text
-    # No stray standalone `<digits>u` unit left unexpanded
-    assert not re.findall(r"(?<![\w#.-])(-?\d*\.?\d+)u\b", r.text)
+    assert "#7db4c6" in r.text and "#13242c" in r.text and ".kepala" in r.text and ".panel" in r.text
+    assert "font-face" not in r.text  # diabaikan di shadow DOM, jadi huruf dimuat main.js
+    assert "instrument-sans.woff2" in c.get("/iris/ui/main.js").text
+
+    # Local font, license, and sample photo files are served offline under /iris/ui/
+    assert c.get("/iris/ui/huruf/instrument-sans.woff2").status_code == 200
+    assert c.get("/iris/ui/huruf/instrument-sans-OFL.txt").status_code == 200
+    assert c.get("/iris/ui/contoh/kosong.jpg").status_code == 200
 
 
 def test_stream_generator_emits_valid_sse_message(_app, api, _hub):
@@ -266,6 +276,7 @@ def test_stream_generator_emits_valid_sse_message(_app, api, _hub):
     assert payload["node"] == "gate1" and payload["mode"] == "gate" and payload["sim"] is True
     for key in ("board", "people", "recent", "health", "points", "clock", "since", "dark", "scene"):
         assert key in payload
+    assert all({"node", "short", "mode", "seconds", "tone", "label"} <= set(p) for p in payload["points"])
 
     # Bogus mode & node in stream query fall back cleanly without error
     _, second_bad = asyncio.run(read_one(b"mode=bogus&node=nonexistent"))

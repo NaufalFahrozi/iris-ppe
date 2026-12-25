@@ -24,7 +24,7 @@ BACKFILL_S = 30 * 60  # riwayat contoh yang dibuat saat mulai, supaya halaman Ri
 
 # (durasi detik, daftar orang (helm, rompi)); daftar kosong = tidak ada orang
 SCRIPT = {
-    "gate1": [(5, []), (7, [OK]), (4, []), (7, [NO_VEST]), (7, [OK, NO_HELMET]), (4, []), (6, [NONE])],
+    "gate1": [(5, []), (7, [OK]), (4, []), (7, [NO_HELMET]), (7, [OK, NO_VEST]), (4, []), (6, [NONE])],
     "zoneA": [(6, [OK]), (13, [NO_HELMET]), (6, [OK, OK]), (11, [OK, NO_VEST])],
 }
 SERVER_DOWN, BOARD_DOWN, DARK = "server", "esp32", "gelap"
@@ -35,7 +35,7 @@ SCENES = {  # pilihan di menu kanan atas -> (label, orang di area)
     "tanpa_helm": ("Tanpa helm", [NO_HELMET]),
     "tanpa_rompi": ("Tanpa rompi", [NO_VEST]),
     "tanpa_apd": ("Tanpa helm dan rompi", [NONE]),
-    "campuran": ("Dua orang, satu tanpa helm", [NO_HELMET, OK]),
+    "campuran": ("Dua orang, satu tanpa rompi", [OK, NO_VEST]),
     "ramai": ("Empat orang, dua belum lengkap", [OK, NO_HELMET, OK, NO_VEST]),
     DARK: ("Ruangan gelap", [OK]),
     SERVER_DOWN: ("Kamera atau server vision mati", None),
@@ -65,12 +65,14 @@ def past_people(node, now):
     return [] if node.startswith("gate") else [OK] * rng.choice([0, 1, 1, 2])
 
 
-def past_events(now, days=14):
-    """Event contoh beberapa hari ke belakang untuk halaman Rekap di mode simulasi. Jam kerja 07-17, ramai saat masuk."""
+def past_events(now, days=14, today=False):
+    """Event contoh beberapa hari ke belakang untuk halaman Rekap di mode simulasi. Jam kerja 07-17, ramai saat masuk.
+
+    `today` menambah hari ini sampai jam `now`; hari-hari sebelumnya tidak ikut berubah."""
     rng, out = random.Random(8), []
     midnight = now - (now - time.timezone) % 86400
     busy = [9, 5, 3, 3, 2, 3, 6, 4, 2, 2]  # jam 07 sampai 16
-    for day in range(days, 0, -1):
+    for day in range(days, -1 if today else 0, -1):
         for hour, weight in enumerate(busy, start=7):
             for _ in range(rng.randint(0, weight)):
                 t = midnight - day * 86400 + (hour + rng.random()) * 3600
@@ -85,7 +87,7 @@ def past_events(now, days=14):
                     out.append(("zoneA", "alarm", t + ZONE_ALARM_S - ZONE_WARN_S, miss, ZONE_ALARM_S))
                 out.append(("zoneA", "cleared", t + length - ZONE_WARN_S, [], 0.0))
     return [{"node": n, "type": k, "_rx": t, "missing": m, "person_count": 1, "duration_s": d}
-            for n, k, t, m, d in sorted(out, key=lambda e: e[2])]
+            for n, k, t, m, d in sorted(out, key=lambda e: e[2]) if t <= now or not today]
 
 
 class Simulator:
@@ -220,7 +222,8 @@ class Simulator:
         for etype in types:
             level = {"fault": 3, "denied": 2, "alarm": 2, "warning": 1}.get(etype, 0)
             self.store.ingest(node, "event", {"ts": now, "node": node, "type": etype, "level": level, "missing": miss,
-                                              "person_count": count, "duration_s": violation_s}, now=now)
+                                              "person_count": count, "duration_s": violation_s,
+                                              "held": self.scene != "auto"}, now=now)
 
     @staticmethod
     def _place(i, count, now):

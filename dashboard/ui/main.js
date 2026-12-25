@@ -1,31 +1,55 @@
-// Kerangka layar IRIS: bilah atas, pindah halaman, dan aliran data dari server (dashboard/api.py).
-import { html, setMark, sync, text } from "./dom.js";
+// Kerangka layar IRIS (mengikuti d/iris.js): kepala navigasi, tab status keras, pemilih keadaan simulasi,
+// menu sumber data, SSE, dan pengawas layar berhenti diperbarui.
+import { html, sync, text } from "./dom.js";
 import { createLive } from "./live.js";
 import { createModel } from "./model.js";
 import { createRecap } from "./recap.js";
 
 const FROZEN_MS = 5000;
-const REPORTS = [["rekap", "Rekap K3", "Rekap"], ["model", "Model", "Model"]];
+const REPORTS = [["rekap", "Rekap K3", "Rekap K3"], ["model", "Model", "Model"]];
+const SHORT_SCENE = {
+  auto: "Simulasi: otomatis",
+  kosong: "Simulasi: kosong",
+  patuh: "Simulasi: lengkap",
+  tanpa_helm: "Simulasi: tanpa helm",
+  tanpa_rompi: "Simulasi: tanpa rompi",
+  tanpa_apd: "Simulasi: tanpa APD",
+  campuran: "Simulasi: 2 orang",
+  ramai: "Simulasi: 4 orang",
+  gelap: "Simulasi: gelap",
+  server: "Simulasi: kamera mati",
+  esp32: "Simulasi: alat putus",
+};
 
 const MARKUP = `
 <div class="screen">
-  <header class="top">
-    <img class="logo" src="/app/static/iris-logo.png" alt="IRIS">
+  <header class="kepala">
+    <a class="merek" href="?halaman=gate1"><img class="logo" src="/app/static/iris-logo.png" alt="IRIS"></a>
     <nav aria-label="Halaman"></nav>
-    <p class="simulated" hidden><span>Data </span>simulasi</p>
-    <p class="health"><i class="m"></i><span></span></p>
-    <time class="now"></time>
-    <button type="button" class="menu-button" popovertarget="iris-menu" aria-label="Sumber data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/></svg></button>
+    <div class="kanan">
+      <label class="tinjau" hidden><span class="sr">Keadaan simulasi</span><select id="pilih-adegan"></select></label>
+      <span class="status"><span class="lebar"></span><span class="sempit"></span></span>
+      <button type="button" class="simulasi" popovertarget="iris-menu" aria-label="Buka menu sumber data"></button>
+    </div>
     <div id="iris-menu" class="menu" popover>
       <fieldset class="modes"><legend>Sumber data</legend></fieldset>
       <fieldset class="scenes"><legend>Keadaan simulasi</legend></fieldset>
       <p class="menu-note"></p>
     </div>
   </header>
-  <main></main>
-  <div class="frozen" role="alert" hidden><b>Layar ini berhenti diperbarui</b><span>Dashboard terputus dari servernya. Lihat langsung ke gerbang sampai tulisan ini hilang.</span></div>
+  <div class="utama"></div>
+  <div class="frozen" role="alert" hidden>
+    <b>Layar ini berhenti diperbarui</b>
+    <span>Dashboard terputus dari servernya. Lihat langsung ke gerbang sampai tulisan ini hilang.</span>
+  </div>
   <p class="toast" role="status" hidden></p>
 </div>`;
+
+// @font-face di dalam shadow DOM diabaikan browser, jadi hurufnya didaftarkan ke dokumen.
+async function loadFont() {
+  const font = new FontFace("Iris", 'url("/iris/ui/huruf/instrument-sans.woff2")', { weight: "400 700" });
+  document.fonts.add(await font.load());
+}
 
 export async function mount(host) {
   const link = document.createElement("link");
@@ -33,29 +57,49 @@ export async function mount(host) {
   const styled = new Promise((done) => { link.onload = link.onerror = done; });
   host.append(link);
   const config = await (await fetch("/iris/config")).json();
-  await styled;
+  await Promise.all([styled, loadFont().catch(() => {})]);
   const screen = html(MARKUP);
   host.append(screen);
-  return start(screen, config);
+  return start(screen, config, host);
 }
 
-function start(root, config) {
+function start(root, config, host) {
   const $ = (sel) => root.querySelector(sel);
   const query = new URLSearchParams(location.search);
-  const pages = [...config.nodes.map((n) => [n.id, n.title, n.short]), ...REPORTS];
+  const pages = [...config.nodes.map((n) => [n.id, n.short === "Zona A" ? "Zona" : n.short, n.title]), ...REPORTS];
   const isNode = (p) => config.nodes.some((n) => n.id === p);
-  const find = (v) => pages.find(([id, title]) => id === v || title === v)?.[0];
+  const find = (v) => pages.find(([id, short, title]) => id === v || short === v || title === v)?.[0];
 
-  let page = find(query.get("halaman")), mode = ["live", "sim"].includes(query.get("sumber")) ? query.get("sumber") : config.mode;
-  let chosen = !!page, node = isNode(page) ? page : config.nodes[0].id, stream = null, last = Date.now(), toastTimer = 0;
+  let page = find(query.get("halaman"));
+  let mode = ["live", "sim"].includes(query.get("sumber")) ? query.get("sumber") : config.mode;
+  let chosen = !!page;
+  let node = isNode(page) ? page : config.nodes[0].id;
+  let stream = null;
+  let last = Date.now();
+  let toastTimer = 0;
   page ??= node;
+
+  // Mode rekam video: ?rekam=1 menyembunyikan logo di semua halaman sampai dibuka dengan ?rekam=0.
+  const rekamParam = query.get("rekam");
+  if (rekamParam !== null) {
+    try { localStorage.setItem("iris-rekam", rekamParam); } catch {}
+  }
+  const rekam = (() => {
+    if (rekamParam !== null) return rekamParam === "1";
+    try { return localStorage.getItem("iris-rekam") === "1"; } catch { return false; }
+  })();
+  $(".merek").hidden = rekam;
 
   const send = async (path, body) => {
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     return res ? (await res.json().catch(() => ({}))).ok === true : false;
   };
+
   const actions = {
-    control: config.control, ranges: config.ranges, nodes: config.nodes,
+    host,
+    control: config.control,
+    ranges: config.ranges,
+    nodes: config.nodes,
     mode: () => mode,
     go: (p) => { chosen = true; show(p); },
     async reset(target) {
@@ -66,12 +110,19 @@ function start(root, config) {
     toast,
   };
 
-  const live = createLive(actions), recap = createRecap(actions), model = createModel(actions);
-  $("main").append(live.root, recap.root, model.root);
+  const live = createLive(actions);
+  const recap = createRecap(actions);
+  const model = createModel(actions);
+  $(".utama").append(live.root, recap.root, model.root);
 
-  sync($("nav"), pages, () => html(`<a><i class="m" hidden></i><span class="wide"></span><span class="narrow"></span><b></b></a>`), (el, [id, title, short]) => {
-    text(el.querySelector(".wide"), title);
-    text(el.querySelector(".narrow"), short);
+  $(".merek").addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    actions.go(config.nodes[0].id);
+  });
+
+  sync($("nav"), pages, () => html(`<a><span class="tab-nama"></span><small class="tab-ket" hidden></small></a>`), (el, [id, short]) => {
+    text(el.querySelector(".tab-nama"), short);
     el.href = `?halaman=${id}`;
     el.dataset.page = id;
     el.addEventListener("click", (e) => {
@@ -80,8 +131,8 @@ function start(root, config) {
       actions.go(id);
     });
   });
-  $("nav").style.setProperty("--nodes", config.nodes.length);
-  buildMenu();
+
+  buildControls();
 
   const scene = query.get("adegan");
   if (scene && mode === "sim" && config.control) send("/iris/scene", { scene });
@@ -101,12 +152,16 @@ function start(root, config) {
     page = next;
     if (isNode(page)) node = page;
     root.dataset.page = isNode(page) ? "live" : page;
-    for (const a of root.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.dataset.page === page);
-    root.querySelector("nav a[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    for (const a of root.querySelectorAll("nav a")) {
+      a.toggleAttribute("aria-current", a.dataset.page === page);
+    }
     const url = new URL(location.href);
     url.searchParams.set("halaman", page);
-    if (mode === config.mode) url.searchParams.delete("sumber"); else url.searchParams.set("sumber", mode);
+    if (mode === config.mode) url.searchParams.delete("sumber");
+    else url.searchParams.set("sumber", mode);
     history.replaceState(history.state, "", url);
+
+    syncControls();
     if (!isNode(page)) live.pause();
     recap.active(page === "rekap");
     model.active(page === "model");
@@ -127,39 +182,60 @@ function start(root, config) {
   }
 
   function receive(d) {
-    // Belum ada halaman yang dipilih: ikuti titik yang hidup, misalnya kalau peluncurnya menjalankan mode zona
     if (!chosen && !d.points.find((p) => p.node === node)?.alive) {
       const alive = d.points.find((p) => p.alive);
       if (alive) return show(alive.node);
     }
-    header(d);
+    updateHeader(d);
     if (isNode(page) && d.node === page) live.update(d);
   }
 
-  function header(d) {
-    $(".simulated").hidden = !d.sim;
+  function updateHeader(d) {
+    const simBtn = $(".simulasi");
+    text(simBtn, d.sim ? "Data simulasi" : "Sumber data");
+    simBtn.hidden = !d.sim && !config.control;
+
     const h = d.log_error ? { tone: "bad", text: "events.csv terkunci, tutup Excel" } : d.health;
-    const el = $(".health");
-    el.dataset.tone = h.tone;
-    setMark(el.querySelector(".m"), { ok: "ok", wait: "wait" }[h.tone] ?? "warn");
-    text(el.querySelector("span"), h.tone === "ok" && !isNode(page) ? d.online : h.text);
-    text($(".now"), d.clock);
-    // Titik yang tidak sedang dibuka memakai tab-nya sendiri untuk memberi tahu, di halaman mana pun
+    const statusEl = $(".status");
+    statusEl.classList.toggle("putus", h.tone === "bad");
+    statusEl.classList.toggle("tunggu", h.tone === "wait");
+    text(statusEl.querySelector(".lebar"), h.tone === "ok" && !isNode(page) ? d.online : h.text);
+    text(statusEl.querySelector(".sempit"), shortStatus(d, h));
+
+    // Seperti d/iris.js: alarm, peringatan, dan kamera mati / putus mengisi tab penuh di halaman lain.
     for (const p of d.points) {
-      const tab = root.querySelector(`nav a[data-page="${p.node}"]`), m = tab.querySelector(".m"), here = p.node === page;
-      const loud = !here && ["stop", "warn", "fault", "off"].includes(p.tone) && p.seen;
-      tab.dataset.tone = loud ? p.tone : "";
-      m.hidden = here || !p.seen;
-      setMark(m, p.tone === "stop" ? "warn" : p.tone);  // silang di pil terbaca seperti tombol tutup
-      tab.classList.toggle("unseen", !here && !p.seen);
-      text(tab.querySelector("b"), loud ? p.label.toLowerCase() : here || p.seen ? "" : "belum ada data");
+      const tab = root.querySelector(`nav a[data-page="${p.node}"]`);
+      if (!tab) continue;
+      const here = p.node === page;
+      const ket = tab.querySelector(".tab-ket");
+      const stateText = formatPointLabel(p);
+      const loudClass = !here && p.seen ? loudTabClass(p) : "";
+
+      tab.className = loudClass;
+      ket.hidden = here;
+      if (!here) text(ket, p.seen ? stateText : "belum ada data");
     }
-    for (const input of root.querySelectorAll(".scenes input")) input.checked = input.value === d.scene;
+
+    const sel = $("#pilih-adegan");
+    if (d.scene && sel.value !== d.scene) sel.value = d.scene;
+    for (const input of root.querySelectorAll(".scenes input")) {
+      input.checked = input.value === d.scene;
+    }
   }
 
-  function buildMenu() {
+  function buildControls() {
+    const sel = $("#pilih-adegan");
+    for (const [value, label] of Object.entries(config.scenes)) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      text(opt, SHORT_SCENE[value] || `Simulasi: ${label.toLowerCase()}`);
+      sel.append(opt);
+    }
+    sel.addEventListener("change", () => send("/iris/scene", { scene: sel.value }));
+
     const choice = (name, value, label) => {
-      const el = html(`<label><input type="radio"><span></span></label>`), input = el.querySelector("input");
+      const el = html(`<label><input type="radio"><span></span></label>`);
+      const input = el.querySelector("input");
       Object.assign(input, { name, value });
       text(el.querySelector("span"), label);
       return el;
@@ -167,7 +243,13 @@ function start(root, config) {
     for (const [value, label] of [["live", "Kamera dan alat asli"], ["sim", "Simulasi"]]) {
       const el = choice("iris-mode", value, label);
       el.querySelector("input").checked = value === mode;
-      el.addEventListener("change", () => { mode = value; menu(); show(page); recap.refresh(); model.refresh(); });
+      el.addEventListener("change", () => {
+        mode = value;
+        syncControls();
+        show(page);
+        recap.refresh();
+        model.refresh();
+      });
       $(".modes").append(el);
     }
     for (const [value, label] of Object.entries(config.scenes)) {
@@ -175,12 +257,20 @@ function start(root, config) {
       el.addEventListener("change", () => send("/iris/scene", { scene: value }));
       $(".scenes").append(el);
     }
-    menu();
+    syncControls();
   }
 
-  function menu() {
+  function syncControls() {
+    $(".tinjau").hidden = !(mode === "sim" && config.control && isNode(page));
     $(".scenes").hidden = mode !== "sim" || !config.control;
-    text($(".menu-note"), mode === "sim" ? "Semua angka di layar dibuat oleh laptop ini, bukan dari kamera." : config.control ? "" : "Dibuka dari perangkat lain: hanya bisa dilihat.");
+    text(
+      $(".menu-note"),
+      mode === "sim"
+        ? "Semua angka di layar dibuat oleh laptop ini, bukan dari kamera."
+        : config.control
+          ? ""
+          : "Dibuka dari perangkat lain: hanya bisa dilihat.",
+    );
   }
 
   function toast(message) {
@@ -190,4 +280,33 @@ function start(root, config) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
   }
+}
+
+function shortStatus(d, h) {
+  if (d.log_error) return "CSV terkunci";
+  if (h.tone === "ok") return "Tersambung";
+  if (h.tone === "wait") return "Menyambung";
+  const deadCam = (d.points || []).filter((p) => p.tone === "fault").map((p) => (p.mode === "gate" ? "gerbang" : "zona"));
+  if (deadCam.length) return `Kamera ${deadCam.join(" & ")} mati`;
+  if (/broker/i.test(h.text)) return "Broker putus";
+  if (/kotak/i.test(h.text)) return "Alat putus";
+  return h.text;
+}
+
+function loudTabClass(p) {
+  const low = (p.label || "").toLowerCase();
+  if (p.mode === "zone" && low === "alarm") return "keras";
+  if (low === "peringatan" || low === "gelap") return "keras kuning";
+  if (p.tone === "fault" || p.tone === "off") return "keras gangguan";
+  return "";
+}
+
+function formatPointLabel(p) {
+  const low = (p.label || "").toLowerCase();
+  if (p.mode === "gate" && low === "ditolak") return "terkunci";
+  if (p.mode === "gate" && low === "menunggu") return "kosong";
+  if (p.mode === "zone" && p.seconds > 0 && (low === "alarm" || low === "peringatan")) {
+    return `${low} ${p.seconds} detik`;
+  }
+  return low || "belum ada data";
 }

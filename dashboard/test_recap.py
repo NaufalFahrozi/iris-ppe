@@ -288,7 +288,7 @@ def test_health_sentences_all_states():
     send_status(s_ok, "IDLE", now=T)
     h = view.health(s_ok.latest(), "gate1", T, broker=True)
     assert_json_safe(h)
-    assert h == {"tone": "ok", "text": "Gerbang tersambung"}
+    assert h == {"tone": "ok", "text": "Kamera dan alat tersambung"}
 
 
 def test_dark_threshold_at_0_15():
@@ -629,6 +629,195 @@ def test_sim_past_helpers_and_special_scenes():
     assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati, kotak tersambung"}
 
 
+def test_recap_findings_rules_and_limits():
+    now_ts = time.mktime(time.strptime("2026-12-25 14:30:00", "%Y-%m-%d %H:%M:%S"))
+    rows = [
+        # 5 events all on ONE day -> must NOT qualify as multi-day finding
+        ("2026-12-24 09:05:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        ("2026-12-24 09:10:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        ("2026-12-24 09:15:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        ("2026-12-24 09:20:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        ("2026-12-24 09:25:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        # 4 events across 3 days at zoneA 07:xx (1 is helmet+vest -> counts in BOTH helmet and vest)
+        ("2026-12-21 07:10:00", "zoneA", "alarm", 2, "helmet", 1, 8.0),
+        ("2026-12-22 07:15:00", "zoneA", "alarm", 2, "helmet+vest", 1, 8.0),
+        ("2026-12-24 07:20:00", "zoneA", "alarm", 2, "helmet", 1, 8.0),
+        ("2026-12-25 07:25:00", "zoneA", "alarm", 2, "helmet", 1, 8.0),
+        # 3 events across 2 days at zoneA 07:xx missing vest (2 vest + 1 helmet+vest above = 3 vest across 3 days!)
+        ("2026-12-23 07:30:00", "zoneA", "alarm", 2, "vest", 1, 8.0),
+        ("2026-12-24 07:35:00", "zoneA", "alarm", 2, "vest", 1, 8.0),
+        # 3 events across 2 days at gate1 16:xx missing helmet (3rd finding -> cut off at limit=2)
+        ("2026-12-22 16:05:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-23 16:10:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-23 16:15:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        # warning (not alarm) must NOT count in violations or findings
+        ("2026-12-22 11:00:00", "zoneA", "warning", 1, "helmet", 1, 3.0),
+        ("2026-12-23 11:00:00", "zoneA", "warning", 1, "helmet", 1, 3.0),
+        ("2026-12-24 11:00:00", "zoneA", "warning", 1, "helmet", 1, 3.0),
+    ]
+    empty_snap = make_store().snapshot()
+
+    def check(_path):
+        out = recap.recap(empty_snap, sim=False, span="7", nodes=["gate1", "zoneA"], titles=NODE_TITLE, now=now_ts)
+        assert_json_safe(out)
+        fs = out["findings"]
+        assert len(fs) == 3, f"expected 3 findings (capped at 4), got {len(fs)}"
+        assert fs[0]["node"] == "zoneA" and fs[0]["apd"] == "helmet" and fs[0]["hour"] == 7 and fs[0]["count"] == 4
+        assert fs[0]["days_hit"] == 4
+        assert "Zona kerja A" not in fs[0]["summary"] and "helm" not in fs[0]["summary"].lower()
+        assert fs[1]["node"] == "zoneA" and fs[1]["apd"] == "vest" and fs[1]["count"] == 3 and fs[1]["days_hit"] == 3
+        assert fs[2]["node"] == "gate1" and fs[2]["apd"] == "helmet" and fs[2]["hour"] == 16 and fs[2]["count"] == 3
+
+        # Shelf counts: sum of all recesses == missing_total; helmet+vest counts in BOTH helmet & vest;
+        # violations_total remains the count of violation events (14 events, 1 with both -> 15 recesses).
+        shelves = out["shelves"]
+        assert [s["node"] for s in shelves] == ["zoneA", "gate1"]
+        recess_sum = sum(h["helmet"] + h["vest"] for s in shelves for h in s["hours"])
+        assert out["violations_total"] == 14
+        assert out["missing_total"] == 15 and recess_sum == 15
+        z7 = next(h for h in shelves[0]["hours"] if h["hour"] == 7)
+        assert z7["helmet"] == 4 and z7["vest"] == 3
+
+        # Drawer query by location + hour returns exact events at that shelf row
+        drawer_z7 = recap.recap(empty_snap, sim=False, span="7", nodes=["zoneA"], titles=NODE_TITLE, now=now_ts, hour=7)
+        assert drawer_z7["violations_total"] == 6 and all(r["node"] == "zoneA" and r["hour"] == 7 for r in drawer_z7["violations"])
+
+        # Single-day span (kemarin) filters cleanly
+        out_yest = recap.recap(empty_snap, sim=False, span="kemarin", nodes=["gate1"], titles=NODE_TITLE, now=now_ts)
+        assert len(out_yest["findings"]) == 1 and out_yest["findings"][0]["apd"] == "vest"
+        assert out_yest["findings"][0]["count"] == 5 and all(not h["pending"] for h in out_yest["shelves"][0]["hours"])
+        # Today marks future hours (> 14) as pending on the shelf
+        out_today = recap.recap(empty_snap, sim=False, span="hari", nodes=["gate1", "zoneA"], titles=NODE_TITLE, now=now_ts)
+        assert any(h["pending"] for h in out_today["shelves"][0]["hours"])
+
+    with_temp_event_csv(rows, check)
+
+
+def test_recap_compare_partial_day_and_no_prior_data():
+    now_ts = time.mktime(time.strptime("2026-12-25 12:00:00", "%Y-%m-%d %H:%M:%S"))
+    rows = [
+        # Today before 12:00: 2 denied, 2 granted
+        ("2026-12-25 08:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-25 10:00:00", "gate1", "denied", 2, "vest", 1, 0.0),
+        ("2026-12-25 09:00:00", "gate1", "granted", 0, "", 1, 0.0),
+        ("2026-12-25 11:00:00", "gate1", "granted", 0, "", 1, 0.0),
+        # Yesterday before 12:00: 1 denied (included in partial-day compare)
+        ("2026-12-24 08:30:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        # Yesterday AFTER 12:00: 3 denied (must NOT be counted when comparing today up to 12:00!)
+        ("2026-12-24 15:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-24 16:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-24 17:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        # Prior 7-day window (Dec 12..Dec 18 12:00): 1 denied + 3 granted before Dec 18 12:00
+        ("2026-12-15 08:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-15 09:00:00", "gate1", "granted", 0, "", 1, 0.0),
+        ("2026-12-18 10:00:00", "gate1", "granted", 0, "", 1, 0.0),
+        ("2026-12-18 11:00:00", "gate1", "granted", 0, "", 1, 0.0),
+        # Dec 18 AFTER 12:00: 2 denied (must NOT be counted in fair 7-day comparison!)
+        ("2026-12-18 14:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+        ("2026-12-18 15:00:00", "gate1", "denied", 2, "helmet", 1, 0.0),
+    ]
+    empty_snap = make_store().snapshot()
+
+    def check(_path):
+        # Today vs yesterday up to 12:00
+        today = recap.recap(empty_snap, sim=False, span="hari", nodes=["gate1"], titles=NODE_TITLE, now=now_ts)["compare"]
+        assert today["total"] == 2 and today["prev_total"] == 1
+        assert "kemarin jam segini 1" in today["short"]
+        assert "membaik" not in today["short"].lower() and "memburuk" not in today["short"].lower()
+
+        # 7 days vs prior 7 days (up to Dec 18 12:00)
+        w7 = recap.recap(empty_snap, sim=False, span="7", nodes=["gate1"], titles=NODE_TITLE, now=now_ts)["compare"]
+        assert w7["total"] == 6 and w7["prev_total"] == 1
+        assert w7["gate_denied"] == 6 and w7["gate_total"] == 8 and w7["gate_pct"] == 75
+        assert w7["prev_gate_denied"] == 1 and w7["prev_gate_total"] == 4 and w7["prev_gate_pct"] == 25
+        assert "Ditolak di gerbang 75%, sebelumnya 25%" in w7["extra"]
+        assert "membaik" not in (w7["short"] + w7["extra"]).lower()
+        assert "memburuk" not in (w7["short"] + w7["extra"]).lower()
+
+        # 14 days has NO prior 14-day data -> must NOT compare
+        w14 = recap.recap(empty_snap, sim=False, span="14", nodes=["gate1"], titles=NODE_TITLE, now=now_ts)["compare"]
+        assert w14["prev_total"] is None and w14["short"] == f"{w14['total']} pelanggaran" and w14["extra"] == ""
+
+        # part=sore on kemarin picks only >= 15:00 events (3 denied)
+        sore = recap.recap(empty_snap, sim=False, span="kemarin", nodes=["gate1"], titles=NODE_TITLE, now=now_ts, part="sore")
+        assert sore["violations_total"] == 3 and all(r["hour"] >= 15 for r in sore["violations"])
+
+    with_temp_event_csv(rows, check)
+
+
+def test_model_page_extra_fields_and_incomplete_metrics():
+    snap = make_store(started=T - 60).snapshot()
+    # Incomplete matrix shape -> ready=False
+    bad = {"selected_model": "lr", "models": {"lr": {"report": {"PATUH": {"recall": 1.0}}, "confusion_matrix": [[1, 2]]}}}
+    assert recap.model_page(bad, snap, ["gate1"], NODE_TITLE, T)["ready"] is False
+
+    real_metrics = view.load_metrics()
+    if real_metrics:
+        mp = recap.model_page(real_metrics, snap, ["gate1", "zoneA"], NODE_TITLE, T)
+        assert_json_safe(mp)
+        assert mp["ready"] is True
+        assert mp["total"] == 714 and mp["right"] == 577
+        assert mp["bad_total"] == 506 and mp["missed"] == 45
+        assert mp["ok_total"] == 208 and mp["false_alarm"] == 17
+        assert mp["tested_at"] == "9 Des 2026"
+        assert mp["split_same_people"] is True
+        assert mp["people_count"] is None  # not hardcoded when absent from metrics.json
+
+
+def test_recap_daily_history_gaps_limit_and_location():
+    empty_snap = make_store().snapshot()
+    now_ts = pd.Timestamp("2026-12-25 14:00:00").timestamp()
+
+    # 1. Empty CSV -> daily_history is []
+    def check_empty(_path):
+        out = recap.recap(empty_snap, sim=False, span="7", nodes=["gate1", "zoneA"], titles=NODE_TITLE, now=now_ts)
+        assert_json_safe(out)
+        assert out["daily_history"] == []
+
+    with_temp_event_csv(None, check_empty)
+
+    # 2. Sparse data with 20 days span, explicit empty gap days, 0-violation recorded day, and node differences
+    rows = []
+    # 20 days ago (Dec 5) -> must be clipped by 14-day limit (Dec 12..Dec 25)
+    rows.append(("2026-12-05 09:00:00", "gate1", "denied", 2, "helmet", 1, 0.0))
+    # Dec 12: gate1 has 2 denied, zoneA has 1 alarm
+    rows.append(("2026-12-12 08:00:00", "gate1", "denied", 2, "helmet", 1, 0.0))
+    rows.append(("2026-12-12 09:00:00", "gate1", "denied", 2, "vest", 1, 0.0))
+    rows.append(("2026-12-12 10:00:00", "zoneA", "alarm", 2, "helmet", 1, 0.0))
+    # Dec 13: NO EVENTS AT ALL -> must be has_data=False, violations=None (never 0)
+    # Dec 14: gate1 has granted ONLY (0 violations, has_data=True); zoneA has NO events (has_data=False)
+    rows.append(("2026-12-14 08:00:00", "gate1", "granted", 0, "", 1, 0.0))
+    # Dec 24 & Dec 25: violations on both nodes
+    rows.append(("2026-12-24 07:10:00", "zoneA", "alarm", 2, "helmet", 1, 0.0))
+    rows.append(("2026-12-24 07:20:00", "zoneA", "alarm", 2, "vest", 1, 0.0))
+    rows.append(("2026-12-25 08:00:00", "gate1", "denied", 2, "helmet+vest", 1, 0.0))
+
+    def check_sparse(_path):
+        all_out = recap.recap(empty_snap, sim=False, span="7", nodes=["gate1", "zoneA"], titles=NODE_TITLE, now=now_ts)
+        assert_json_safe(all_out)
+        dh = all_out["daily_history"]
+        assert len(dh) == 14
+        assert dh[0]["date"] == "2026-12-12" and dh[-1]["date"] == "2026-12-25"
+        by_day = {d["date"]: d for d in dh}
+        assert by_day["2026-12-12"]["has_data"] is True and by_day["2026-12-12"]["violations"] == 3
+        assert by_day["2026-12-13"]["has_data"] is False and by_day["2026-12-13"]["violations"] is None
+        assert by_day["2026-12-14"]["has_data"] is True and by_day["2026-12-14"]["violations"] == 0
+        assert by_day["2026-12-24"]["violations"] == 2 and by_day["2026-12-24"]["selected"] is True
+        assert by_day["2026-12-25"]["violations"] == 1 and by_day["2026-12-25"]["selected"] is True
+        assert by_day["2026-12-18"]["selected"] is False
+        assert sum(1 for d in dh if d["selected"]) == 7
+
+        # Filtered to zoneA only: Dec 14 has NO zoneA records -> has_data=False, violations=None
+        z_out = recap.recap(empty_snap, sim=False, span="kemarin", nodes=["zoneA"], titles=NODE_TITLE, now=now_ts)
+        z_by = {d["date"]: d for d in z_out["daily_history"]}
+        assert z_by["2026-12-12"]["has_data"] is True and z_by["2026-12-12"]["violations"] == 1
+        assert z_by["2026-12-14"]["has_data"] is False and z_by["2026-12-14"]["violations"] is None
+        assert z_by["2026-12-24"]["selected"] is True and z_by["2026-12-25"]["selected"] is False
+        assert z_by["2026-12-25"]["has_data"] is False and z_by["2026-12-25"]["violations"] is None
+
+    with_temp_event_csv(rows, check_sparse)
+
+
 def test_nan_in_prediction_does_not_break_json():
     """Public MQTT payloads may contain NaN/Inf (Python json.loads accepts them); build() must stay allow_nan=False safe."""
     s = make_store()
@@ -650,6 +839,34 @@ def test_nan_in_prediction_does_not_break_json():
     )
     out = view.build(s.latest(), "gate1", T)
     assert_json_safe(out)
+
+
+def test_sim_loop_stays_out_of_daily_recap():
+    # Putaran otomatis tidak membanjiri jam sekarang; keadaan yang dipilih orang tetap dihitung.
+    now = pd.Timestamp("2026-12-23 14:30").timestamp()
+    base = past_events(now, today=True)
+    assert base[: len(past_events(now))] == past_events(now) and max(e["_rx"] for e in base) <= now
+    event = {"node": "zoneA", "type": "alarm", "_rx": now - 5, "missing": ["helmet"], "person_count": 1, "duration_s": 8}
+    count = lambda *held: len(recap._raw_table(  # noqa: E731
+        {"events": [{**event, "held": h} for h in held]}, sim=True, span="14", now=pd.Timestamp.fromtimestamp(now)))
+    assert count() == count(False, False) == count(True) - 1
+    s = make_store(started=now - 30)
+    sim = Simulator(s, backfill_s=0)
+    sim.stop()
+    sim.thread.join()
+    sim.scene = "tanpa_helm"
+    for i in range(12):
+        sim._tick(now + i)
+    assert {e["held"] for e in s.snapshot()["events"] if e["_rx"] >= now} == {True}
+
+
+def test_working_hours_skip_long_empty_stretch():
+    at = lambda *hours: pd.DataFrame({"time": [pd.Timestamp("2026-12-23") + pd.Timedelta(hours=h) for h in hours]})  # noqa: E731
+    day = list(range(7, 17))
+    assert recap._working_hours(at(9), None) == day
+    assert recap._working_hours(at(1, 9), None) == [1, *day]       # 02-06 kosong, dilewati
+    assert recap._working_hours(at(5, 9), None) == [5, 6, *day]    # celah pendek tetap digambar
+    assert recap._working_hours(at(9, 19), None) == [*day, 17, 18, 19]
 
 
 if __name__ == "__main__":
