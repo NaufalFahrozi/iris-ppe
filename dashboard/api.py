@@ -99,7 +99,7 @@ class Api:
         return {**data, "sim": data["sim"] or mode == "sim", "clock": time.strftime("%H.%M.%S", time.localtime(now)),
                 "health": view.health(snap, node, now, broker), "fps": None if fps is None else round(fps),
                 "scene": getattr(source, "scene", None), "log_error": bool(store.log_error),
-                "points": [{"node": n, "title": NODE_TITLE[n], "alive": view.node_state(snap, n, now) not in
+                "points": [{"node": n, "title": NODE_TITLE[n], "seen": n in snap["nodes"], "alive": view.node_state(snap, n, now) not in
                             (None, "OFFLINE"), **view.summary(snap, n, now)} for n in self.hub.opt.nodes]}
 
     async def stream(self, request):

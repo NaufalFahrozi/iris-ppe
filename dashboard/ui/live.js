@@ -1,6 +1,6 @@
 // Layar gerbang dan zona: putusan, gambar kamera dengan palang sebagai bingkainya, kejadian terakhir, dan rincian.
 // Semua kalimat dan keputusan tampilan datang dari view.py; di sini hanya menggambar.
-import { comma, html, mark, setMark, sync, text } from "./dom.js";
+import { html, mark, setMark, sync, text } from "./dom.js";
 import { createPreview } from "./preview.js";
 import { dress, worker } from "./worker.js";
 
@@ -10,8 +10,8 @@ const MARKUP = `
     <h1 data-verdict></h1>
     <p class="why"></p>
     <p class="do"></p>
-    <p class="timer"><b></b><span>detik tanpa APD lengkap</span></p>
-    <button type="button" class="hush">Diamkan buzzer</button>
+    <p class="timer"><b></b><span></span></p>
+    <button type="button" class="hush"></button>
   </section>
 
   <section class="scene">
@@ -33,7 +33,6 @@ const MARKUP = `
     <h2>Kejadian terakhir</h2>
     <ol class="events"></ol>
     <p class="quiet"></p>
-    <button type="button" class="other"><span class="o-title"></span><span class="o-state"><i class="m"></i><b></b></span><span class="o-why"></span></button>
     <button type="button" class="more" aria-expanded="false"><span></span></button>
   </section>
 
@@ -42,7 +41,6 @@ const MARKUP = `
       <h2>Kamera</h2>
       <dl><div><dt>Orang di area</dt><dd class="c-count"></dd></div><div><dt>Cahaya gambar</dt><dd class="c-light"></dd></div>
       <div><dt>Kecepatan</dt><dd class="c-fps"></dd></div></dl>
-      <p class="c-say">YOLO26m mencari orang, kepala, helm, dan rompi di tiap gambar.</p>
     </article>
     <article class="d-model">
       <h2>Model</h2>
@@ -52,8 +50,9 @@ const MARKUP = `
       <table class="reasons"><caption></caption><tbody></tbody></table>
     </article>
     <article class="d-board">
-      <h2>ESP32</h2>
+      <h2></h2>
       <p class="b-got"></p>
+      <p class="b-say">Layar OLED di kotaknya (ESP32):</p>
       <div class="oled" role="img"><p></p><p></p><p></p><p></p></div>
       <dl><div><dt>Lampu</dt><dd class="b-led"></dd></div><div class="b-arm"><dt>Palang</dt><dd></dd></div><div><dt>Buzzer</dt><dd class="b-buzzer"></dd></div></dl>
       <p class="b-age"></p>
@@ -67,15 +66,17 @@ const SAVED = "iris-rincian";
 export function createLive(actions) {
   const root = html(MARKUP);
   const $ = (sel) => root.querySelector(sel);
-  let node = null, previewing = false;
+  let node = null, hushed = "", now = "";
 
   const preview = createPreview($(".shot canvas"), {
-    onChange: (on) => { previewing = on; root.classList.toggle("previewing", on); },
+    onChange: (on) => root.classList.toggle("previewing", on),
     onFrame: (marks, w, h) => { $(".shot").style.aspectRatio = `${w} / ${h}`; boxes(marks); },
   });
 
-  $(".hush").addEventListener("click", () => actions.reset(node));
-  $(".other").addEventListener("click", () => actions.go($(".other").dataset.node));
+  $(".hush").addEventListener("click", async () => {
+    const at = now;
+    if (await actions.reset(node)) { hushed = at; hush(); }
+  });
   $(".more").addEventListener("click", () => open(!root.classList.contains("opened")));
   open(remember() === "1");
 
@@ -96,6 +97,8 @@ export function createLive(actions) {
       text($(".why"), d.board.reason);
       text($(".do"), d.board.detail);
       $(".hush").hidden = !d.board.can_reset || !actions.control;
+      now = [d.node, d.board.title, ...Object.values(d.board.ppe)].join();
+      hush();
       scene(d);
       strip(d);
       details(d);
@@ -103,7 +106,15 @@ export function createLive(actions) {
     },
   };
 
-  // Kata putusan sebesar mungkin, tapi tidak pernah terpotong
+  // Alat hanya mendiamkan pelanggaran yang ada saat ditekan. Begitu keadaannya berganti, tombolnya siap lagi
+  function hush() {
+    const done = hushed === now;
+    if (!done) hushed = "";
+    $(".hush").disabled = done;
+    text($(".hush"), done ? "Bunyi didiamkan" : "Diamkan bunyi");
+  }
+
+  // Pengaman saja: semua kata putusan muat di ukuran yang sama, kecuali hurufnya belum termuat
   function fit() {
     title.style.fontSize = "";
     const room = title.clientWidth, need = title.scrollWidth;
@@ -121,7 +132,8 @@ export function createLive(actions) {
     const live = d.camera.live;
     root.classList.toggle("blinded", !live);
     $(".dim").hidden = !d.dark;
-    text($(".position"), { open: "Palang terbuka", closed: "Palang tertutup", unknown: "Posisi palang tidak diketahui" }[root.dataset.gate]);
+    root.classList.toggle("dark", d.dark);
+    text($(".position"), { open: "Palang terbuka", closed: "Palang tertutup", unknown: "Tidak terpantau" }[root.dataset.gate]);
     const lamp = $(".lamp");
     lamp.dataset.led = d.device.known ? d.device.led ?? "off" : "unknown";
     lamp.classList.toggle("blink", !!d.device.blink);
@@ -133,9 +145,10 @@ export function createLive(actions) {
       el.classList.toggle("ghost", !p);
       el.style.left = `${100 * (p ? p.x : 0.5)}%`;
       dress(el.querySelector(".worker"), p ?? { helmet: true, vest: true });
-      if (p) tag(el.querySelector(".tag"), p.lack.length ? "stop" : "ok", p.tag, d.mode === "zone" ? p.seconds : 0);
+      if (p) tag(el.querySelector(".tag"), d.board.tone === "off" ? "off" : p.lack.length ? "stop" : "ok", p.tag, d.mode === "zone" && d.people.length > 1 ? p.seconds : 0);
     });
-    text($(".note"), d.sim ? "Digambar dari data simulasi" : "Digambar dari data, gambar kamera hanya tampil di laptop");
+    $(".note").hidden = d.sim;  // label "Data simulasi" sudah ada di bilah atas
+    text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
 
     if (d.mode !== "zone") return;
     // Rel dari 0 sampai 2 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
@@ -146,8 +159,9 @@ export function createLive(actions) {
     $(".t-alarm").style.left = `${(100 * z.alarm) / end}%`;
     text($(".t-warn"), `${z.warn} detik peringatan`);
     text($(".t-alarm"), `${z.alarm} detik alarm`);
-    $(".timer").hidden = !(z.known && z.seconds > 0);
-    text($(".timer b"), comma(z.seconds, z.seconds < 100 ? 1 : 0));
+    $(".timer").hidden = !(z.known && z.clock);
+    text($(".timer b"), z.clock?.value);
+    text($(".timer span"), z.clock?.label);
   }
 
   function person() {
@@ -164,13 +178,16 @@ export function createLive(actions) {
 
   // Kotak di atas gambar kamera. Datanya menempel di frame yang sama, jadi tidak pernah tertinggal dari orangnya
   function boxes(marks) {
+    // Nomor dari kiri ke kanan, sama dengan yang disebut di papan putusan
+    const inside = marks.filter((m) => m.in).sort((a, b) => a.box[0] + a.box[2] - b.box[0] - b.box[2]);
+    const number = (m) => (inside.length > 3 ? `${inside.indexOf(m) + 1}. ` : "");
     sync($(".boxes"), marks, () => html(`<div class="box"><p class="tag"><i class="m"></i><span></span></p></div>`), (el, m) => {
       const [x1, y1, x2, y2] = m.box, lack = [!m.helmet && "helm", !m.vest && "rompi"].filter(Boolean);
       Object.assign(el.style, { left: `${100 * x1}%`, top: `${100 * y1}%`, width: `${100 * (x2 - x1)}%`, height: `${100 * (y2 - y1)}%` });
       const tone = !m.in ? "out" : m.wait ? "wait" : lack.length ? "stop" : "ok";
       el.dataset.tone = tone;
-      tag(el.querySelector(".tag"), tone, { out: "", wait: "Diperiksa", ok: "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`,
-          root.dataset.mode === "zone" && tone === "stop" ? m.s : 0);
+      tag(el.querySelector(".tag"), tone, number(m) + ({ out: "", wait: "Diperiksa", ok: "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`),
+          root.dataset.mode === "zone" && tone === "stop" && inside.length > 1 ? m.s : 0);
     });
     untangle(marks);
   }
@@ -208,15 +225,6 @@ export function createLive(actions) {
     const none = $(".quiet");
     none.hidden = d.recent.length > 0;
     text(none, `Belum ada sejak pukul ${d.since}`);
-    const o = d.points.find((p) => p.node !== d.node), el = $(".other");
-    el.hidden = !o;
-    if (!o) return;
-    el.dataset.node = o.node;
-    el.dataset.tone = o.tone;
-    text(el.querySelector(".o-title"), o.title);
-    setMark(el.querySelector(".m"), o.tone);
-    text(el.querySelector("b"), o.label);
-    text(el.querySelector(".o-why"), o.reason);
   }
 
   function details({ camera, explain, model, device, fps }) {
@@ -231,18 +239,18 @@ export function createLive(actions) {
     sync($(".chances"), model.probs, () => html(`<div class="chance"><span></span><i></i><b></b></div>`), (el, p) => {
       el.classList.toggle("chosen", p.chosen);
       text(el.querySelector("span"), p.label);
-      text(el.querySelector("b"), p.p === null ? "" : `${Math.round(p.p * 100)}%`);
+      text(el.querySelector("b"), p.pct === null ? "" : `${p.pct}%`);
       el.querySelector("i").style.setProperty("--p", p.p ?? 0);
     });
-    text($(".reasons caption"), explain.rows.length ? "Ciri yang paling berpengaruh" : explain.note);
-    sync($(".reasons tbody"), explain.rows.slice(0, 3), () => html(`<table><tr><td></td><td></td><td></td></tr></table>`).querySelector("tr"), (el, r) => {
-      text(el.children[0], r.label);
-      text(el.children[1], r.value);
-      text(el.children[2], r.pro >= r.con ? "mendukung" : "melawan");
+    text($(".reasons caption"), explain.rows.length ? `${explain.for}. Yang paling menentukan:` : explain.note);
+    sync($(".reasons tbody"), explain.rows.slice(0, 3), () => html(`<table><tr><td></td><td></td></tr></table>`).querySelector("tr"), (el, r) => {
+      text(el.children[0], r.say);
+      text(el.children[1], r.pro >= r.con ? "menguatkan" : "melemahkan");
     });
 
+    text($(".d-board h2"), root.dataset.mode === "zone" ? "Kotak zona" : "Kotak gerbang");
     $(".d-board").classList.toggle("dead", !device.known);
-    text($(".b-got"), !device.known ? "Tidak ada kabar dari alat" : device.test ? "Mode uji, bukan kamera" : device.received ? `Menerima: ${device.received}` : "Belum menerima kelas");
+    text($(".b-got"), !device.known ? "Tidak ada kabar dari alat" : device.test ? "Mode uji, bukan kamera" : device.received ? `Menerima: ${device.received.toLowerCase()}` : "Belum menerima kelas");
     text($(".b-led"), device.known ? `${LED[device.led] ?? "Mati"}${device.blink ? ", berkedip" : ""}` : "tidak diketahui");
     $(".b-arm").hidden = device.known && !device.servo;
     text($(".b-arm dd"), device.servo ?? "tidak diketahui");

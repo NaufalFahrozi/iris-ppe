@@ -125,6 +125,10 @@ def hours_csv(df: pd.DataFrame) -> str:
 
 
 # ---------- Halaman Model ----------
+# Kelompok cahaya di metrics.json membagi data uji menjadi tiga sama banyak, bukan menurut ambang terang yang tetap
+LIGHT_NAME = {"redup": "Paling gelap", "sedang": "Tengah", "terang": "Paling terang"}
+
+
 def _date(value) -> str:
     stamp = pd.to_datetime(value, errors="coerce")
     return "" if pd.isna(stamp) else f"{stamp.day} {MONTHS[stamp.month - 1]} {stamp.year}"
@@ -148,18 +152,24 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
             for k, v in metrics["models"].items()]
     if rule:
         rows.append({"name": "Aturan geometri Stage 2", "used": False, "values": [rule.get(c) for c in cols]})
-    lines = [f"Diuji pada {total} baris yang tidak ikut melatih."]
+    date = _date(metrics.get("generated_at"))
+    lines = [f"Diuji pada {total} baris yang tidak ikut melatih{', ' + date if date else ''}."]
     if unsafe is not None:
-        lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap patuh.")
-    lines.append(f"Paling sering terlewat: {view.class_label(weak).lower()}, hanya "
-                 f"{report[weak]['recall'] * 100:.0f}% yang dikenali.")
+        worst = max(bad_rows, key=lambda i: matrix[i][ok_at])
+        lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap patuh"
+                     + (f", {matrix[worst][ok_at]} di antaranya {view.class_label(classes[worst]).lower()}." if unsafe else "."))
+    note = ""
+    if weak != "PATUH" and ok_at is not None:  # salah nama kelas tidak sama bahayanya dengan salah dianggap patuh
+        row = matrix[classes.index(weak)]
+        note = f", tapi {sum(row) - row[ok_at]} dari {sum(row)} tetap dianggap kurang APD"
+    lines.append(f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}.")
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
         lines.append("Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini.")
     groups = metrics.get("accuracy_by_brightness") or []
-    return {**out, "ready": True, "unsafe": None if ok_at is None else ok_at, "date": _date(metrics.get("generated_at")), "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
+    return {**out, "ready": True, "ok_at": ok_at, "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
             "lines": lines, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
             "recall": [report[c]["recall"] for c in classes], "compare": rows,
-            "light": [{"name": str(g.get("group", "")).capitalize(), "lo": g.get("min", 0), "hi": g.get("max", 0),
+            "light": [{"name": LIGHT_NAME.get(g.get("group"), str(g.get("group", "")).capitalize()), "lo": g.get("min", 0), "hi": g.get("max", 0),
                        "n": g.get("n"), "acc": g.get("accuracy")} for g in groups]}
 
 

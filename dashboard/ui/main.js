@@ -13,7 +13,6 @@ const MARKUP = `
     <img class="logo" src="/app/static/iris-logo.png" alt="IRIS">
     <nav aria-label="Halaman"></nav>
     <p class="simulated" hidden>Data simulasi</p>
-    <button type="button" class="alert" hidden><i class="m"></i><span></span></button>
     <p class="health"><i class="m"></i><span></span></p>
     <time class="now"></time>
     <button type="button" class="menu-button" popovertarget="iris-menu" aria-label="Sumber data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/></svg></button>
@@ -61,8 +60,8 @@ function start(root, config) {
     go: (p) => { chosen = true; show(p); },
     async reset(target) {
       const ok = await send("/iris/reset", { node: target, mode });
-      toast(!ok ? "Buzzer belum didiamkan: broker belum tersambung." : target.startsWith("zone")
-        ? "Buzzer didiamkan. Alarm berakhir setelah APD dipakai." : "Buzzer didiamkan. Palang tetap menunggu APD lengkap.");
+      if (!ok) toast("Bunyi belum didiamkan, alatnya belum tersambung.");
+      return ok;
     },
     toast,
   };
@@ -70,8 +69,8 @@ function start(root, config) {
   const live = createLive(actions), recap = createRecap(actions), model = createModel(actions);
   $("main").append(live.root, recap.root, model.root);
 
-  sync($("nav"), pages, () => html(`<a></a>`), (el, [id, title]) => {
-    text(el, title);
+  sync($("nav"), pages, () => html(`<a><i class="m" hidden></i><span></span><b></b></a>`), (el, [id, title]) => {
+    text(el.querySelector("span"), title);
     el.href = `?halaman=${id}`;
     el.dataset.page = id;
     el.addEventListener("click", (e) => {
@@ -80,7 +79,6 @@ function start(root, config) {
       actions.go(id);
     });
   });
-  $(".alert").addEventListener("click", (e) => actions.go(e.currentTarget.dataset.node));
   buildMenu();
 
   const scene = query.get("adegan");
@@ -144,16 +142,14 @@ function start(root, config) {
     setMark(el.querySelector(".m"), { ok: "ok", wait: "wait" }[h.tone] ?? "stop");
     text(el.querySelector("span"), h.text);
     text($(".now"), d.clock);
-    // Di halaman laporan, pelanggaran yang sedang terjadi tetap terlihat dan bisa langsung dibuka
-    const trouble = isNode(page) ? null : d.points.find((p) => ["stop", "warn"].includes(p.tone));
-    const alert = $(".alert");
-    alert.hidden = !trouble;
-    el.hidden = !!trouble && h.tone === "ok";
-    if (trouble) {
-      alert.dataset.node = trouble.node;
-      alert.dataset.tone = trouble.tone;
-      setMark(alert.querySelector(".m"), trouble.tone);
-      text(alert.querySelector("span"), `${trouble.title}: ${trouble.label.toLowerCase()}`);
+    // Titik yang tidak sedang dibuka memakai tab-nya sendiri untuk memberi tahu, di halaman mana pun
+    for (const p of d.points) {
+      const tab = root.querySelector(`nav a[data-page="${p.node}"]`), m = tab.querySelector(".m"), here = p.node === page;
+      const loud = !here && ["stop", "warn", "fault", "off"].includes(p.tone) && p.seen;
+      tab.dataset.tone = loud ? p.tone : "";
+      m.hidden = here;
+      setMark(m, p.tone);
+      text(tab.querySelector("b"), loud ? p.label.toLowerCase() : "");
     }
     for (const input of root.querySelectorAll(".scenes input")) input.checked = input.value === d.scene;
   }

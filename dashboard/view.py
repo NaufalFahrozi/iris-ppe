@@ -37,7 +37,7 @@ MARK = {"ok": "✓", "stop": "✕", "warn": "!", "fault": "–", "off": "–"}
 CLASS_LABEL = {"PATUH": "Patuh", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "Tanpa rompi", "TANPA_APD": "Tanpa helm dan rompi",
                "KOSONG": "Kosong"}
 MODEL_LABEL = {"logistic_regression": "Logistic Regression", "random_forest": "Random Forest",
-               "decision_tree": "Decision Tree", "rule": "Aturan geometri", "sim": "Data contoh"}
+               "decision_tree": "Decision Tree", "rule": "Aturan geometri", "sim": "Peluang buatan simulasi"}
 FEATURE_GROUPS = [(name, sum(f.startswith(prefix) for f in MODEL_FEATURES), about) for name, prefix, about in (
     ("Helm", "hel_", "keyakinan, letak, ukuran, jumlah"), ("Rompi", "vest_", "keyakinan, letak, ukuran, jumlah"),
     ("Kepala", "head_", "terlihat tanpa helm atau tidak"))]
@@ -138,7 +138,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
     return {
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
         "board": _board(zone, state, status, persons, violation, vision_on(snap, now), spots,
-                        state_since(snap, node, state, now), now, dark),
+                        state_since(snap, node, state, now), now, dark, camera_live or not seen_at),
         "people": spots, "recent": recent(snap["recent"], node),
         "since": time.strftime("%H.%M", time.localtime(snap["started"])),
         "dark": dark,
@@ -146,16 +146,16 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation, "clock": _clock(state, violation),
                  "known": state not in (None, "OFFLINE", "FAULT")},
         "camera": _camera(persons, camera_live, light, now, list(preview_ports)),
-        "explain": _explain(explain, persons, pred),
+        "explain": _explain(explain, spots, pred),
         "model": _model(pred, explain, metrics or {}),
-        "device": _device(zone, node, state, status, now),
+        "device": _device(zone, node, state, status, now, is_sim(snap, node)),
         "ribbon": ribbon(snap["states"], node, now),
         "totals": _totals(snap["totals"].get(node, {}), zone),
     }
 
 
 # ---------- Papan putusan ----------
-def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False):
+def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False, camera_live=True):
     missing = status.get("missing") or []
     item = missing_text(missing)
     count = status.get("person_count") or 0
@@ -184,9 +184,19 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         return board("Kamera mati", f"{effect}{from_when}", "Cek kabel webcam dan program IRIS vision di laptop. " +
                      ("Awasi zona langsung sampai gambar kembali." if zone else "Palang terbuka lagi setelah gambar kembali."))
 
+    blind = "Gambar kamera terhenti"  # beberapa detik sebelum ESP32 menyatakan FAULT
+    if not camera_live and state == "IDLE":
+        return board("Tunggu sebentar", blind, "Palang belum dibuka sampai gambar kembali.", tone="warn")
+    if not camera_live and state == "DENIED":
+        return board("Gerbang terkunci", blind, "Palang tetap tertutup sampai gambar kembali.")
+    if not camera_live and state == "NORMAL":
+        return board("Zona tidak terlihat", blind, "Awasi zona langsung sampai gambar kembali.", tone="warn")
+
     if state == "GRANTED":
         left = min(OPEN_WINDOW_S, max(1, math.ceil(OPEN_WINDOW_S - held)))
         closing = f"Palang menutup dalam {left:.0f} detik, tidak menunggu orang di bawahnya."
+        if not camera_live:
+            return board("Gerbang terbuka", blind, closing, tone="warn")
         if dark:
             return board("Gerbang terbuka", "Gambar gelap, periksa orangnya langsung", closing, tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
@@ -269,7 +279,7 @@ def _spots(persons) -> list[dict]:
         lack = [k for k in ("helmet", "vest") if not p.get(k)]
         out.append({"id": p.get("id"), "x": min(1.0, max(0.0, xs[i])) if placed else round((n + 0.5) / len(persons), 3),
                     "side": names[n], "helmet": "helmet" not in lack, "vest": "vest" not in lack, "lack": lack,
-                    "tag": _lack_text(lack) if lack else "Lengkap", "seconds": secs if lack else 0.0})
+                    "tag": (f"{n + 1}. " if len(persons) > 3 and placed else "") + (_lack_text(lack) if lack else "Lengkap"), "seconds": secs if lack else 0.0})
     return out
 
 
@@ -329,7 +339,7 @@ def health(snap, node, now, broker=None) -> dict:
     if camera and board:
         if state == "FAULT":
             return {"tone": "bad", "text": f"Data kamera tidak sampai ke {box}"}
-        return {"tone": "ok", "text": f"Kamera dan {box} tersambung"}
+        return {"tone": "ok", "text": "Semua tersambung"}
     if waiting and state is None:
         return {"tone": "wait", "text": f"Menunggu kamera dan {box}"}
     return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati" if board else
@@ -367,6 +377,10 @@ def _value_text(v, feature=""):
     return str(int(v)) if v == int(v) and abs(v) >= 1 else f"{v:.2f}".replace(".", ",")
 
 
+def _name(side) -> str:
+    return "Orang di area" if not side else f"Orang {side}" if side.startswith("nomor") else f"Orang di {side}"
+
+
 def _reason_text(feature, label, v) -> str:
     """Ciri model sebagai kalimat. Yang tidak punya padanan sehari-hari tetap memakai nama dan nilainya."""
     part, _, what = str(feature).partition("_")
@@ -383,7 +397,7 @@ def _reason_text(feature, label, v) -> str:
     return f"{label}: {_value_text(v, feature)}" if v is not None else label
 
 
-def _explain(explain, persons, pred):
+def _explain(explain, spots, pred):
     out = {"rows": [], "zero": 0.2, "for": "", "note": "", "groups": FEATURE_GROUPS, "total": len(MODEL_FEATURES)}
     if explain:
         # satu skala untuk dua arah; `zero` = letak garis nol dari kiri, digeser menurut data
@@ -391,7 +405,7 @@ def _explain(explain, persons, pred):
         neg = max(0.0, *(-r["contrib"] for r in explain["top"]))
         zero = min(0.8, max(0.2, neg / (pos + neg))) if pos + neg else 0.2
         scale = max(pos / (1 - zero), neg / zero) or 1.0
-        who = f"Orang {explain['track']}" if explain["track"] is not None else "Orang di area"
+        who = _name(next((s["side"] for s in spots if s["id"] == explain["track"]), "") if len(spots) > 1 else "")
         out["for"] = f"{who}: {_in_sentence(explain['cls'])}"
         out["zero"] = round(zero, 4)
         out["rows"] = [{"label": r["label"][:1].upper() + r["label"][1:], "value": _value_text(r["value"], r["feature"]),
@@ -401,7 +415,7 @@ def _explain(explain, persons, pred):
                         "text": f"{r['contrib']:+.1f}".replace(".", ",").replace("-", "−")} for r in explain["top"]]
     elif not pred:
         out["note"] = "Belum ada data dari kamera."
-    elif not persons:
+    elif not spots:
         out["note"] = "Tidak ada orang, jadi tidak ada yang dinilai."
     else:
         out["note"] = "Alasan per ciri belum dikirim server vision."
@@ -429,16 +443,30 @@ def _model(pred, explain, metrics):
     return {"shift": shift, "cls": class_label(pred["cls"]), "conf": None if empty or pred["conf"] is None else round(pred["conf"] * 100),
             "name": MODEL_LABEL.get(name, name.replace("_", " ")), "score": score, "empty": empty,
             "probs": _no_probs() if empty or not order else
-            [{"label": class_label(c), "p": probs[c], "chosen": c == pred["cls"]} for c in order
-             if isinstance(probs[c], (int, float))]}
+            [{"label": class_label(c), "p": p, "pct": pct, "chosen": c == pred["cls"]}
+             for (c, p), pct in zip(known.items(), percents(list(known.values()), list(known).index(pred["cls"]) if pred["cls"] in known else 0))]}
+
+
+def percents(values, keep=0) -> list[int]:
+    """Bulatkan peluang ke persen dengan jumlah tetap 100, supaya tidak tertulis 101%. Nilai ke-`keep` dibulatkan biasa
+    karena angkanya juga tertulis di tempat lain; selisihnya ditanggung yang lain (sisa terbesar)."""
+    total = sum(values)
+    if not total:
+        return [0] * len(values)
+    exact = [100 * v / total for v in values]
+    out = [round(x) if i == keep else int(x) for i, x in enumerate(exact)]
+    rest = sorted((i for i in range(len(out)) if i != keep), key=lambda i: out[i] - exact[i])
+    for i in rest[:100 - sum(out)]:
+        out[i] += 1
+    return out
 
 
 def _no_probs():
     """Nama kelas tanpa angka: tetap menjelaskan pilihan model walau belum ada yang dinilai."""
-    return [{"label": class_label(c), "p": None, "chosen": False} for c in MODEL_CLASSES]
+    return [{"label": class_label(c), "p": None, "pct": None, "chosen": False} for c in MODEL_CLASSES]
 
 
-def _device(zone, node, state, status, now):
+def _device(zone, node, state, status, now, sim=False):
     """Keluaran alat menurut tabel state di docs/design.md 4.1-4.2. ESP32 hanya melaporkan state, palang, dan kelas."""
     if state in (None, "OFFLINE"):
         age = now - status["_rx"] if "_rx" in status else None
@@ -451,13 +479,13 @@ def _device(zone, node, state, status, now):
     return {"known": True, "state": state, "led": leds.get(state), "blink": state == "FAULT",
             "buzzer": buzzer.get(state, "Diam"),
             "servo": None if zone else ("Terbuka 90°" if status.get("gate") == "open" else "Tertutup 0°"),
-            "oled": oled_lines(node, state, status), "test": status.get("source") == "test",
+            "oled": oled_lines(node, state, status, sim), "test": status.get("source") == "test",
             "received": f"{received} {conf * 100:.0f}%" if received and isinstance(conf, (int, float)) and
             received != "Kosong" else received,
             "age": f"{seconds_text(max(0.0, now - status['_rx']))} detik lalu"}
 
 
-def oled_lines(node, state, status) -> list[str]:
+def oled_lines(node, state, status, sim=False) -> list[str]:
     """Isi OLED menurut drawDisplay() di firmware/src/display.cpp: [kepala, judul, baris 1, baris 2]."""
     missing, cls, conf = status.get("missing") or [], str(status.get("cls") or ""), status.get("conf")
     item = " + ".join(n for k, n in (("helmet", "HELM"), ("vest", "ROMPI")) if k in missing) or f"kelas {cls}"
@@ -475,7 +503,7 @@ def oled_lines(node, state, status) -> list[str]:
         "WARNING": ("AWAS", held, pred),
         "ALARM": ("ALARM!", held, pred),
     }.get(state, (state, "", ""))
-    return [f"IRIS {node} [{'TEST' if status.get('source') == 'test' else 'LIVE'}] *", title, line1, line2]
+    return [f"IRIS {node} [{'SIM' if sim else 'TEST' if status.get('source') == 'test' else 'LIVE'}] *", title, line1, line2]
 
 
 # ---------- Baris bawah ----------

@@ -150,7 +150,7 @@ def test_explain_contract():
     assert abs(sum(payload["p"].values()) - 1) < 0.002
     s.ingest("gate1", "explain", payload, now=T)
     e = build(s)["explain"]
-    assert e["for"] == "Orang 1: tanpa helm" and len(e["rows"]) == 5
+    assert e["for"] == "Orang di area: tanpa helm" and len(e["rows"]) == 5
     assert max(r["pro"] for r in e["rows"]) <= 1 and max(r["con"] for r in e["rows"]) <= 1
     assert [p["p"] for p in build(s)["model"]["probs"]], "tanpa probs di detection, dipakai p dari explain"
     # skala dua arah harus sama: dorongan sama besar -> panjang batang sama
@@ -444,6 +444,35 @@ def test_dark_is_a_warning_not_a_pass():
     status(s, "ALARM", node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
     assert build(s, "zoneA")["board"]["tone"] == "stop", "gelap tidak boleh menutupi alarm"
     assert view.summary(s.latest(), "zoneA", T)["label"] == "Alarm"
+
+
+def test_board_admits_when_the_picture_just_stopped():
+    """Antara gambar berhenti dan FAULT ada beberapa detik; papan tidak boleh tetap berkata "Helm dan rompi lengkap"."""
+    for node, state in (("gate1", "IDLE"), ("gate1", "GRANTED"), ("gate1", "DENIED"), ("zoneA", "NORMAL")):
+        s = store()
+        s.ingest(node, "detection", {"persons": [], "prediction": {"cls": "PATUH", "conf": None}}, now=T - view.DETECTION_STALE_S - 1)
+        status(s, state, node=node, cls="PATUH", person_count=1)
+        board = build(s, node)["board"]
+        assert board["reason"] == "Gambar kamera terhenti" and board["tone"] in ("warn", "stop"), board
+
+
+def test_percents_always_add_up_to_100():
+    for values in ([0.036, 0.925, 0.0195, 0.0195], [0.255, 0.245, 0.25, 0.25], [1.0, 0, 0, 0], [1 / 3] * 3):
+        for keep in range(len(values)):
+            got = view.percents(values, keep)
+            assert sum(got) == 100 and all(abs(g - 100 * v / sum(values)) < 1.01 for g, v in zip(got, values)), got
+            assert got[keep] == round(100 * values[keep] / sum(values))
+    assert view.percents([0, 0]) == [0, 0]
+
+
+def test_zone_clock_is_the_only_time():
+    s = store()
+    for seconds, state, clock in ((1.5, "NORMAL", None), (4.2, "WARNING", ("4", "detik lagi alarm")),
+                                  (9.4, "ALARM", ("9", "detik tanpa APD lengkap")), (300.0, "ALARM", ("5", "menit tanpa APD lengkap"))):
+        detect(s, [(False, True, seconds)], node="zoneA")
+        status(s, state, node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
+        got = build(s, "zoneA")["zone"]["clock"]
+        assert (got and (got["value"], got["label"])) == clock, (seconds, got)
 
 
 def test_event_text_does_not_blame_everyone():

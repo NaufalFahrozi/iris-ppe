@@ -1,5 +1,5 @@
 // Rekap K3: satu kalimat kesimpulan, satu grafik utama, lama pelanggaran di zona, lalu catatan kejadian.
-import { KIND, legend, percentLine, stackedBars } from "./charts.js";
+import { kindRows, percentLine } from "./charts.js";
 import { html, setMark, sync, text } from "./dom.js";
 
 const REFRESH_MS = 5000, SHORT = 12;
@@ -12,21 +12,20 @@ const MARKUP = `
   <div class="lead"><div><h1></h1><p class="lines"></p></div><button type="button" class="copy">Salin rangkuman</button></div>
   <div class="split">
     <figure class="main-chart"><figcaption></figcaption><div class="slot"></div></figure>
-    <figure class="side-chart"><figcaption>Sampai APD dipakai lagi, di zona</figcaption><div class="spans"></div><p class="hint"></p></figure>
+    <figure class="side-chart"><figcaption>Lama pelanggaran di zona, jumlah kejadian</figcaption><div class="spans"></div><p class="hint"></p></figure>
   </div>
   <figure class="comply"><figcaption>Orang dengan helm dan rompi lengkap, per menit</figcaption></figure>
   <section class="log">
     <header><h2>Catatan kejadian</h2><p class="count"></p><a class="get" data-what="event" download>Unduh catatan (CSV)</a><a class="get" data-what="jam" download>Unduh rekap per jam (CSV)</a></header>
-    <div class="scroll"><table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kejadian</th><th>APD kurang</th><th class="num">Orang</th><th class="num">Detik</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kejadian</th><th>APD kurang</th><th class="num">Orang di area</th><th class="num">Lama</th></tr></thead><tbody></tbody></table></div>
     <button type="button" class="all"></button>
   </section>
 </section>`;
 
 export function createRecap(actions) {
   const root = html(MARKUP), $ = (sel) => root.querySelector(sel);
-  const bars = stackedBars(), line = percentLine();
+  const bars = kindRows(), line = percentLine();
   let span = "30", where = "semua", on = false, timer = 0, asked = 0, copied = "", all = false, rows = [];
-  $(".main-chart").insertBefore(legend([["Tanpa helm", KIND.Helm], ["Tanpa rompi", KIND.Rompi], ["Tanpa keduanya", KIND["Helm dan rompi"]]]), $(".main-chart .slot"));
   $(".main-chart .slot").append(bars);
   $(".comply").append(line);
 
@@ -67,15 +66,15 @@ export function createRecap(actions) {
   }
 
   function draw(d) {
-    text($(".lead h1"), d.title);
+    text($(".lead h1"), d.title.replace(/(\d+) (?=hari|menit|pelanggaran)/g, "$1\u00a0"));  // angka tidak terpisah dari satuannya
     text($(".lines"), d.lines.join(" "));
     copied = [`Rekap IRIS, ${where === "semua" ? "semua lokasi" : actions.nodes.find((n) => n.id === where).title}`, `${d.title}.`, ...d.lines].join("\n");
     $(".copy").hidden = !d.count;
     const session = d.span === "sesi";
-    text($(".main-chart figcaption"), session ? "Pelanggaran per menit" : "Pelanggaran menurut jam kejadian");
+    text($(".main-chart figcaption"), session ? "Pelanggaran per menit, 30 menit terakhir" : "Pelanggaran menurut jam kejadian");
     bars.update(session
       ? { labels: d.session.labels, kinds: d.session.kinds, every: 5, describe: (l) => `Pukul ${l}` }
-      : { labels: d.chart.labels, kinds: d.chart.kinds, every: 3, describe: (l) => `Pukul ${l}.00 sampai ${l}.59` });
+      : { labels: d.chart.labels, kinds: d.chart.kinds, every: 3, trim: true, describe: (l) => `Pukul ${l}.00 sampai ${l}.59` });
     $(".comply").hidden = !session;
     if (session) {
       const n = d.session.comply.length;
@@ -88,16 +87,16 @@ export function createRecap(actions) {
       text(el.querySelector("b"), x.n);
       el.querySelector("i").style.setProperty("--p", x.n / most);
     });
-    text($(".hint"), !d.durations.length ? "Belum ada pelanggaran zona yang selesai." : `Dihitung mulai ${d.from} detik.${d.cut ? ` ${d.cut} kejadian terputus gangguan, tidak dihitung.` : ""}`);
+    text($(".hint"), !d.durations.length ? "Belum ada pelanggaran zona yang selesai." : `Termasuk yang berhenti di peringatan. Di bawah ${d.from} detik tidak dihitung.${d.cut ? ` ${d.cut} kejadian terputus gangguan, tidak dihitung.` : ""}`);
     $(".log").classList.toggle("none", !d.log.length);
-    text($(".count"), d.count > d.log.length ? `${d.log.length} terbaru dari ${d.count}` : d.count ? `${d.count} kejadian` : "Belum ada kejadian di rentang ini.");
+    text($(".count"), d.count > d.log.length ? `${d.log.length} terbaru dari ${d.count} catatan` : d.count ? `${d.count} catatan` : "Belum ada kejadian di rentang ini.");
     rows = d.log;
     log();
   }
 
   function log() {
     $(".all").hidden = rows.length <= SHORT;
-    text($(".all"), all ? `Tampilkan ${SHORT} terbaru saja` : `Tampilkan ${rows.length} kejadian`);
+    text($(".all"), all ? `Tampilkan ${SHORT} terbaru saja` : `Tampilkan ${rows.length} catatan`);
     sync($("tbody"), all ? rows : rows.slice(0, SHORT), () => html(`<table><tr><td></td><td></td><td><i class="m"></i><span></span></td><td></td><td class="num"></td><td class="num"></td></tr></table>`).querySelector("tr"), (tr, e) => {
       [e.time, e.node, null, e.what, e.count, e.seconds].forEach((v, i) => { if (i !== 2) text(tr.children[i], v); });
       setMark(tr.querySelector(".m"), e.tone);

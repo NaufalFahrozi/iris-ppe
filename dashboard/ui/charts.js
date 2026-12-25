@@ -1,8 +1,8 @@
 // Grafik HTML/SVG kecil. Tiap nilai bisa dibaca lewat penunjuk atau Tab, dan warnanya selalu punya nama di legenda.
 import { html, sync, text } from "./dom.js";
+import { dress, worker } from "./worker.js";
 
-export const KIND = { "Helm": "kind-helmet", "Rompi": "kind-vest", "Helm dan rompi": "kind-both" };
-export const CLASS = { PATUH: "cls-ok", TANPA_HELM: "cls-helmet", TANPA_ROMPI: "cls-vest", TANPA_APD: "cls-none", KOSONG: "cls-empty" };
+const LACKS = { "Helm": { helmet: false, vest: true }, "Rompi": { helmet: true, vest: false }, "Helm dan rompi": { helmet: false, vest: false } };
 
 // Batas atas sumbu yang bulat: 1, 2, 5, 10, 20, ...
 export function ceiling(max) {
@@ -11,37 +11,41 @@ export function ceiling(max) {
   return [1, 2, 4, 5, 6, 8, 10].map((k) => k * base).find((v) => v >= max);
 }
 
-export function legend(items) {
-  const el = html(`<p class="legend"></p>`);
-  sync(el, items, () => html(`<span><i></i><em></em></span>`), (s, [name, cls]) => {
-    s.querySelector("i").className = cls;
-    text(s.querySelector("em"), name);
-  });
-  return el;
-}
-
-// Batang bertumpuk. kinds: { nama: [angka per kolom] }; every: tiap berapa kolom labelnya ditulis
-export function stackedBars() {
-  const root = html(`<div class="bars"><div class="grid"></div><div class="columns"></div><p class="tip" hidden></p></div>`);
-  const grid = root.querySelector(".grid"), columns = root.querySelector(".columns"), tip = root.querySelector(".tip");
-  root.update = ({ labels, kinds, every = 1, describe }) => {
-    const names = Object.keys(kinds), totals = labels.map((_, i) => names.reduce((s, k) => s + kinds[k][i], 0));
-    const top = ceiling(Math.max(...totals));
-    sync(grid, [top, top / 2, 0], () => html(`<p><span></span></p>`), (el, v) => text(el.firstElementChild, v));
-    sync(columns, labels, () => html(`<div class="column" tabindex="0"><div class="stack"></div><span></span></div>`), (el, label, i) => {
-      sync(el.querySelector(".stack"), names.filter((k) => kinds[k][i]), () => document.createElement("i"), (bar, k) => {
-        bar.className = KIND[k];
-        bar.style.height = `${(100 * kinds[k][i]) / top}%`;
+// Satu baris batang per jenis pelanggaran, dengan sumbu waktu dan skala yang sama. Jenisnya dibedakan gambar dan nama,
+// bukan warna: hijau, kuning, dan merah di layar ini hanya untuk status.
+// kinds: { nama: [angka per kolom] }; every: tiap berapa kolom labelnya ditulis; trim: buang ujung yang kosong
+export function kindRows() {
+  const root = html(`<div class="kinds"><div class="k-rows"></div><div class="k-axis"></div><div class="k-touch"></div><p class="tip" hidden></p></div>`);
+  const rows = root.querySelector(".k-rows"), axis = root.querySelector(".k-axis"), touch = root.querySelector(".k-touch"), tip = root.querySelector(".tip");
+  root.update = ({ labels, kinds, every = 1, trim = false, describe }) => {
+    const names = Object.keys(kinds), busy = labels.map((_, i) => names.some((k) => kinds[k][i]));
+    let from = 0, to = labels.length;
+    if (trim && busy.includes(true)) {
+      from = Math.max(0, busy.indexOf(true) - 1);
+      to = Math.min(labels.length, Math.max(busy.lastIndexOf(true) + 2, from + 8));
+    }
+    const cut = (list) => list.slice(from, to), shown = cut(labels), step = shown.length <= 13 ? 1 : every;
+    const top = Math.max(1, ...names.flatMap((k) => kinds[k]));
+    sync(rows, names, () => { const el = html(`<div class="kind"><p><b></b><span></span></p><div class="k-bars"></div></div>`); el.prepend(worker()); return el; }, (el, k) => {
+      const values = cut(kinds[k]), most = Math.max(...values);
+      dress(el.querySelector(".worker"), LACKS[k] ?? { helmet: true, vest: true });
+      text(el.querySelector("b"), kinds[k].reduce((a, b) => a + b, 0));
+      text(el.querySelector("span"), `Tanpa ${k.toLowerCase()}`);
+      sync(el.querySelector(".k-bars"), values, () => html(`<div><i></i><em></em></div>`), (bar, v) => {
+        bar.style.setProperty("--p", v / top);
+        text(bar.querySelector("em"), v && v === most ? v : "");
       });
-      text(el.querySelector("span"), i % every ? "" : label);
-      const parts = names.filter((k) => kinds[k][i]).map((k) => `tanpa ${k.toLowerCase()} ${kinds[k][i]}`);
+    });
+    sync(axis, shown, () => document.createElement("span"), (el, l, i) => text(el, (from + i) % step ? "" : l));
+    sync(touch, shown, () => html(`<div tabindex="0"></div>`), (el, label, i) => {
+      const parts = names.filter((k) => kinds[k][from + i]).map((k) => `tanpa ${k.toLowerCase()} ${kinds[k][from + i]}`);
       const say = `${describe(label)}: ${parts.length ? parts.join(", ") : "tidak ada pelanggaran"}`;
       el.setAttribute("aria-label", say);
       el.onpointerenter = el.onfocus = () => {
         text(tip, say);
         tip.hidden = false;
         const max = root.clientWidth - tip.offsetWidth;
-        tip.style.left = `${Math.max(0, Math.min(max, el.offsetLeft + columns.offsetLeft + el.offsetWidth / 2 - tip.offsetWidth / 2))}px`;
+        tip.style.left = `${Math.max(0, Math.min(max, el.offsetLeft + touch.offsetLeft + el.offsetWidth / 2 - tip.offsetWidth / 2))}px`;
       };
       el.onpointerleave = el.onblur = () => { tip.hidden = true; };
     });

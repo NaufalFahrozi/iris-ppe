@@ -290,7 +290,7 @@ def test_health_sentences_all_states():
     send_status(s_ok, "IDLE", now=T)
     h = view.health(s_ok.latest(), "gate1", T, broker=True)
     assert_json_safe(h)
-    assert h == {"tone": "ok", "text": "Kamera dan kotak gerbang tersambung"}
+    assert h == {"tone": "ok", "text": "Semua tersambung"}
 
 
 def test_dark_threshold_at_0_15():
