@@ -186,12 +186,20 @@ def random_scenario(seed: int, gate_only=False, steady=False):
 STEADY_END = {"gate_basic": 30000, "zone_escalation": 33000, "test_buttons": 30000}  # sampai data terakhir
 
 
+def returns_to_test(s) -> bool:
+    """SOURCE meninggalkan TEST lalu kembali. Sejak audit 25 Des nilai tombolnya sengaja mulai dari nol lagi."""
+    levels = "".join(op[-1] for _, op in sorted(s.items, key=lambda x: x[0]) if op.startswith(f"pin {PIN_SOURCE} "))
+    return re.search("10+1", levels) is not None
+
+
 def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool, steady: bool) -> int:
     cases = [(n, s, STEADY_END.get(n, e) if steady else e) for n, s, e in fixed_scenarios() if not steady or n in STEADY_END]
     cases += [(f"random_{i}", *random_scenario(i, gate_only, steady)) for i in range(seeds)]
     norm = lambda tr: [x for x in tr if not (no_leds and " GPIO " in x)]
     if gate_only:
         cases = [c for c in cases if not any(op.startswith(f"pin {PIN_ROLE} 1") for _, op in c[1].items)]
+    if steady:
+        cases = [c for c in cases if not returns_to_test(c[1])]
     cases = [(n, s.text(e)) for n, s, e in cases]
     lines = states = bad = 0
     with ThreadPoolExecutor(6) as pool:

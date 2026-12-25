@@ -20,7 +20,10 @@ void enterState(State next) {
   traceMark(TracePoint::SERVO);
   updateIndicators();
   traceMark(TracePoint::LED);
-  if (prev == State::GRANTED && next == State::IDLE) app.gateRearmUntil = millis() + GATE_REARM_MS;
+  if (prev == State::GRANTED && (next == State::IDLE || next == State::FAULT)) {
+    app.rearming = true;
+    app.gateClosedMs = millis();
+  }
 
   if (next == State::FAULT) publishEvent("fault");
   else if (prev == State::FAULT) publishEvent("recovered");
@@ -36,14 +39,15 @@ void enterState(State next) {
   traceMark(TracePoint::DONE);
 }
 
-// Izin baru hanya dari data yang masih mengalir. Batas FAULT (8 s) terlalu longgar untuk membuka palang: orangnya bisa
-// sudah berganti sejak data terakhir.
-static bool canGrant() {
-  return isTest() || (mqttConnected() && millis() - app.snap.receivedMs <= GRANT_FRESH_MS);
+// Data terus tersendat sehingga masa tahan tidak kunjung habis: gerbang tidak bisa melayani, jadi tampilkan FAULT
+static bool flowBroken() {
+  return !isTest() && flow.holdLeftMs > 0 && millis() - flow.holdSinceMs > BACKLOG_HOLD_MAX_MS + FAILSAFE_TIMEOUT_MS;
 }
 
 // Aksi gerbang diambil dari baris kelas prediksi (CLASS_TABLE)
 static State evaluateGate() {
+  if (app.rearming && millis() - app.gateClosedMs >= GATE_REARM_MS) app.rearming = false;
+  if (flowBroken()) return State::FAULT;
   switch (currentRule().gate) {
     case GateAct::IDLE: return State::IDLE;
     case GateAct::DENY: return State::DENIED;  // kelas terburuk di ROI melanggar -> palang tutup
@@ -51,7 +55,7 @@ static State evaluateGate() {
       if (app.state == State::GRANTED) {
         return millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;  // jendela buka habis
       }
-      return millis() < app.gateRearmUntil || !canGrant() ? State::IDLE : State::GRANTED;
+      return !app.rearming && dataTrusted() ? State::GRANTED : State::IDLE;
   }
   return State::FAULT;
 }
@@ -83,15 +87,18 @@ static State evaluateZone() {
   app.emptySinceMs = 0;
   if (app.violationStartMs == 0) app.violationStartMs = millis();
 
-  if (alarmDue() || app.state == State::ALARM) return State::ALARM;
-  if (violationSeconds() >= ZONE_WARN_S || app.state == State::WARNING) return State::WARNING;
+  float longest = max(violationSeconds(), app.snap.longestViolationS);  // bisa orang lain, bukan yang terberat
+  if (alarmDue() || longest >= ZONE_ALARM_S || app.state == State::ALARM) return State::ALARM;
+  if (longest >= ZONE_WARN_S || app.state == State::WARNING) return State::WARNING;
   return State::NORMAL;  // pelanggaran singkat diabaikan (hindari alarm palsu)
 }
 
 // Selama alarm ditahan, orangnya bisa berganti tanpa state berubah. Bungkaman hanya berlaku untuk pelanggaran yang sudah
 // ada saat RESET ditekan; pelanggaran sesudahnya membunyikan alarm lagi dengan batas yang sama seperti biasa.
 bool ackExpired() {
-  if (isGate() || app.state != State::ALARM || !app.alarmAcked || app.snap.maxViolationS < 0) return false;
+  if (isGate() || app.state != State::ALARM || !app.alarmAcked) return false;
+  if (app.snap.afterAckViolationS >= ZONE_ALARM_S) return true;  // bisa tertutup pelanggar lain yang lebih berat
+  if (app.snap.maxViolationS < 0) return false;
   long startedAfterAck = (long)(app.snap.receivedMs - app.ackedMs) - (long)(app.snap.maxViolationS * 1000);
   return startedAfterAck > 0 && alarmDue();
 }

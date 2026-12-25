@@ -64,12 +64,13 @@ static void onHeartbeat() {
 }
 
 static void onDetection(const JsonDocument& doc, uint32_t rxUs) {
-  if (isTest()) return;  // mode TEST memakai tombol
   Snapshot s;
   if (const char* error = parseDetection(doc, s)) {
     Serial.printf("[MQTT] detection ditolak: %s\n", error);
     return;
   }
+  noteArrival();
+  if (isTest()) return;  // mode TEST memakai tombol
   if (long seq = doc["seq"] | 0L) traceReceived(seq, rxUs);
   commitSnapshot(s);
 }
@@ -160,6 +161,7 @@ void networkLoop() {
     lastMqttAttemptMs = now;
     bool ok = connectMqtt();
     for (int i = 1; !ok && i < BROKER_COUNT; i++) ok = connectMqtt();  // langsung coba cadangannya
+    if (isTest()) lastMqttAttemptMs = millis();  // percobaan bisa lebih lama dari jedanya; sisakan waktu untuk tombol
     if (!ok) return;
   }
   mqtt.loop();

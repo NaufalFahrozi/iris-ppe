@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import invalid_cases as inv  # noqa: E402
-from run_host import GATE, PIN_SOURCE, ZONE, Scenario, events, random_scenario, run, servo_opened, state_at  # noqa: E402
+from run_host import GATE, PIN_SOURCE, PREFIX, ZONE, Scenario, events, random_scenario, run, servo_opened, state_at  # noqa: E402
 
 SEND_FROM, SEND_TO = 8000, 18000
 
@@ -102,7 +102,7 @@ def leds_at(trace, t):
 
 def test_leds(exe):
     """LED mengikuti state saat itu juga, termasuk ketika loop tertahan sambung ulang ke broker."""
-    s = Scenario().cls(4000, 9000, "PATUH").cls(9000, 11000, "TANPA_HELM").cls(18000, 30000, "PATUH")
+    s = Scenario().cls(4000, 9000, "PATUH").cls(9000, 11000, "TANPA_HELM").cls(16000, 30000, "PATUH")
     tr = run(exe, s.add(20000, "broker", "0").add(26000, "broker", "1").text(30000))
     lock = next(int(x.split()[0]) for x in tr if "GRANTED -> FAULT" in x)
     checks = [("hijau saat diizinkan", leds_at(tr, 4500) == {"hijau"}), ("merah saat ditolak", leds_at(tr, 9500) == {"merah"}),
@@ -248,9 +248,185 @@ def test_zone_reconnect(exe):
     return int(not ok)
 
 
+def test_backlog(exe):
+    """Jaringan tersendat tanpa memutus TCP: pesan yang tertahan datang sekaligus. Umurnya sudah lewat walau baru diterima."""
+    def stalled(after):
+        s = Scenario().cls(4000, 8000, "KOSONG")
+        s.hb_off = [(8000, 18000)]
+        for i in range(50):  # detik 8-18 di kamera: orang patuh lewat, lalu area kosong; semuanya tiba di detik 18
+            if i % 5 == 0:
+                s.add(18000, "msg", f"{PREFIX}/server/heartbeat {{}}")
+            s.cls(18000, 18001, "PATUH" if i < 40 else "KOSONG")
+        return [t for t, deg in servo_moves(run(exe, s.cls(18100, 26000, after).text(26000))) if deg == 90]
+
+    empty, waiting = stalled("KOSONG"), stalled("PATUH")
+    checks = [("antrean pesan lama tidak membuka palang", empty == [], empty),
+              ("orang yang masih menunggu tetap dibukakan", bool(waiting) and 20000 <= waiting[0] <= 21500, waiting)]
+    return report("antrean pesan", checks)
+
+
+def opens(exe, s, end):
+    return [t for t, deg in servo_moves(run(exe, s.text(end))) if deg == 90]
+
+
+def burst(s, t, n, cls="PATUH", hb=True):
+    """n pesan yang tertahan di jaringan, tiba bersamaan di t."""
+    for i in range(n):
+        if hb and i % 5 == 0:
+            s.add(t, "msg", f"{PREFIX}/server/heartbeat {{}}")
+        s.cls(t, t + 1, cls)
+    return s
+
+
+def oled_titles(trace, a, b):
+    """Judul OLED yang terlihat di rentang a..b, termasuk yang sudah terpampang di a."""
+    shown = [(int(m[1]), m[2]) for x in trace if (m := re.match(r"(\d+) OLED .*?\|0,16x2:([^|]*)", x))]
+    before = [title for t, title in shown if t <= a]
+    return set(before[-1:]) | {title for t, title in shown if a < t <= b}
+
+
+def test_hold(exe):
+    """Masa tahan izin setelah data tersendat: hanya habis oleh data yang benar-benar mengalir."""
+    def stalled(until):  # area kosong sampai detik 8, lalu tidak ada pesan apa pun sampai `until`
+        s = Scenario().cls(4000, 8000, "KOSONG")
+        s.hb_off = [(8000, until)]
+        return s
+
+    single = Scenario().cls(4000, 7801, "KOSONG").cls(12000, 12001, "PATUH")
+    silent = burst(stalled(18000), 18000, 60)
+    second = stalled(40000)  # jeda kedua 2,1 s di tengah masa tahan 8 s
+    second.cls(40000, 40001, "PATUH").cls(42100, 52000, "PATUH")
+    second.hb_off = [(8000, 40000)]
+    reconnect = stalled(25000).add(20000, "broker", "0").add(23000, "broker", "1")
+    burst(reconnect, 25500, 30).cls(25600, 30000, "KOSONG")
+    switch = stalled(18000).pin(17800, PIN_SOURCE, 1).pin(17900, PIN_SOURCE, 0)
+    burst(switch, 18000, 40).cls(18100, 24000, "KOSONG")
+    healthy_switch = Scenario().cls(4000, 20000, "KOSONG").cls(20000, 24000, "PATUH")
+    healthy_switch.pin(10000, PIN_SOURCE, 1).pin(16000, PIN_SOURCE, 0)
+
+    slow = Scenario().cls(4000, 8000, "KOSONG").cls(10100, 50000, "PATUH", step=2100).cls(50000, 60000, "PATUH")
+    slow_trace = run(exe, slow.text(60000))
+    slow_opens = [t for t, deg in servo_moves(slow_trace) if deg == 90]
+    zone_slow = Scenario(ZONE).cls(4000, 40000, "TANPA_APD", step=3000, violation0=0)
+
+    got = {k: opens(exe, s, e) for k, s, e in (
+        ("single", single, 20000), ("silent", silent, 24000), ("second", second, 52000), ("reconnect", reconnect, 30000),
+        ("switch", switch, 24000), ("healthy", healthy_switch, 24000))}
+    checks = [
+        ("satu pesan setelah jeda, lalu sunyi, tidak membuka", got["single"] == [], got["single"]),
+        ("antrean lalu sunyi tidak membuka", got["silent"] == [], got["silent"]),
+        ("jeda kedua tidak memperpendek masa tahan", bool(got["second"]) and got["second"][0] >= 48000, got["second"]),
+        ("sambung ulang tidak menghapus masa tahan", got["reconnect"] == [], got["reconnect"]),
+        ("LIVE ke TEST ke LIVE tidak menghapus masa tahan", got["switch"] == [], got["switch"]),
+        ("pindah mode saat data lancar tidak menambah masa tahan", bool(got["healthy"]) and got["healthy"][0] <= 20100, got["healthy"]),
+        ("jeda berulang: tertutup dan akhirnya FAULT", all(t > 50000 for t in slow_opens) and state_at(slow_trace, 49000) == "FAULT",
+         f"{slow_opens}, {state_at(slow_trace, 49000)}"),
+        ("jeda berulang selesai: palang melayani lagi", any(50000 < t < 54000 for t in slow_opens), slow_opens),
+        ("jeda berulang tidak membungkam alarm zona", state_at(run(exe, zone_slow.text(40000)), 39000) == "ALARM", ""),
+    ]
+    s = stalled(28000)
+    trace = run(exe, s.cls(28000, 40000, "PATUH").text(40000))
+    first = next((t for t, deg in servo_moves(trace) if deg == 90), 0)
+    held = oled_titles(trace, 28100, first - 10)
+    checks.append(("OLED tidak menulis SIAP selama izin ditahan", first > 30000 and held == {"CEK DATA"}, (first, held)))
+    normal = oled_titles(run(exe, Scenario().cls(4000, 12000, "KOSONG").text(12000)), 5000, 12000)
+    checks.append(("OLED tetap SIAP saat data lancar", normal == {"SIAP"}, normal))
+    return report("masa tahan", checks)
+
+
+def test_ack_hidden(exe):
+    """RESET, lalu pelanggar baru yang selalu tertutup pelanggar lain yang lebih berat."""
+    def people(t, *rows):
+        return [{"id": i, "helmet": c != "TANPA_HELM", "vest": c != "TANPA_ROMPI", "cls": c, "violation_s": round(v, 1)} for i, c, v in rows]
+
+    def beeps(rows_at, end=30000):
+        s = Scenario(ZONE).press(13000, "reset")
+        for t in range(4000, end, 200):
+            ps = people(t, *rows_at(t / 1000))
+            worst = max(ps, key=lambda p: (["PATUH", "TANPA_ROMPI", "TANPA_HELM"].index(p["cls"]), p["violation_s"]))
+            s.det(t, {"person_count": len(ps), "persons": ps, "prediction": {"cls": worst["cls"], "conf": 0.9, "violation_s": worst["violation_s"]}})
+        tr = run(exe, s.text(end))
+        return [int(m[1]) for x in tr if (m := re.match(r"(\d+) GPIO 23=1$", x)) and int(m[1]) > 13200], tr
+
+    old = lambda t: (1, "TANPA_HELM", t - 4)
+    crowd = lambda t: (10 + int((t - 14) // 5), "TANPA_HELM", (t - 14) % 5)  # tanpa helm, berganti orang tiap 5 s
+    hidden, _ = beeps(lambda t: [old(t)] if t < 14 else [(2, "TANPA_ROMPI", t - 14), crowd(t)])
+    beside, _ = beeps(lambda t: [old(t)] if t < 14 else [old(t), (2, "TANPA_ROMPI", t - 14)])
+    same, _ = beeps(lambda t: [old(t)] if t < 14 else [old(t), (2, "PATUH", 0)])
+    _, tr = beeps(lambda t: [(1, "PATUH", 10 + t), (2, "TANPA_HELM", max(0, t - 9))], end=10500)
+    calm = [k for _, k in events(tr) if k in ("warning", "alarm")]
+    return report("bungkam dan orang lain", [
+        ("pelanggar baru yang tertutup orang lain tetap berbunyi", bool(hidden) and 22000 <= hidden[0] <= 22500, hidden[:2]),
+        ("pelanggar baru di samping yang dibungkam tetap berbunyi", bool(beside) and 22000 <= beside[0] <= 22500, beside[:2]),
+        ("orang yang sama tetap dibungkam", same == [], same[:2]),
+        ("durasi milik orang patuh tidak dihitung", calm == [], calm)])
+
+
+def test_rollover_zero(exe):
+    """Kejadian tepat saat millis() bernilai 0 tidak boleh dianggap "tidak ada kejadian" (hanya berarti di Windows)."""
+    rearm = stale = 0
+    for d in range(-30, 40, 10):
+        got = opens(exe, Scenario().add(0, "jam", str(2 ** 32 - 9200 + d)).cls(4200, 20000, "PATUH"), 20000)
+        rearm += len(got) < 2 or got[1] - got[0] < 6900
+        s = Scenario().add(0, "jam", str(2 ** 32 - 18000 + d)).cls(4000, 8000, "KOSONG")
+        s.hb_off = [(8000, 18000)]
+        stale += bool(opens(exe, burst(s, 18000, 40).cls(18100, 24000, "KOSONG"), 24000))
+    return report("millis() tepat nol", [("jeda tutup 2 s tetap berlaku", rearm == 0, f"{rearm} dari 7 melompati"),
+                                         ("masa tahan tetap berlaku", stale == 0, f"{stale} dari 7 terbuka")])
+
+
+def test_test_mode(exe, local_exe):
+    """Mode TEST: nilai tombol tidak boleh terbawa, dan tombol tetap terbaca walau broker tidak ada."""
+    s = Scenario(GATE, "test")
+    for i, b in enumerate(("person", "helmet", "vest")):
+        s.press(3000 + i * 500, b)
+    s.pin(8000, PIN_SOURCE, 0).cls(8200, 30000, "KOSONG").pin(20000, PIN_SOURCE, 1)  # jumper SOURCE copot di detik 20
+    opens = [t for t, deg in servo_moves(run(exe, s.text(30000))) if deg == 90]
+    checks = [("jumper SOURCE copot tidak membuka palang", bool(opens) and opens[-1] < 8000, opens)]
+    if local_exe:
+        s = Scenario(GATE, "test").add(0, "lokal", "0").add(0, "broker", "0")
+        for i in range(30):
+            s.press(10000 + i * 1000, "reset", 300)
+        seen = sum("[INPUT] reset" in x for x in run(local_exe, s.text(41000)))
+        checks.append(("tombol terbaca selama broker dicari", seen >= 10, f"{seen} dari 30 tekanan"))
+    return report("mode TEST", checks)
+
+
+def test_rollover(exe):
+    """millis() kembali ke nol setelah 49,7 hari. Di Linux unsigned long 64 bit, jadi hanya benar-benar diuji di Windows."""
+    s = Scenario().add(0, "jam", str(2 ** 32 - 20000)).cls(4000, 60000, "PATUH")
+    opens = [t for t, deg in servo_moves(run(exe, s.text(60000))) if deg == 90]
+    return report("millis() berputar", [("gerbang tetap melayani setelah hari ke-49", bool(opens) and opens[-1] > 45000, opens)])
+
+
+def test_masked_violation(exe):
+    """Pelanggar lama tidak boleh lolos dari alarm karena ada pelanggar baru yang lebih berat."""
+    s = Scenario(ZONE)
+    for t in range(4000, 24000, 200):
+        a = round((t - 4000) / 1000, 1)  # A tanpa rompi terus; mulai detik ke-6 selalu ada orang lain tanpa helm, ganti tiap 5 s
+        people = [{"id": 1, "helmet": True, "vest": False, "violation_s": a, "cls": "TANPA_ROMPI"}]
+        if a >= 6:
+            people.append({"id": 2 + int((a - 6) // 5), "helmet": False, "vest": True, "violation_s": round((a - 6) % 5, 1), "cls": "TANPA_HELM"})
+        worst = people[-1]
+        s.det(t, {"person_count": len(people), "persons": people,
+                  "prediction": {"cls": worst["cls"], "conf": 0.9, "violation_s": worst["violation_s"]}})
+    at = [t for t, k in events(run(exe, s.text(24000))) if k == "alarm"]
+    return report("pelanggar tertutup", [("alarm di detik ke-8 pelanggar pertama", bool(at) and 12000 <= at[0] <= 12500, at)])
+
+
+def report(title, checks):
+    for name, ok, got in checks:
+        print(f"  {'LULUS' if ok else 'GAGAL'}  {name}" + ("" if ok else f": {got}"))
+    bad = sum(not ok for _, ok, _ in checks)
+    print(f"{title}: {len(checks) - bad}/{len(checks)} lulus")
+    return bad
+
+
 def main(exe, local_exe=None) -> int:
     bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
+    bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
+    bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     return 1 if bad else 0

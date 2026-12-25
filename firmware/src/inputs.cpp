@@ -66,9 +66,10 @@ static void readModeSwitches() {
   app.source = s;
   Serial.printf("[MODE] role=%s source=%s node=%s\n", isGate() ? "GATE" : "ZONE", isTest() ? "TEST" : "LIVE", nodeName());
   forgetData();  // data mode lama tidak berlaku
-  app.gateRearmUntil = 0;
+  testPerson = testHelmet = testVest = false;  // jumper SOURCE yang copot berarti TEST: jangan mulai dari "patuh"
   if (roleChanged) mqttReconnect();
   enterState(State::FAULT);
+  app.rearming = false;
 }
 
 // Mode TEST: tombol toggle mensimulasikan hasil prediksi satu orang

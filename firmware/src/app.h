@@ -16,11 +16,21 @@ struct App {
   unsigned long violationStartMs = 0; // timer lokal pelanggaran zona
   unsigned long noPpeSinceMs = 0;     // sejak kapan kelas beraksi ALARM (tanpa_apd) terlihat terus; 0 = tidak sedang
   unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi peringatan/alarm; 0 = tidak sedang
-  unsigned long gateRearmUntil = 0;   // palang tidak boleh buka lagi sebelum waktu ini
+  bool rearming = false;              // palang baru menutup, belum boleh dibuka sampai GATE_REARM_MS sejak gateClosedMs
+  unsigned long gateClosedMs = 0;
   unsigned long lastHeartbeatMs = 0;  // 0 = belum pernah menerima heartbeat
   unsigned long lastStatusMs = 0;
 };
 extern App app;
+
+// Aliran pesan deteksi, terpisah dari App: sambung ulang dan pindah mode tidak boleh menghapus masa tahan.
+struct Flow {
+  bool started = false;               // sudah pernah menerima deteksi; lastMs baru berlaku setelah ini
+  unsigned long lastMs = 0;
+  unsigned long holdLeftMs = 0;       // izin ditahan sampai data mengalir selama ini lagi; 0 = tidak ditahan
+  unsigned long holdSinceMs = 0;      // awal masa tahan, hanya berlaku selama holdLeftMs > 0
+};
+extern Flow flow;
 
 inline bool isGate() { return app.role == Role::GATE; }
 inline bool isTest() { return app.source == Source::TEST; }
@@ -32,5 +42,6 @@ const char* driverName(Driver d);
 String topicFor(const char* leaf);   // <prefix>/<node>/<leaf>
 String heartbeatTopic();
 bool dataStale();                    // deteksi (atau heartbeat server, mode LIVE) berhenti melewati batas
+bool dataTrusted();                  // data cukup segar untuk membuka palang
 void forgetData();                   // buang data deteksi dan hitungan waktunya; node FAULT sampai data baru masuk
 float violationSeconds();            // durasi pelanggaran zona

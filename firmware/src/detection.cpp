@@ -38,6 +38,17 @@ static const char* readPersons(JsonArrayConst persons, Snapshot& s) {
   return nullptr;
 }
 
+// Durasi tiap pelanggar, bukan hanya milik orang yang menentukan prediksi
+static void readDurations(JsonArrayConst persons, Snapshot& s) {
+  for (JsonObjectConst p : persons) {
+    String cls = p["cls"] | classFromPpe(true, p["helmet"] | false, p["vest"] | false);
+    if (ruleFor(normalizeClass(cls)).zone == ZoneAct::NORMAL) continue;
+    float v = numberOrNone(p["violation_s"], MAX_VIOLATION_S);
+    s.longestViolationS = max(s.longestViolationS, v);
+    if (app.alarmAcked && v * 1000 < millis() - app.ackedMs) s.afterAckViolationS = max(s.afterAckViolationS, v);
+  }
+}
+
 // {"ts":..,"person_count":1,"persons":[{"id":1,"helmet":false,"vest":true,"cls":"TANPA_HELM","conf":0.91,
 //   "violation_s":4.5}],"violators":[1],"prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"random_forest",
 //   "violation_s":4.5}}
@@ -48,8 +59,25 @@ const char* parseDetection(const JsonDocument& doc, Snapshot& out) {
   if (s.personCount < 0) return "jumlah orang tidak ada atau tidak sah";
   JsonVariantConst pred = doc["prediction"];
   const char* error = pred.isNull() ? readPersons(persons, s) : readPrediction(pred, s);
-  if (!error) out = s;
-  return error;
+  if (error) return error;
+  readDurations(persons, s);
+  out = s;
+  return nullptr;
+}
+
+// Setelah tersendat, yang datang lebih dulu adalah antrean pesan lama, jadi izin ditahan sampai antrean itu habis. Masa
+// tahan hanya berkurang selama data mengalir dan hanya habis saat ada pesan tiba, jadi pesan terakhir sebelum sunyi tidak
+// pernah membuka palang. Jeda berikutnya boleh memperpanjang, tidak memperpendek.
+void noteArrival() {
+  unsigned long now = millis(), gap = now - flow.lastMs;
+  if (flow.started && gap > GRANT_FRESH_MS) {
+    if (flow.holdLeftMs == 0) flow.holdSinceMs = now;
+    flow.holdLeftMs = max(flow.holdLeftMs, min(max(gap / 4, GRANT_FRESH_MS), BACKLOG_HOLD_MAX_MS));
+  } else {
+    flow.holdLeftMs -= min(flow.holdLeftMs, gap);
+  }
+  flow.started = true;
+  flow.lastMs = now;
 }
 
 void commitSnapshot(Snapshot s) {

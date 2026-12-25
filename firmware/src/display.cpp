@@ -44,7 +44,10 @@ void drawDisplay() {
   String line1, line2;
   switch (app.state) {
     case State::FAULT: title = "OFFLINE"; line1 = "Vision tidak aktif"; line2 = isGate() ? "Gerbang terkunci" : "Monitoring berhenti"; break;
-    case State::IDLE: title = "SIAP"; line1 = "Silakan mendekat"; break;
+    case State::IDLE:
+      title = dataTrusted() ? "SIAP" : "CEK DATA";  // CEK DATA = izin ditahan karena datanya mungkin sudah lama
+      line1 = dataTrusted() ? "Silakan mendekat" : "Tunggu sebentar";
+      break;
     case State::GRANTED: title = "MASUK"; line1 = "APD lengkap"; line2 = predictionText(); break;
     case State::DENIED: title = "DITOLAK"; line1 = "Kurang: " + missingText(); line2 = predictionText(); break;
     case State::NORMAL:

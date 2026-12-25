@@ -2,6 +2,7 @@
 // Baris skenario: "<ms> pin <n> <0|1>", "<ms> wifi <0|1>", "<ms> broker <0|1>" (publik), "<ms> lokal <0|1>" (broker laptop),
 //                 "<ms> msg <topic> <payload>",
 //                 "<ms> hex <topic> <payload heksadesimal>", "<ms> end"
+//                 "0 jam <ms>": millis() firmware mulai dari angka ini (untuk menguji millis() yang kembali ke nol)
 // Dengan argumen --live jamnya jam asli dan perintah dijalankan begitu terbaca (dipakai virtual_board.py).
 #include <chrono>
 #include <deque>
@@ -23,7 +24,7 @@ void setup();
 void loop();
 
 static bool live = false;
-static unsigned long simMs = 0;
+static unsigned long simMs = 0, clockOffset = 0;
 static unsigned long long liveUs() {
   using namespace std::chrono;
   static const auto t0 = steady_clock::now();
@@ -46,7 +47,7 @@ EspMock ESP;
 WiFiMock WiFi;
 TwoWire Wire;
 
-unsigned long millis() { return nowMs(); }
+unsigned long millis() { return nowMs() + clockOffset; }
 unsigned long micros() { return live ? (unsigned long)liveUs() : simMs * 1000; }
 void delay(unsigned long ms) { if (live) std::this_thread::sleep_for(std::chrono::milliseconds(ms)); else simMs += ms; }
 time_t mock_time(time_t* out) { time_t t = ntp ? (live ? std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()) : 1767000000 + nowMs() / 1000) : nowMs() / 1000; if (out) *out = t; return t; }
@@ -149,6 +150,7 @@ static void apply(const Cmd& c) {
   if (c.op == "pin") { in >> a >> b; pinsIn[a] = b; }
   else if (c.op == "wifi") { in >> a; wifiAvail = a; if (!a) wifiStarted = false; }
   else if (c.op == "broker") { in >> a; brokerAvail = a; }
+  else if (c.op == "jam") { in >> clockOffset; }
   else if (c.op == "lokal") { in >> a; localAvail = a; }
   else if (c.op == "msg" || c.op == "hex") {
     size_t sp = c.rest.find(' ');

@@ -15,5 +15,7 @@ struct Snapshot {
   Driver driver = Driver::ML;
   int personCount = 0;
   float maxViolationS = -1;       // durasi dari server; -1 = tidak ada, pakai timer lokal
+  float longestViolationS = -1;   // pelanggar terlama di area, walau bukan yang terberat; untuk batas peringatan/alarm
+  float afterAckViolationS = -1;  // sama, tapi hanya yang mulai melanggar sesudah RESET; -1 = tidak ada
   unsigned long receivedMs = 0;   // 0 = belum pernah menerima data
 };

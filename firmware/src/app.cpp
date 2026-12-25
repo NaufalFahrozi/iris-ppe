@@ -1,6 +1,9 @@
 #include "app.h"
 
+#include "net_mqtt.h"
+
 App app;
+Flow flow;
 
 const char* stateName(State s) {
   switch (s) {
@@ -32,6 +35,12 @@ bool dataStale() {
   if (app.snap.receivedMs == 0 || now - app.snap.receivedMs > FAILSAFE_TIMEOUT_MS) return true;
   if (isTest()) return false;
   return app.lastHeartbeatMs == 0 || now - app.lastHeartbeatMs > FAILSAFE_TIMEOUT_MS;
+}
+
+// Izin baru hanya dari data yang masih mengalir. Batas FAULT (8 s) terlalu longgar untuk membuka palang: orangnya bisa
+// sudah berganti sejak data terakhir.
+bool dataTrusted() {
+  return isTest() || (flow.holdLeftMs == 0 && mqttConnected() && millis() - app.snap.receivedMs <= GRANT_FRESH_MS);
 }
 
 void forgetData() {
