@@ -42,10 +42,13 @@ static const char* readPersons(JsonArrayConst persons, Snapshot& s) {
 static void readDurations(JsonArrayConst persons, Snapshot& s) {
   for (JsonObjectConst p : persons) {
     String cls = p["cls"] | classFromPpe(true, p["helmet"] | false, p["vest"] | false);
-    if (ruleFor(normalizeClass(cls)).zone == ZoneAct::NORMAL) continue;
+    ZoneAct act = ruleFor(normalizeClass(cls)).zone;
+    if (act == ZoneAct::NORMAL) continue;
     float v = numberOrNone(p["violation_s"], MAX_VIOLATION_S);
     s.longestViolationS = max(s.longestViolationS, v);
-    if (app.alarmAcked && v * 1000 < millis() - app.ackedMs) s.afterAckViolationS = max(s.afterAckViolationS, v);
+    if (!app.alarmAcked || v * 1000 >= millis() - app.ackedMs) continue;
+    if (act == ZoneAct::ALARM && v * 1000 >= ZONE_NO_PPE_HOLD_MS) v = max(v, ZONE_ALARM_S);  // tidak menunggu 8 detik
+    s.afterAckViolationS = max(s.afterAckViolationS, v);
   }
 }
 

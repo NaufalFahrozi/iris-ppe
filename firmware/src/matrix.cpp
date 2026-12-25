@@ -29,9 +29,9 @@ enum Register : uint8_t { ROW_1 = 1, DECODE = 9, INTENSITY = 10, SCAN_LIMIT = 11
 
 static void sendByte(uint8_t b) {
   for (int i = 7; i >= 0; i--) {
-    digitalWrite(PIN_MATRIX_CLK, LOW);
     digitalWrite(PIN_MATRIX_DIN, (b >> i) & 1);
-    digitalWrite(PIN_MATRIX_CLK, HIGH);
+    digitalWrite(PIN_MATRIX_CLK, HIGH);  // dibaca saat naik
+    digitalWrite(PIN_MATRIX_CLK, LOW);
   }
 }
 
@@ -78,6 +78,7 @@ static void render(const char* word, uint32_t rows[8]) {
 
 void beginMatrix() {
   for (int pin : {PIN_MATRIX_DIN, PIN_MATRIX_CS, PIN_MATRIX_CLK}) pinMode(pin, OUTPUT);
+  digitalWrite(PIN_MATRIX_CLK, LOW);
   digitalWrite(PIN_MATRIX_CS, HIGH);
   matrixShow("");
 }

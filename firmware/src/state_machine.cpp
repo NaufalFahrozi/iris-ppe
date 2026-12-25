@@ -55,12 +55,15 @@ static unsigned long heldFor(unsigned long& since) {
 static State evaluateGate() {
   if (app.rearming && millis() - app.gateClosedMs >= GATE_REARM_MS) app.rearming = false;
   GateAct act = currentRule().gate;
-  if (act != GateAct::IDLE) app.emptySinceMs = 0;
+  // Patuh sesudah kosong selagi ada yang belum dinilai: bisa jadi orang lain yang mewarisi riwayat orang yang tadi pergi
+  bool sure = act == GateAct::DENY || (act == GateAct::GRANT && app.snap.pending == 0);
+  if (sure) app.emptySinceMs = 0;
   if (act == GateAct::DENY) return State::DENIED;  // kelas terburuk di ROI melanggar -> palang tutup
   if (flowBroken()) return State::FAULT;
   if (app.state == State::GRANTED) {
     // Orang yang hilang sekejap dari deteksi tidak menutup palang, kecuali sudah ada orang lain yang belum dinilai
-    bool present = act == GateAct::GRANT || (app.snap.pending == 0 && heldFor(app.emptySinceMs) < GATE_EMPTY_HOLD_MS);
+    bool gone = act == GateAct::IDLE || app.emptySinceMs != 0;
+    bool present = !gone || (app.snap.pending == 0 && heldFor(app.emptySinceMs) < GATE_EMPTY_HOLD_MS);
     return present && millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;
   }
   return act == GateAct::GRANT && !app.rearming && !grantHeld() ? State::GRANTED : State::IDLE;
@@ -99,8 +102,9 @@ bool ackExpired() {
   if (isGate() || app.state != State::ALARM || !app.alarmAcked) return false;
   if (app.snap.afterAckViolationS >= ZONE_ALARM_S) return true;  // bisa tertutup pelanggar lain yang lebih berat
   if (app.snap.maxViolationS < 0) return false;
-  long startedAfterAck = (long)(app.snap.receivedMs - app.ackedMs) - (long)(app.snap.maxViolationS * 1000);
-  return startedAfterAck > 0 && alarmDue();
+  long lasted = app.snap.maxViolationS * 1000, startedAfterAck = (long)(app.snap.receivedMs - app.ackedMs) - lasted;
+  // noPpeSinceMs masih menghitung orang yang dibungkam, jadi orang barunya sendiri juga harus sudah selama itu
+  return startedAfterAck > 0 && lasted >= (long)ZONE_NO_PPE_HOLD_MS && alarmDue();
 }
 
 State evaluate() {

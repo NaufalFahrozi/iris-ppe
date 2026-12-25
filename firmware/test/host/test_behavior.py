@@ -476,6 +476,51 @@ def test_review_v2(exe):
     ])
 
 
+def test_review_v3(exe):
+    """Empat cacat yang ditemukan tinjauan gabungan 25 Des."""
+    def gate(*rows, end):
+        s = Scenario().cls(3000, 5000, "KOSONG")
+        for a, b, cls, pending in rows:
+            for t in range(a, b, 200):
+                s.det(t, {"person_count": int(cls != "KOSONG"), "persons": [], "pending": pending, "prediction": {"cls": cls, "conf": 0.9}})
+        return run(exe, s.text(end))
+
+    def closes(tr):
+        return [t for t, deg in servo_moves(tr) if deg == 0 and t > 5000]
+
+    def buzzer(s, end):
+        return [int(m[1]) for x in run(exe, s.text(end)) if (m := re.match(r"(\d+) GPIO 23=1$", x)) and int(m[1]) > 10200]
+
+    # Orang baru di tempat orang lama mewarisi riwayat patuhnya, jadi sempat terbaca PATUH dengan pending 1
+    swap = closes(gate((5000, 7000, "PATUH", 0), (7000, 7200, "KOSONG", 0), (7200, 7600, "PATUH", 1), (7600, 9000, "TANPA_HELM", 0), end=9000))
+    passing = closes(gate((5000, 7000, "PATUH", 0), (7000, 7800, "KOSONG", 0), (7800, 8000, "PATUH", 1), (8000, 12000, "KOSONG", 0), end=12000))
+    beside = closes(gate((5000, 6000, "PATUH", 0), (6000, 7000, "PATUH", 1), (7000, 12000, "PATUH", 0), end=12000))
+
+    s = Scenario(ZONE).press(10000, "reset")  # A tanpa APD dibungkam; B tanpa APD masuk di detik 11 dan selalu tertutup A
+    for t in range(4000, 20000, 200):
+        ps = [{"id": 1, "helmet": False, "vest": False, "cls": "TANPA_APD", "violation_s": t / 1000 - 4}]
+        if t >= 11000:
+            ps.append({"id": 2, "helmet": False, "vest": False, "cls": "TANPA_APD", "violation_s": t / 1000 - 11})
+        s.det(t, {"person_count": len(ps), "persons": ps, "prediction": {"cls": "TANPA_APD", "conf": 0.9, "violation_s": t / 1000 - 4}})
+    hidden = buzzer(s, 20000)
+
+    s = Scenario(ZONE).press(10000, "reset").cls(4000, 11000, "TANPA_APD", violation0=0)
+    flicker = buzzer(s.cls(11000, 11200, "TANPA_APD", violation0=0).cls(11200, 17000, "TANPA_HELM", violation0=0.2), 17000)
+
+    tr = gate((5000, 6000, "KOSONG", 1), (6000, 8000, "KOSONG", 0), end=8000)
+    held = [(int(m[1]), json.loads(m[2]).get("held")) for x in tr if (m := re.match(r"(\d+) PUB \S+/status [R-] (.*)", x))]
+    told = [t for t, h in held if h == "people"]
+    cleared = [t for t, h in held if h is None and t >= 6000]
+    return report("tinjauan gabungan", [
+        ("orang lain di tempat orang yang pergi: langsung menutup", bool(swap) and swap[0] <= 7260, swap),
+        ("orang lain yang cuma melintas tidak memperpanjang", bool(passing) and passing[0] <= 7860, passing),
+        ("orang kedua masuk di samping yang patuh: tetap terbuka", bool(beside) and beside[0] >= 10000, beside),
+        ("tanpa APD kedua yang tertutup yang dibungkam: bunyi setelah 1 s", bool(hidden) and 12000 <= hidden[0] <= 12300, hidden[:2]),
+        ("kedip tanpa APD 0,2 s setelah RESET tidak berbunyi", flicker == [], flicker[:2]),
+        ("dashboard langsung tahu izin ditahan dan dilepas", bool(told and cleared) and told[0] <= 5060 and cleared[0] <= 6060, held),
+    ])
+
+
 # ---------- Firmware rakitan fisik: layar pekerja, tanpa mode TEST ----------
 def matrix_word(columns) -> dict:
     """Kata -> gambar 32x8, dihitung terpisah dari firmware dari tabel huruf yang sama."""
@@ -531,7 +576,7 @@ def main(exe, local_exe=None, board_exe=None) -> int:
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
-    bad += test_people_unsure(exe) + test_review_v2(exe)
+    bad += test_people_unsure(exe) + test_review_v2(exe) + test_review_v3(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     if board_exe:

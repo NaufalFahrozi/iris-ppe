@@ -140,7 +140,7 @@ def main() -> None:
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
     fps, last_pub, last_hb, last_log, frames = 0.0, 0.0, 0.0, time.time(), 0
-    last_cls = None  # kelas terakhir yang dikirim
+    last_change = None  # keputusan terakhir yang dikirim
     summary: dict[int, dict] = {}  # status terakhir per track ID (ringkasan akhir)
     t_prev = time.time()
     # Model dijalankan dengan ambang terendah, lalu disaring per kelas (helm/rompi boleh lebih rendah dari person)
@@ -219,12 +219,13 @@ def main() -> None:
             logger.save_frame(now, res.orig_img)
 
         ready, seq = time.perf_counter(), None
-        gap = MIN_PUBLISH_GAP_S if prediction["cls"] != last_cls else 1 / args.rate
+        change = prediction["cls"], payload["pending"] > 0  # yang mengubah keputusan palang dikirim segera
+        gap = MIN_PUBLISH_GAP_S if change != last_change else 1 / args.rate
         if client and now - last_pub >= gap:
             if trace:
                 seq = payload["seq"] = trace.next_seq()
             iris_mqtt.publish_json(client, det_topic, payload)
-            last_pub, last_cls = now, prediction["cls"]
+            last_pub, last_change = now, change
         if trace:
             raw_cls = [max(pr, key=pr.get) for pr in raw] if raw is not None else [cls_from_ppe(a["helmet"], a["vest"]) for a in rule]
             raw_cls = [{"cls": c, "conf": 1.0, "violation_s": 0.0, "probs": None} for c, ok in zip(raw_cls, inside) if ok]
