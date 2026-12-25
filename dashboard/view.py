@@ -207,7 +207,7 @@ def _camera(persons, live, light, now, ports):
               for p in persons]
     # pelanggar dulu, supaya tidak terpotong kalau orangnya banyak
     people.sort(key=lambda p: p["helmet"] and p["vest"])
-    return {"live": live, "count": len(persons), "people": people[:MAX_PEOPLE], "more": max(0, len(people) - MAX_PEOPLE),
+    return {"live": live, "count": len(persons), "people": people[:MAX_PEOPLE],
             "light": f"{light[1] * 100:.0f}%" if live and light and now - light[0] <= DETECTION_STALE_S else None,
             "ports": ports}
 
