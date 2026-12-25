@@ -108,6 +108,20 @@ terbaca HIGH mulai 3,5 V, sedangkan ESP32 mengeluarkan 3,3 V. Karena itu seluruh
 kalau tetap kacau disiapkan penaik tegangan 74HCT125. Terangnya dibatasi `MATRIX_INTENSITY` karena arus USB dibagi dengan
 servo.
 
+**Anggaran daya 5 V (hitungan, belum diukur).** Semuanya lewat satu colokan micro USB ESP32.
+
+| Beban | Arus | Asal angka |
+|---|---|---|
+| ESP32 saat memancarkan WiFi | 240 mA puncak | [Datasheet ESP32](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf), tabel 5-4 |
+| Layar, terang 3 dari 15 | ±130 mA untuk kata terboros | 330 mA per chip kalau semua menyala ([datasheet MAX7219](https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf)), dikali nyala 7/32 dan titik yang menyala di huruf kami |
+| Servo bergerak tanpa beban | 100–250 mA | [Lembar data penjual](https://www.nznelectronics.co.nz/apps/nzn/doc/sg90-micro-servo-9g/46760462090336); barang tiruan bisa lebih besar |
+| Servo macet | ±700 mA | Sama |
+| OLED, satu LED, buzzer | ±60 mA | Perkiraan |
+
+Jumlahnya ±440 mA saat diam, ±680 mA saat palang bergerak, dan ±1,1 A kalau servo macet. Port USB 2.0 laptop hanya
+menjamin 500 mA, jadi untuk demo dipakai charger 5 V 2 A; ESP32 memakai WiFi, sehingga tidak perlu tersambung ke laptop.
+Kalau ESP32 masih restart saat palang bergerak, servo dan layar diberi 5 V terpisah dengan GND disambung.
+
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
 pull-up internal). GPIO 16/17 aman pada modul ESP32-WROOM (DevKitC v4); pada modul WROVER keduanya dipakai PSRAM.
 

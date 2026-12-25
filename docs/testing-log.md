@@ -389,6 +389,8 @@ MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. B
 | J11 | Lama palang mau terbuka lagi setelah data berhenti | Ditahan 2–8 detik sesuai rancangan | Lihat tabel di bawah | Lulus di laptop |
 | J12 | Dashboard dibuka lewat alamat WiFi laptop, lebar layar 390 px (browser di laptop, belum HP asli) | Terbaca tanpa geser ke samping, tidak ada Reset alarm; di `localhost` Reset tetap ada | Sesuai | Lulus di laptop |
 | J13 | Layar pekerja dengan colokan DIN di kanan, sesuai posisinya di kotak | Huruf tegak | 8 dari 8 (`run_host.py`) | Lulus di laptop |
+| J14 | WiFi, broker, atau kamera putus 4 dan 12 detik, lalu kembali | Pulih sendiri tanpa ada yang dinyalakan ulang | 18 dari 18 pulih. Lihat tabel di bawah | Lulus di laptop |
+| J15 | Tanpa kamera: `sim_publisher.py` skenario `demo` dan `zone-escalation`, kabel D33 dilepas | Palang naik untuk orang patuh, ditolak untuk yang tidak; zona 3 dan 8 detik; `FAULT` setelah simulator berhenti | Sesuai di kedua mode | Lulus di laptop |
 
 **J10.** Webcam tiruan 640×480 30 FPS, broker lokal, ESP32 virtual, 45 detik per putaran, urutannya lama, baru, baru, lama.
 "Lama" = commit `07177b7`, "baru" = `f365445`.
@@ -412,7 +414,25 @@ Karena kameranya yang jadi batas, tidak ada bagian program yang perlu dipercepat
 
 Versi baru memang lebih lambat di sini. Itu harga supaya antrean pesan lama tidak membuka palang (J1).
 
-Ukuran `esp32dev` sekarang 1.241.069 byte (63,1% dari 1.966.080), RAM statis 52.308 byte. `esp32cek` 374.191 byte.
+**J14.** Broker Mosquitto di laptop, ESP32 virtual, jam asli, tiga kali per kasus. Selama putus, orang patuh terus dikirim
+atau terus berdiri di depan kamera tiruan. Untuk kamera, YOLO dan classifier-nya asli.
+
+| Yang putus | Lama putus | Palang naik lagi setelah tersambung |
+|---|---|---|
+| WiFi ESP32 | 4 detik | 3,4–5,2 detik |
+| WiFi ESP32 | 12 detik | 4,3 detik |
+| Broker | 4 detik | 5,2–9,9 detik |
+| Broker | 12 detik | 8,3 detik |
+| Kamera | 4 detik | 2,3 detik |
+| Kamera | 12 detik | 3,7–4,0 detik |
+
+Dashboard juga tersambung lagi sendiri setelah broker kembali (6 dari 6). WiFi dan TLS di sini tiruan (1,2 dan 0,9 detik), jadi
+angka di board pasti berbeda.
+
+Di tiga putaran kamera putus 12 detik, palang masih sempat naik sekali, 1,0 detik setelah gambar terakhir. Itu sesuai
+rancangan: izin boleh memakai data yang umurnya sampai 2 detik (`GRANT_FRESH_MS`). Sesudah itu palang tidak naik lagi.
+
+Ukuran `esp32dev` sekarang 1.240.893 byte (63,1% dari 1.966.080), RAM statis 52.308 byte. `esp32cek` 374.043 byte.
 
 **Batas yang diketahui.** Orang kedua yang masuk setelah palang terbuka baru ketahuan sekitar 1 detik kemudian. Kalau
 listriknya putus saat palang terbuka, servo kehilangan tenaga dan palang tidak menutup sendiri.
