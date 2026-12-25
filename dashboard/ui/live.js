@@ -146,7 +146,7 @@ export function createLive(actions) {
       el.classList.toggle("ghost", !p);
       el.style.left = `${100 * (p ? p.x : 0.5)}%`;
       dress(el.querySelector(".worker"), p ?? { helmet: true, vest: true });
-      if (p) tag(el.querySelector(".tag"), d.board.tone === "off" ? "off" : p.lack.length ? "stop" : "ok", p.tag, d.mode === "zone" && d.people.length > 1 ? p.seconds : 0);
+      if (p) tag(el.querySelector(".tag"), p.lack.length && d.board.tone !== "off" ? "stop" : d.board.tone === "off" || d.dark ? "off" : "ok", p.tag, d.mode === "zone" && d.people.length > 1 ? p.seconds : 0);
     });
     $(".note").hidden = d.sim;  // label "Data simulasi" sudah ada di bilah atas
     text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
