@@ -111,8 +111,7 @@ export function createLive(actions) {
     const done = hushed === now;
     if (!done) hushed = "";
     $(".hush").disabled = done;
-    const place = root.dataset.mode === "zone" ? "zona" : "gerbang";
-    text($(".hush"), done ? `Bunyi ${place} didiamkan` : `Diamkan bunyi ${place}`);
+    text($(".hush"), done ? "Bunyi diam sampai pelanggaran ini selesai" : `Diamkan bunyi ${root.dataset.mode === "zone" ? "zona" : "gerbang"}`);
   }
 
   // Pengaman saja: semua kata putusan muat di ukuran yang sama, kecuali hurufnya belum termuat
@@ -156,8 +155,8 @@ export function createLive(actions) {
     text($(".timer span"), d.timer?.label);
 
     if (d.mode !== "zone") return;
-    // Rel dari 0 sampai 3 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
-    const z = d.zone, end = z.alarm + 3, at = z.known ? Math.min(z.seconds / end, 1) : 0;
+    // Rel dari 0 sampai 4 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
+    const z = d.zone, end = z.alarm + 4, at = z.known ? Math.min(z.seconds / end, 1) : 0;
     root.dataset.phase = !z.known || !z.seconds ? "calm" : z.seconds >= z.alarm || d.board.tone === "stop" ? "alarm" : z.seconds >= z.warn ? "warn" : "early";
     $(".fill").style.transform = `scaleX(${at})`;
     $(".t-warn").style.left = `${(100 * z.warn) / end}%`;
@@ -239,7 +238,7 @@ export function createLive(actions) {
     text($(".c-fps"), fps === null ? "belum ada data" : `${fps} gambar per detik`);
 
     text($(".m-name"), [model.name || "scikit-learn", model.score].filter(Boolean).join(", "));
-    text($(".m-class b"), model.cls ?? "Belum ada data");
+    text($(".m-class b"), explain.who ? explain.for : model.cls ?? "Belum ada data");
     text($(".m-class span"), model.cls === null || model.empty ? "" : model.shift || (model.conf === null ? "" : `yakin ${model.conf}%`));
     sync($(".chances"), model.probs, () => html(`<div class="chance"><span></span><i></i><b></b></div>`), (el, p) => {
       el.classList.toggle("chosen", p.chosen);
@@ -247,10 +246,10 @@ export function createLive(actions) {
       text(el.querySelector("b"), p.pct === null ? "" : `${p.pct}%`);
       el.querySelector("i").style.setProperty("--p", p.p ?? 0);
     });
-    text($(".reasons caption"), explain.rows.length ? `${explain.for}. Yang paling menentukan:` : explain.note);
+    text($(".reasons caption"), explain.rows.length ? explain.who || camera.count === 1 ? "Yang paling menentukan:" : `${explain.for}. Yang paling menentukan:` : explain.note);
     sync($(".reasons tbody"), explain.rows.slice(0, 3), () => html(`<table><tr><td></td><td></td></tr></table>`).querySelector("tr"), (el, r) => {
       text(el.children[0], r.say);
-      text(el.children[1], r.pro >= r.con ? "menguatkan" : "melemahkan");
+      text(el.children[1], r.pro ? "menguatkan" : "melemahkan");
     });
 
     text($(".d-board h2"), root.dataset.mode === "zone" ? "Kotak zona" : "Kotak gerbang");

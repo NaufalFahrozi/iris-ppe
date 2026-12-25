@@ -13,8 +13,7 @@ const MARKUP = `
     <figure class="compare"><figcaption>Dibanding cara lain, data uji yang sama</figcaption>
       <table><thead><tr><th></th><th class="num">Akurasi</th><th class="num">Presisi</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody></tbody></table>
       <p class="hint">Presisi, recall, dan F1 adalah rata-rata empat kelas.</p>
-      <figcaption class="second">Akurasi menurut cahaya di gambar</figcaption><div class="spans light"></div>
-      <p class="hint">Data uji dibagi tiga sama banyak, dari gambar paling gelap ke paling terang.</p></figure>
+      <p class="say reason"></p><p class="say weakest"></p></figure>
   </div>
   <section class="session"><header><h2>30 menit terakhir</h2><span class="simulated">Data simulasi</span></header>
     <p class="hint">Kelas yang dipilih model. Kosong berarti tidak ada orang, arsiran berarti tidak ada data kamera.</p><div class="lanes"></div><p class="ticks"></p></section>
@@ -50,20 +49,21 @@ export function createModel(actions) {
           Object.assign(i.style, { left: `${r.left}%`, width: `${r.width}%` });
         });
       });
+      text(el.querySelector(".cut"), `Garis putus: batas gelap, ${d.session.dark}%`);
       el.line.update(gaps(n.light), d.session.dark);
     });
     sync($(".ticks"), d.session.ticks, () => document.createElement("span"), (el, t) => { text(el, t.label); el.style.left = `${t.at}%`; el.classList.toggle("first", t.at < 4); });
   }
 
   function lane() {
-    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar <span>Garis putus: batas gelap</span></p></div>`);
+    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar <span class="cut"></span></p></div>`);
     el.line = percentLine();
     el.append(el.line);
     return el;
   }
 
   function evaluation(d) {
-    text($(".basis"), d.basis);
+    for (const key of ["basis", "reason", "weakest"]) text($(`.${key}`), d[key]);
     const head = $(".matrix thead");
     head.replaceChildren(...html(`<table><tr><th></th><th colspan="${d.classes.length}">Tebakan model</th><th></th></tr><tr><th>Kenyataan</th></tr></table>`).querySelectorAll("tr"));
     for (const c of [...d.classes, "Tepat"]) head.lastElementChild.append(cell("th", c));
@@ -80,11 +80,6 @@ export function createModel(actions) {
     sync($(".compare tbody"), d.compare, () => document.createElement("tr"), (tr, m) => {
       tr.className = m.used ? "used" : "";
       tr.replaceChildren(cell("th", m.used ? `${m.name}, dipakai` : m.name), ...m.values.map((v) => cell("td", typeof v === "number" ? comma(v, 3) : "–", "num")));
-    });
-    sync($(".light"), d.light, () => html(`<div><span></span><i></i><b></b></div>`), (el, g) => {
-      text(el.querySelector("span"), `${g.name}, ${Math.round(100 * g.lo)}–${Math.round(100 * g.hi)}%`);
-      text(el.querySelector("b"), `${Math.round(100 * g.acc)}%`);
-      el.querySelector("i").style.setProperty("--p", g.acc);
     });
   }
 }

@@ -3,7 +3,6 @@
 #   uv pip install -r requirements.txt
 ultralytics==8.4.191
 paho-mqtt==2.1.0
-plotly==7.1.0
 python-dotenv==1.2.4
 kaggle==2.2.5
 streamlit==1.68.0

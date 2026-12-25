@@ -18,7 +18,8 @@ from starlette.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import api as api_module  # noqa: E402
 from api import Api, expand_units  # noqa: E402
-from hub import Hub, NODE_TITLE, SCENES, options  # noqa: E402
+from hub import Hub, NODE_TITLE, options  # noqa: E402
+from sim import SCENES  # noqa: E402
 import recap  # noqa: E402
 from store import MqttSource  # noqa: E402
 

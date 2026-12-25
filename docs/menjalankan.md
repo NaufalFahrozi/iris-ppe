@@ -66,10 +66,10 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Cek kabel rakitan: semua keluaran menyala bergiliran, tanpa WiFi dan kamera | `pio run -d firmware -e esp32cek -t upload` |
 | Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
 | Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
-| Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_view.py`, masing-masing dengan `.venv\Scripts\python` |
+| Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_*.py`, masing-masing dengan `.venv\Scripts\python` |
 | Firmware di ESP32 tiruan (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
-| Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa Reset alarm, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
+| Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
 | Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Bawaannya 0,7, supaya rambut gelap tidak dikira helm |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
 

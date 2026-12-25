@@ -16,7 +16,6 @@
 <img src="https://img.shields.io/badge/scikit--learn-classifier-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn">
 <img src="https://img.shields.io/badge/MQTT-TLS-660066?logo=mqtt&logoColor=white" alt="MQTT lewat TLS">
 <img src="https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit">
-<img src="https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white" alt="Plotly">
 <img src="https://img.shields.io/badge/Wokwi-simulasi-2D9C6F" alt="Wokwi">
 <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
 <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Lisensi AGPL-3.0">
@@ -200,7 +199,7 @@ Komponen yang bertambah di Stage 4 cuma satu, layar besar untuk pekerja. Selebih
 | Umur gambar kamera saat diproses (median) | 38 ms | 19 ms | webcam tiruan 30 FPS |
 | Flash firmware, fitur sama | 1.228.825 byte | 1.197.021 byte | hasil build |
 
-Selain itu, dashboard dirombak supaya satu layar menceritakan jalan pikirannya dari kamera sampai palang, dan
+Selain itu, dashboard dibuat ulang supaya petugas langsung tahu apa yang terjadi dan apa yang harus dilakukan, dan
 gerbang tetap bekerja saat internet putus karena laptop bisa jadi broker sendiri.
 
 > [!IMPORTANT]
@@ -335,7 +334,7 @@ iris-ppe/
 ├── training/        # training dan evaluasi YOLO, serta training classifier sklearn
 ├── firmware/        # firmware ESP32 (PlatformIO), rangkaian Wokwi, dan uji otomatis
 ├── broker/          # broker MQTT lokal di laptop, supaya gerbang jalan tanpa internet
-├── dashboard/       # dashboard Streamlit + Plotly, mode live dan simulasi
+├── dashboard/       # dashboard Streamlit dengan layar buatan sendiri, mode live dan simulasi
 ├── stage3-hardware/ # panduan rakit fisik, sketch tes komponen, dan uji mode zona (skrip + data)
 ├── data/ppe-clf/    # tempat CSV rekaman dataset classifier (tanpa gambar atau wajah)
 ├── docs/            # desain, log uji, kontribusi, dan aset laporan

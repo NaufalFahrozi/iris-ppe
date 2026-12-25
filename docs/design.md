@@ -27,7 +27,7 @@ flowchart LR
         MAT[Layar MAX7219 32x8<br/>untuk pekerja]
         SER[Serial Monitor]
     end
-    DASH[Dashboard Streamlit<br/>paho-mqtt + Plotly]
+    DASH[Dashboard Streamlit<br/>paho-mqtt]
 
     CAM --> YOLO -->|detection, explain, heartbeat| BROKER --> LOGIC
     BTN --> LOGIC
@@ -392,7 +392,7 @@ ESP32 tidak berubah. ESP32 tidak berlangganan topic ini.
   berlawanan (di contoh, helm yang hilang muncul di beberapa fitur). Baca sebagai "cara model menghitung", bukan sebab.
 - Tidak ada pesan kalau area kosong, mode aturan geometri, atau modelnya bukan StandardScaler + LogisticRegression.
   Penerima perlu memakai umur `ts`, bukan menganggap pesan terakhir masih berlaku.
-  Di dashboard, panel "Ciri yang dibaca" lalu hanya menjelaskan 17 fitur yang dipakai.
+  Di dashboard, bagian Model di Rincian menampilkan tiga ciri yang paling menentukan.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -415,51 +415,56 @@ memutus koneksi; jalankan satu simulasi saja.
 
 ## 6. Dashboard (`dashboard/`)
 
-**Streamlit** (`python -m streamlit run dashboard/app.py`, http://localhost:8501), menggantikan Plotly Dash stage 2.
-Di Stage 4 tampilannya disusun ulang supaya orang yang baru melihat langsung paham kenapa gerbang terbuka atau
-terkunci. Lima halaman, dipilih dari baris atas:
+**Streamlit** (`python -m streamlit run dashboard/app.py`, http://localhost:8501). Di Stage 4 layarnya dibuat ulang:
+Streamlit tetap jadi server dan pintu masuknya, sedangkan tampilannya digambar modul JavaScript kecil di `dashboard/ui/`
+tanpa library tambahan. Data didorong ke browser (server-sent events) begitu ada pesan baru, jadi halaman tidak digambar
+ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanpa internet.
 
 | Halaman | Isi | Sumber data |
 |---|---|---|
-| Gerbang masuk, Zona kerja A | Satu layar 16:9 tanpa scroll. Papan putusan di atas (status, alasan, APD yang kurang, palang atau rel waktu 3 dan 8 detik), lalu empat langkah: **kamera melihat → ciri yang dibaca → model memutuskan → ESP32 menjalankan**. Di bawah: pita status 2 menit, hitungan sesi, dan keadaan node satunya | `status`, `detection`, `explain`, `heartbeat` |
-| Riwayat | Kepatuhan, pelanggaran, kelas model, dan cahaya kamera selama 2 sampai 30 menit terakhir; 15 event terbaru | memori |
-| Rekap K3 | Pelanggaran per jam menurut APD yang kurang, lama pelanggaran di zona, jam paling rawan, log event, unduh CSV (event dan rekap per jam) | `dashboard/data/events.csv` |
-| Model | Perbandingan model, nilai per kelas, confusion matrix, akurasi menurut cahaya, feature importance | `docs/assets/classifier/` |
+| Gerbang masuk, Zona kerja A | Satu papan putusan (keadaan, alasan, tindakan petugas, hitungan detik), gambar kamera dengan palang sebagai bingkainya, dan empat kejadian terakhir. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, ciri yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
+| Rekap K3 | Rangkuman satu kalimat, pelanggaran per jam menurut APD yang kurang, lama kejadian di zona, catatan kejadian, unduh CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
+| Model | Tebakan dibanding kenyataan, perbandingan dengan cara lain, akurasi menurut cahaya, dan kelas yang dipilih 30 menit terakhir | `docs/assets/classifier/metrics.json` dan memori |
 
 Aturan tampilannya:
 
-- **Papan putusan mengikuti `status` dari ESP32, bukan tebakan model.** Kalau keduanya beda sesaat, papan tetap
-  menunjukkan keadaan alat. LED, buzzer, dan OLED di layar diturunkan dari `state` itu dengan aturan yang sama seperti
-  firmware; ESP32 tidak mengirim isi OLED-nya, jadi `oled_lines` di `view.py` harus ikut diubah kalau teks firmware
-  berubah.
-- Yang tidak ada datanya ditulis "belum ada data". Data kamera dianggap basi setelah 3 s, status ESP32 setelah 15 s.
-  Kalau halaman terputus dari server Streamlit, tampilannya ditutup tulisan "Tampilan berhenti diperbarui".
-- Hijau, kuning, dan merah hanya untuk status, selalu bersama tulisan dan bentuk (palang, garis coret, tanda centang).
-  Seri grafik memakai biru, oranye, dan hijau toska yang lolos validator palet buta warna (ΔE CVD terkecil 12,1).
-- Batas 3 s, 8 s, dan fail-safe dibaca dari `firmware/src/config.h`, jadi tidak ada dua sumber angka.
-- "Lama pelanggaran" dihitung dari event `warning`/`alarm` sampai `cleared` di zona. Yang terputus oleh `fault` tidak
-  dihitung. Gerbang tidak ikut karena ESP32 tidak mencatat kapan orang yang ditolak pergi.
+- **Papan putusan mengikuti `status` dari ESP32, bukan tebakan model.** LED, buzzer, dan OLED di Rincian diturunkan dari
+  `state` itu dengan aturan yang sama seperti firmware; ESP32 tidak mengirim isi OLED-nya, jadi `oled_lines` di `view.py`
+  harus ikut diubah kalau teks firmware berubah.
+- Semua kalimat dibuat di `view.py`, bukan di JavaScript, supaya bisa diuji tanpa browser.
+- Data kamera dianggap basi setelah 3 s, status ESP32 setelah 15 s. Kalau gambarnya berhenti atau alatnya putus, papannya
+  bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.
+- Kalau kecerahan gambar di bawah 0,15, papan memberi peringatan dan minta petugas memeriksa langsung. Palangnya tetap
+  mengikuti hasil kamera; dashboard tidak pernah ikut memutuskan. Dasar angkanya ada di log pengujian.
+- Hijau, kuning, dan merah hanya untuk status, selalu bersama kata dan bentuk. Grafik memakai abu-abu dan biru.
+- Batas 3 s, 8 s, 5 s, dan fail-safe dibaca dari `firmware/src/config.h`, jadi tidak ada dua sumber angka.
+- "Lama kejadian" dihitung dari event `warning`/`alarm` sampai `cleared` di zona. Yang terputus gangguan tidak dihitung.
+  Gerbang tidak ikut karena ESP32 tidak mencatat kapan orang yang ditolak pergi. Pelanggaran di Rekap berarti satu
+  penolakan atau satu alarm, bukan satu orang.
+- Dashboard juga mencatat sendiri `offline` dan `online` ke `events.csv` saat ESP32 putus dan kembali.
+- Perangkat lain di jaringan yang sama cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera.
 
 | File | Isi |
 |---|---|
-| `app.py`, `app.css` | Halaman, navigasi, dan gaya |
-| `view.py` | Mengubah data mentah menjadi isi tampilan langsung (tanpa Streamlit, jadi bisa diuji) |
-| `live/` | Komponen tampilan langsung (HTML, CSS, JS); elemennya diperbarui di tempat, jadi tidak berkedip |
+| `app.py`, `page.py`, `hub.py` | Pintu masuk Streamlit, halaman pembungkus, dan sumber data (MQTT atau simulasi) |
+| `api.py` | Alamat `/iris/...`: aliran data, rekap, CSV, dan perintah |
+| `view.py` | Mengubah data mentah menjadi isi layar gerbang dan zona |
+| `recap.py`, `history.py` | Isi halaman Rekap K3 dan Model, serta hitungannya |
 | `store.py` | `Store` = data di memori (30 menit) + log ke `events.csv`; `MqttSource` = langganan broker, menyambung ulang sendiri |
-| `history.py`, `charts.py` | Hitungan rekap K3 dan grafik Plotly |
 | `rules.py` | Batas waktu, nama state, dan nama event |
 | `sim.py` | Simulator di dalam proses untuk mode Simulasi |
-| `test_view.py` | Uji tanpa browser dan broker |
+| `ui/` | Tampilan: `main.js` (kerangka), `live.js`, `recap.js`, `model.js`, `charts.js`, `worker.js` (gambar orang), `style.css` |
+| `test_view.py`, `test_recap.py`, `test_api.py` | Uji tanpa browser dan broker |
 
-**Simulasi** (`-- --sim`, atau dari panel kiri) memakai data contoh, tidak menulis `events.csv`, dan selalu ditandai
-"SIMULASI" di papan dan baris atas. Satu keadaan bisa ditahan untuk latihan demo, misalnya "Tanpa helm" atau "Server
-vision mati". Tanda yang sama muncul di mode Live kalau datanya dari `sim_publisher.py`.
+**Simulasi** (`-- --sim`, atau lewat ikon pengaturan di kanan atas) memakai data contoh, tidak menulis `events.csv`, dan
+selalu diberi label "Data simulasi". Satu keadaan bisa ditahan untuk latihan demo, misalnya "Tanpa helm" atau "Server
+vision mati". Label yang sama muncul di mode Live kalau datanya dari `sim_publisher.py`.
 
 ### 6.1 Pratinjau kamera
 
 Bawaannya mati. Nyalakan dengan `run_vision.py --preview-port 8765`; untuk node kedua di laptop yang sama pakai 8766.
-Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa pratinjau, langkah 1 menampilkan
-siluet orang beserta APD-nya.
+Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa pratinjau, orangnya digambar
+dari data deteksi beserta APD-nya.
 
 - Hanya terikat ke `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Permintaan dari situs lain ditolak.
 - Gambar hanya ada di memori: tidak ditulis ke disk dan tidak lewat MQTT.

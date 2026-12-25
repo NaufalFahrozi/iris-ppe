@@ -41,7 +41,7 @@ Hasilnya dicatat di [testing-log.md](testing-log.md).
 | T4 | Dua orang, satu tanpa helm | Palang tetap tertutup, layar pekerja `PAKAI` dan `HELM` |
 | T5 | Palang sedang terbuka, lalu orang tanpa APD masuk | Palang menutup dan buzzer berbunyi. Orang baru dinilai setelah ±1 detik terlihat |
 | T6 | Zona: lepas helm dan tunggu | Di bawah 3 detik tetap `AMAN`; 3 detik LED kuning; 8 detik LED merah dan buzzer; helm dipakai lagi, kembali `AMAN` |
-| OV | Saat alarm bunyi, tekan `RESET` di alat atau **Reset alarm** di dashboard | Buzzer diam, palang tetap tertutup |
+| OV | Saat alarm bunyi, tekan `RESET` di alat atau **Diamkan bunyi** di dashboard | Buzzer diam, palang tetap tertutup |
 
 Deteksi paling stabil kalau orangnya menghadap kamera, helmnya berwarna terang, dan rompinya reflektif.
 

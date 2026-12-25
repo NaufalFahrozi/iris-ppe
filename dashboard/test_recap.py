@@ -14,13 +14,11 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import store as store_module  # noqa: E402  (adds vision/ to sys.path)
 from store import RECENT_EVENTS, Store  # noqa: E402
 
 import history  # noqa: E402
 import recap  # noqa: E402
 import rules  # noqa: E402
-import sim as sim_module  # noqa: E402
 import view  # noqa: E402
 from hub import NODE_TITLE  # noqa: E402
 from sim import SCENES, Simulator, past_events, past_people  # noqa: E402
@@ -128,7 +126,7 @@ def test_point_out_guidance_for_one_to_four_people():
     v2 = view.build(s2.latest(), "gate1", T)
     assert_json_safe(v2)
     assert [(p["id"], p["side"], p["x"]) for p in v2["people"]] == [(1, "kiri", 0.0), (2, "kanan", 1.0)]
-    assert v2["board"]["reason"] == "Di kanan tanpa helm"
+    assert v2["board"]["reason"] == "Orang di kanan gambar tanpa helm"
     assert v2["board"]["detail"].startswith("Minta ia memakai helm.")
 
     # 2 people both missing same item -> "Keduanya tanpa ..."
@@ -148,7 +146,7 @@ def test_point_out_guidance_for_one_to_four_people():
         ]
     )
     assert view._point_out(spots_2_diff, ["helmet", "vest"]) == (
-        "Di kiri tanpa helm, di kanan tanpa rompi",
+        "Di kiri gambar tanpa helm, di kanan tanpa rompi",
         "melengkapi APD",
     )
 
@@ -168,8 +166,8 @@ def test_point_out_guidance_for_one_to_four_people():
     v3 = view.build(s3.latest(), "zoneA", T)
     assert_json_safe(v3)
     assert [p["side"] for p in v3["people"]] == ["kiri", "tengah", "kanan"]
-    assert v3["board"]["reason"] == "Di tengah tanpa rompi"
-    assert v3["board"]["detail"] == "Hubungi pengawas zona agar ia memakai rompi."
+    assert v3["board"]["reason"] == "Orang di tengah gambar tanpa rompi"
+    assert v3["board"]["detail"] == "Hubungi pengawas zona, minta orangnya memakai rompi."
 
     spots_3_all = view._spots(
         [
@@ -617,7 +615,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_esp = view.build(snap_esp, "gate1", now)
     assert_json_safe(v_esp)
     assert v_esp["board"]["tone"] == "off"
-    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "2 kotak terputus"}
+    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "2 kotak alat terputus"}
 
     # server -> after FAILSAFE_S, ESP32 reports FAULT and health reports camera stopped
     sim.scene = "server"

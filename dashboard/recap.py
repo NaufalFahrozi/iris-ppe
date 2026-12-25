@@ -51,10 +51,10 @@ def summary(df: pd.DataFrame, span: str) -> dict:
     parts = [f"{n} {what}" for n, what in ((denied, "ditolak di gerbang"), (alarm, "alarm di zona")) if n]
     lines = [f"{' dan '.join(parts)}."[:1].upper() + f"{' dan '.join(parts)}."[1:]]
     granted = int((df["type"] == "granted").sum())
-    if granted:
-        lines.append(f"Palang terbuka {granted} kali.")
+    if granted and denied:
+        lines.append(f"{100 * denied / (granted + denied):.0f}% dari {granted + denied} keputusan di gerbang ditolak.")
     if span != "sesi" and per.max() < total and (per == per.max()).sum() == 1:
-        lines.append(f"Pelanggaran terbanyak pukul {per.idxmax():02d}.00–{per.idxmax():02d}.59, {int(per.max())} kejadian.")
+        lines.append(f"Pelanggaran terbanyak pukul {per.idxmax():02d}.00\u2060–\u2060{per.idxmax():02d}.59, {int(per.max())} kejadian.")
     if len(episodes):
         lines.append(f"Di zona, separuh kejadian selesai dalam {_seconds(episodes['seconds'].median())}, paling lama "
                      f"{_seconds(episodes['seconds'].max())}.")
@@ -109,7 +109,7 @@ MONTHS = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
 
 
 def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[dict]:
-    """Catatan terbaru di atas. Lama pelanggaran baru diketahui saat patuh kembali, jadi hanya ditulis di baris itu."""
+    """Catatan terbaru di atas. Lama pelanggaran baru diketahui saat selesai, jadi hanya ditulis di baris itu."""
     lasted = {} if episodes is None else {(e.node, e.end): e.seconds for e in episodes.itertuples()}
     rows = []
     for e in df.iloc[::-1].head(limit).itertuples():
@@ -117,9 +117,9 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
         count = "" if device or pd.isna(e.person_count) else str(e.person_count).removesuffix(".0")
         seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
-                     "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)),
+                     "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)) + (f", {_seconds(seconds)}" if seconds is not None else ""),
                      "what": "" if device else history.KINDS.get(e.missing, ""),
-                     "count": count, "seconds": "" if seconds is None else _seconds(seconds)})
+                     "count": count})
     return rows
 
 
@@ -129,9 +129,6 @@ def hours_csv(df: pd.DataFrame) -> str:
 
 
 # ---------- Halaman Model ----------
-# Kelompok cahaya di metrics.json membagi data uji menjadi tiga sama banyak, bukan menurut ambang terang yang tetap
-LIGHT_NAME = {"redup": "Paling gelap", "sedang": "Tengah", "terang": "Paling terang"}
-
 
 def _date(value) -> str:
     stamp = pd.to_datetime(value, errors="coerce")
@@ -166,19 +163,17 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     if weak != "PATUH" and ok_at is not None:  # salah nama kelas tidak sama bahayanya dengan salah dianggap patuh
         row = matrix[classes.index(weak)]
         note = f", tapi {sum(row) - row[ok_at]} dari {sum(row)} tetap dianggap kurang APD"
-    lines.append(f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}.")
+    weakest = f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}."
+    reason = ""
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
-        lines.append("Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini.")
+        reason = "Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini, tapi tidak memberi persentase yakin dan alasan tiap keputusan."
     # Pembagian per segmen rekaman membuat orang yang sama ada di data latih dan data uji
-    basis = "Satu baris adalah satu orang di satu gambar."
     if "segmen" in str(metrics.get("split")):
-        basis += " Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui."
-    groups = metrics.get("accuracy_by_brightness") or []
+        lines.append("Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui.")
+    basis = "Satu baris adalah satu orang di satu gambar. Di gerbang, keputusan diambil dari rata-rata 1 detik."
     return {**out, "ready": True, "ok_at": ok_at, "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
-            "lines": lines, "basis": basis, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
-            "recall": [report[c]["recall"] for c in classes], "compare": rows,
-            "light": [{"name": LIGHT_NAME.get(g.get("group"), str(g.get("group", "")).capitalize()), "lo": g.get("min", 0), "hi": g.get("max", 0),
-                       "n": g.get("n"), "acc": g.get("accuracy")} for g in groups]}
+            "lines": lines, "basis": basis, "weakest": weakest, "reason": reason, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
+            "recall": [report[c]["recall"] for c in classes], "compare": rows}
 
 
 def model_session(snap, nodes, titles, now: float) -> dict:

@@ -26,7 +26,8 @@ from starlette.responses import FileResponse, JSONResponse, Response, StreamingR
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from hub import MODES, NODE_SHORT, NODE_TITLE, SCENES, Hub  # menambahkan vision/ ke sys.path, jadi harus lebih dulu
+from hub import MODES, NODE_SHORT, NODE_TITLE, Hub  # menambahkan vision/ ke sys.path, jadi harus lebih dulu
+from sim import SCENES
 
 import recap
 import view
@@ -96,7 +97,8 @@ class Api:
                           metrics=view.load_metrics())
         broker = self.hub.broker_up(source)
         fps = view.number((snap["heartbeat"] or {}).get("fps")) if view.vision_on(snap, now) else None
-        return {**data, "sim": data["sim"] or mode == "sim", "clock": time.strftime("%H.%M.%S", time.localtime(now)),
+        on = sum(view.node_state(snap, n, now) not in (None, "OFFLINE") for n in self.hub.opt.nodes)
+        return {**data, "online": f"{on} kotak alat tersambung", "sim": data["sim"] or mode == "sim", "clock": time.strftime("%H.%M.%S", time.localtime(now)),
                 "health": view.health(snap, node, now, broker), "fps": None if fps is None else round(fps),
                 "scene": getattr(source, "scene", None), "log_error": bool(store.log_error),
                 "points": [{"node": n, "title": NODE_TITLE[n], "seen": n in snap["nodes"], "alive": view.node_state(snap, n, now) not in

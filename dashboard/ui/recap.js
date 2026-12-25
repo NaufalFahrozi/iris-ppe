@@ -11,13 +11,13 @@ const MARKUP = `
   </div>
   <div class="lead"><div><h1></h1><p class="lines"></p></div><button type="button" class="copy">Salin rangkuman</button></div>
   <div class="split">
-    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div><p class="hint">Dihitung per penolakan atau alarm menurut kamera, bukan per orang.</p></figure>
+    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div><p class="hint">Dihitung per penolakan atau alarm menurut kamera, bukan per orang. Helm dan rompi bisa kurang pada dua orang yang berbeda.</p></figure>
     <figure class="side-chart"><figcaption>Lama kejadian di zona</figcaption><div class="spans"></div><p class="hint"></p></figure>
   </div>
   <figure class="comply"><figcaption>Orang dengan helm dan rompi lengkap, per menit</figcaption></figure>
   <section class="log">
     <header><h2>Catatan kejadian</h2><p class="count"></p><a class="get" data-what="event" download>Unduh catatan (CSV)</a><a class="get" data-what="jam" download>Unduh rekap per jam (CSV)</a></header>
-    <div class="scroll"><table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kejadian</th><th>APD kurang</th><th class="num">Orang di area</th><th class="num">Lama</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kejadian</th><th>APD kurang</th><th class="num">Orang di area</th></tr></thead><tbody></tbody></table></div>
     <button type="button" class="all"></button>
   </section>
 </section>`;
@@ -99,8 +99,8 @@ export function createRecap(actions) {
   function log() {
     $(".all").hidden = rows.length <= SHORT;
     text($(".all"), all ? `Tampilkan ${SHORT} terbaru saja` : `Tampilkan ${rows.length} catatan`);
-    sync($("tbody"), all ? rows : rows.slice(0, SHORT), () => html(`<table><tr><td></td><td></td><td><i class="m"></i><span></span></td><td></td><td class="num"></td><td class="num"></td></tr></table>`).querySelector("tr"), (tr, e) => {
-      [e.time, e.node, null, e.what, e.count, e.seconds].forEach((v, i) => { if (i !== 2) text(tr.children[i], v); });
+    sync($("tbody"), all ? rows : rows.slice(0, SHORT), () => html(`<table><tr><td></td><td></td><td><i class="m"></i><span></span></td><td></td><td class="num"></td></tr></table>`).querySelector("tr"), (tr, e) => {
+      [e.time, e.node, null, e.what, e.count].forEach((v, i) => { if (i !== 2) text(tr.children[i], v); });
       setMark(tr.querySelector(".m"), e.tone);
       text(tr.querySelector("span"), e.label);
     });

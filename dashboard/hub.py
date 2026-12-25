@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from store import HISTORY_S, MqttSource, Store  # noqa: E402  (menambahkan vision/ ke sys.path)
 
-from sim import SCENES, Simulator  # noqa: E402
+from sim import Simulator  # noqa: E402
 
 NODE_TITLE = {"gate1": "Gerbang masuk", "zoneA": "Zona kerja A"}  # sama dengan firmware/src/config.h
 NODE_SHORT = {"gate1": "Gerbang", "zoneA": "Zona A"}  # untuk tab di layar HP

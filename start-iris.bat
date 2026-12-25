@@ -101,7 +101,7 @@ if errorlevel 1 (
   start "IRIS Dashboard" cmd /k ""%PY%" -m streamlit run dashboard\app.py %DASHARGS%"
   ping -n 7 127.0.0.1 >nul
 ) else (
-  echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti di sidebar dashboard.
+  echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti lewat ikon pengaturan di kanan atas.
 )
 start "" "%DASH%"
 exit /b

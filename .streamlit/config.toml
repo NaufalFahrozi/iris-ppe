@@ -11,7 +11,7 @@ gatherUsageStats = false
 [theme]
 base = "light"
 primaryColor = "#1763a6"
-backgroundColor = "#ffffff"  # panel; dasar halaman diatur di dashboard/app.css
+backgroundColor = "#ffffff"  # layar IRIS sendiri diatur di dashboard/ui/style.css
 secondaryBackgroundColor = "#eef1f3"
 textColor = "#16202a"
 borderColor = "#b9c2c8"

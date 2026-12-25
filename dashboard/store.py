@@ -30,6 +30,7 @@ import paho.mqtt.client as mqtt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vision"))
 import iris_mqtt  # noqa: E402  (konfigurasi broker & prefix dari .env)
+from rules import DARK  # noqa: E402
 
 DATA_DIR = Path(os.getenv("IRIS_DATA_DIR") or Path(__file__).resolve().parent / "data")  # diganti saat uji
 EVENT_CSV = DATA_DIR / "events.csv"
@@ -101,7 +102,6 @@ class Store:
         self.brightness: deque = deque()         # (t, node, kecerahan frame kamera 0..1)
         self.predictions: deque = deque()        # (t, node, {"cls","conf","model",...})
         self.states: deque = deque()             # [mulai, node, state, terakhir terlihat]
-        self.totals: dict[str, dict] = {}        # node -> hitungan sejak dashboard dibuka (tidak ikut dipangkas)
         self.latest_brightness: dict[str, tuple] = {}  # node -> (waktu terima, kecerahan)
         self.latest_prediction: dict[str, dict] = {}   # node -> prediksi terakhir (+ "_rx")
         self.latest_persons: dict[str, tuple] = {}     # node -> (waktu terima, daftar orang)
@@ -126,8 +126,6 @@ class Store:
                 persons = [p for p in raw if isinstance(p, dict)] if isinstance(raw, list) else []
                 compliant = sum(1 for p in persons if p.get("helmet") and p.get("vest"))
                 self.detections.append((now, node, len(persons), compliant))
-                self._count(node, "persons", len(persons))
-                self._count(node, "compliant", compliant)
                 self.latest_persons[node] = (now, persons)
                 if isinstance(data.get("prediction"), dict):
                     self._add_prediction(node, data["prediction"], now)
@@ -146,13 +144,11 @@ class Store:
             self._trim(now)
             self.version += 1
 
-    def _count(self, node, name, n):
-        total = self.totals.setdefault(node, {})
-        total[name] = total.get(name, 0) + n
-
     def _add_event(self, event):
+        light = self.latest_brightness.get(event["node"])
+        if event["type"] == "granted" and light and event["_rx"] - light[0] <= STATUS_STALE_S and light[1] < DARK:
+            event["dark"] = True  # izin yang diberikan dari gambar gelap ditandai di layar
         self.events.append(event)
-        self._count(event["node"], event["type"], 1)
         if self.log_csv:
             self._log_event(event)
 
@@ -226,7 +222,6 @@ class Store:
                 "latest_persons": dict(self.latest_persons),
                 "latest_explain": {k: dict(v) for k, v in self.latest_explain.items()},
                 "states": [tuple(s) for s in self.states],
-                "totals": {k: dict(v) for k, v in self.totals.items()},
                 "recent": [dict(e) for e in islice(reversed(self.events), RECENT_EVENTS)],
                 "started": self.started,
             }

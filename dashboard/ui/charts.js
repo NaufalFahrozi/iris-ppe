@@ -24,7 +24,7 @@ export function kindRows() {
       from = Math.max(0, busy.indexOf(true) - 1);
       to = Math.min(labels.length, Math.max(busy.lastIndexOf(true) + 2, from + 8));
     }
-    const cut = (list) => list.slice(from, to), shown = cut(labels), step = shown.length <= 13 ? 1 : every;
+    const cut = (list) => list.slice(from, to), shown = cut(labels), step = shown.length <= 18 ? 1 : every;
     const top = Math.max(1, ...names.flatMap((k) => kinds[k]));
     sync(rows, names, () => { const el = html(`<div class="kind"><p><b></b><span></span></p><div class="k-bars"></div></div>`); el.prepend(worker()); return el; }, (el, k) => {
       const values = cut(kinds[k]), most = Math.max(...values);

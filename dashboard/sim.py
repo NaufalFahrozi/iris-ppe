@@ -28,7 +28,7 @@ SCRIPT = {
     "zoneA": [(6, [OK]), (13, [NO_HELMET]), (6, [OK, OK]), (11, [OK, NO_VEST])],
 }
 SERVER_DOWN, BOARD_DOWN, DARK = "server", "esp32", "gelap"
-SCENES = {  # pilihan di sidebar -> (label, orang di area)
+SCENES = {  # pilihan di menu kanan atas -> (label, orang di area)
     "auto": ("Otomatis (bergantian)", None),
     "kosong": ("Area kosong", []),
     "patuh": ("APD lengkap", [OK]),

@@ -80,6 +80,7 @@ function start(root, config) {
       actions.go(id);
     });
   });
+  $("nav").style.setProperty("--nodes", config.nodes.length);
   buildMenu();
 
   const scene = query.get("adegan");
@@ -141,7 +142,7 @@ function start(root, config) {
     const el = $(".health");
     el.dataset.tone = h.tone;
     setMark(el.querySelector(".m"), { ok: "ok", wait: "wait" }[h.tone] ?? "warn");
-    text(el.querySelector("span"), h.text);
+    text(el.querySelector("span"), h.tone === "ok" && !isNode(page) ? d.online : h.text);
     text($(".now"), d.clock);
     // Titik yang tidak sedang dibuka memakai tab-nya sendiri untuk memberi tahu, di halaman mana pun
     for (const p of d.points) {

@@ -3,7 +3,7 @@
 
 .iris, .iris * { box-sizing: border-box; margin: 0; }
 .iris {
-  --paper: #f2f4f4; --white: #fff; --ink: #16202a; --ink2: #4b5965; --line: #d5dadc; --plate: #26333d;
+  --paper: #f2f4f4; --white: #fff; --ink: #16202a; --ink2: #414e59; --line: #d5dadc; --plate: #26333d;
   --ok: #0f7b46; --stop: #b51e2a; --warn: #f7ab0a; --idle: #dfe5e7; --off: #56636e; --blue: #1763a6;
   --u: min(100vw / 1920, 100vh / 1080);
   position: fixed; inset: 0; z-index: 1; overflow: hidden; background: var(--paper); color: var(--ink);
@@ -23,18 +23,22 @@
 .m[data-tone="stop"] { background: var(--stop); border-radius: 6u; }
 .m[data-tone="warn"] { background: var(--warn); color: var(--ink); border-radius: 6u; }
 .m[data-tone="fault"] { background: var(--ink); border-radius: 6u; }
+.m[data-tone="off"] { border-radius: 6u; }
 
 /* ---------- Bilah atas ---------- */
 .screen { height: 100%; display: grid; grid-template-rows: 84u minmax(0, 1fr); }
-.top { display: flex; align-items: center; gap: 28u; padding: 0 32u; background: var(--white); }
+.top { display: flex; align-items: center; gap: 28u; padding: 0 40u; background: var(--white); }
 .logo { height: 40u; margin-right: 16u; }
-.top nav { display: flex; align-self: stretch; gap: 40u; margin-right: auto; }
-.top nav a { display: flex; align-items: center; border-block: 5u solid transparent; color: var(--ink2); text-decoration: none; white-space: nowrap; }
+/* Lebar tab titik kerja disediakan untuk tanda peringatannya, supaya tab lain tidak bergeser saat tandanya muncul */
+.top nav { display: grid; grid-template-columns: repeat(var(--nodes, 2), minmax(270u, max-content)) 1fr auto; align-self: stretch; column-gap: 32u; width: 900u; margin-right: auto; }
+.top nav a { justify-self: start; display: flex; align-items: center; border-block: 5u solid transparent; color: var(--ink2); text-decoration: none; white-space: nowrap; }
 .top nav a:hover { color: var(--ink); }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 .top nav .m { width: 24u; height: 24u; margin-right: 10u; }
 .top nav b { font-weight: 600; } .top nav .unseen b { font-weight: 500; }
-.top nav .narrow { display: none; }
+.top nav .narrow, .top nav a[data-tone]:not([data-tone=""]) .wide { display: none; }
+.top nav a[data-tone]:not([data-tone=""]) .narrow { display: inline; }
+.top nav a[data-page="rekap"] { justify-self: end; }
 .top nav b:not(:empty)::before { content: ": "; white-space: pre; }
 .top nav a:is([data-tone="stop"], [data-tone="warn"], [data-tone="fault"], [data-tone="off"]) { align-self: center; padding: 8u 16u 8u 10u; border: 0; border-radius: 8u; background: var(--off); color: #fff; font-weight: 600; }
 .top nav a[data-tone="stop"] { background: var(--stop) !important; }
@@ -80,7 +84,7 @@ main { min-height: 0; }
 .verdict .timer:not([hidden]) + .hush { margin-top: 24u; }
 .live[data-mode="gate"] .timer + .hush { margin-top: auto; }
 .verdict .hush:enabled:hover { background: var(--paper); }
-.verdict .hush:disabled { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; cursor: default; }
+.verdict .hush:disabled { padding-inline: 0; background: none; color: inherit; cursor: default; }
 
 /* Kamera dibingkai palangnya sendiri: tertutup rebah di bawah gambar, terbuka berdiri di sisi kiri */
 .scene { position: relative; overflow: hidden; width: calc(var(--lane) + var(--cam)); display: grid; grid-template: minmax(0, 1fr) 56u / var(--lane) var(--cam); background: var(--ink); color: #fff; }
@@ -186,7 +190,7 @@ main { min-height: 0; }
 .d-model :is(h2, .m-name, .m-class) { grid-column: 1 / 3; }
 .d-model h2 { margin-bottom: 0; }
 .m-class { display: flex; align-items: baseline; gap: 14u; margin: 12u 0 !important; }
-.m-class b { font-size: 42u; font-weight: 600; line-height: 1.1; }
+.m-class b { font-size: 38u; font-weight: 600; line-height: 1.1; }
 .chance { display: grid; grid-template-columns: 9.6em minmax(0, 1fr) 2.2em; white-space: nowrap; align-items: center; gap: 14u; height: 40u; }
 .chance i { height: 16u; background: linear-gradient(var(--ink2), var(--ink2)) 0 / calc(var(--p) * 100%) 100% no-repeat, var(--idle); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink2) 45%, transparent); }
 .chance.chosen { font-weight: 600; }
@@ -207,7 +211,7 @@ main { min-height: 0; }
 
 /* ---------- Rekap K3 dan Model ---------- */
 .screen:is([data-page="rekap"], [data-page="model"]) main { overflow-y: auto; --u: clamp(.62px, 100vw / 1920, 1.1px); }
-.page { max-width: 1840u; margin: 0 auto !important; padding: 40u 64u 72u; }
+.page { max-width: 1920u; margin: 0 auto !important; padding: 40u 40u 72u; }
 .filters { display: flex; flex-wrap: wrap; gap: 16u 72u; }
 .pick { display: flex; flex-wrap: wrap; gap: 8u 32u; }
 .pick button { padding: 6u 0 !important; border-bottom: 4u solid transparent !important; color: var(--ink2); white-space: nowrap; }
@@ -235,7 +239,8 @@ figure figcaption { font-weight: 600; font-size: 28u; }
 .k-bars i { position: absolute; inset: auto 12% 0; height: calc(var(--p) * 100%); border-radius: 3px 3px 0 0; background: var(--off); }
 .k-bars em { position: absolute; bottom: calc(var(--p) * 100% + 4u); left: 0; right: 0; text-align: center; font-style: normal; font-weight: 600; font-size: 22u; line-height: 1.1; }
 .k-axis { margin-left: calc(var(--side) + 24u); padding-top: 8u; color: var(--ink2); font-size: 22u; }
-.k-axis span { flex: 1; width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.k-axis span { position: relative; flex: 1; width: 0; min-height: 1.3em; display: flex; justify-content: center; white-space: nowrap; }
+.k-axis span::before { content: ""; position: absolute; top: -8u; left: calc(50% - .5px); height: 8u; border-left: 1px solid var(--ink2); }
 .k-touch { position: absolute; inset: 0 0 0 calc(var(--side) + 24u); }
 .k-touch div { flex: 1; }
 .k-touch div:is(:hover, :focus-visible) { background: rgb(22 32 42 / .07); }
@@ -249,8 +254,7 @@ figure figcaption { font-weight: 600; font-size: 28u; }
 .spans div { display: grid; grid-template-columns: 6.2em minmax(0, 1fr) 2.4em; align-items: center; gap: 16u; }
 .spans i { height: 26u; background: linear-gradient(var(--off), var(--off)) 0 / calc(var(--p) * 100%) 100% no-repeat; border-left: 2px solid var(--ink2); }
 .spans b { text-align: right; font-weight: 600; }
-.spans.light div { grid-template-columns: 11em minmax(0, 1fr) 2.6em; }
-.hint { margin-top: 20u !important; color: var(--ink2); font-size: 22u; }
+.hint { margin-top: 20u !important; color: var(--ink2); font-size: 22u; text-wrap: pretty; }
 .comply { margin-top: 64u !important; }
 .line { height: 200u; padding-right: 72u; }
 .line .grid { bottom: 0; right: 72u; }
@@ -285,7 +289,7 @@ figure figcaption { font-weight: 600; font-size: 28u; }
 .matrix .sum { font-weight: 600; }
 .compare table { margin-top: 12u; font-size: 24u; }
 .compare .used { font-weight: 600; } .compare .used > * { font-weight: 600; }
-.compare .second { margin-top: 56u; }
+.compare .say { margin-top: 28u; font-size: 26u; line-height: 1.4; text-wrap: pretty; } .compare .say + .say { margin-top: 16u; }
 .session { margin-top: 72u !important; }
 .session header { display: flex; align-items: center; gap: 20u; }
 .session .hint { margin-top: 8u !important; }
@@ -300,9 +304,9 @@ figure figcaption { font-weight: 600; font-size: 28u; }
 .runs .silent { background: repeating-linear-gradient(-55deg, var(--line) 0 3u, transparent 3u 10u); }
 .lane .line { margin-top: 28u; padding-left: 0; height: 120u; }
 .lane > p { margin-top: 28u !important; }
-.lane .grid p { margin-left: 0; } .lane .grid p:first-child span { transform: none; }
+.lane .grid p { margin-left: 0; }
 .line .limit { position: absolute; left: 56u; right: 72u; border-top: 2px dashed var(--ink2); }
-.lane > p span { display: block; white-space: nowrap; }
+.lane > p span { display: block; max-width: 8.5em; }
 .lane .limit { left: 0; }
 .lane .end { color: var(--ink); font-size: 24u; }
 .ticks { position: relative; height: 32u; margin: 14u 72u 0 calc(11 * 26u + 24u) !important; color: var(--ink2); font-size: 22u; }
@@ -324,13 +328,18 @@ figure figcaption { font-weight: 600; font-size: 28u; }
   .screen { height: auto; min-height: 100%; grid-template: auto 1fr / minmax(0, 1fr); }
   .top { flex-wrap: wrap; gap: 14u 18u; padding: 18u 24u 0; }
   .logo { height: 44u; margin-right: auto; }
-  .top nav { order: 1; flex: 1 0 100%; justify-content: space-between; gap: 16u; margin: 0; }
-  .top nav a { min-height: 76u; font-size: 27u; }
+  .top nav { order: 1; flex: 1 0 100%; display: flex; justify-content: space-between; align-items: center; gap: 16u; width: auto; min-height: 92u; margin: 0; }
+  .top nav a { min-height: 92u; font-size: 27u; }
   .top nav :is(.wide, b) { display: none; }
+  .top nav a[data-tone]:not([data-tone=""]) { display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 8u; line-height: 1.15; }
+  .top nav a[data-tone]:not([data-tone=""]) .m { grid-row: 1 / 3; align-self: center; margin: 0; }
+  .top nav a[data-tone]:not([data-tone=""]) b { display: block; grid-column: 2; font-size: 21u; }
+  .top nav a[data-tone]:not([data-tone=""]) b::before { content: none; }
   .top nav .narrow { display: inline; }
-  .health[data-tone="ok"] { display: none; }
   .health { order: 2; flex: 0 0 calc(100% + 48u); margin: 0 -24u !important; padding: 14u 24u !important; border-radius: 0 !important; background: var(--paper); white-space: normal; font-size: 26u; }
-  .top nav a:not([data-tone=""]) { min-height: 72u; }
+  .health[data-tone="ok"] { order: 0; flex: none; margin: 0 !important; padding: 0 !important; background: none; }
+  .health[data-tone="ok"] span { display: none; }
+  .top nav a[data-tone]:not([data-tone=""]) { min-height: 72u; }
   .menu-button { width: 72u; height: 72u; }
   .menu { inset: 96u 16u auto 16u; width: auto; }
   .menu label { min-height: 72u; }
@@ -384,16 +393,16 @@ figure figcaption { font-weight: 600; font-size: 28u; }
   .log td:nth-child(1) { order: -1; }
   .log td:nth-child(2) { flex: 0 0 auto; padding-left: 40u; }
   .log tr::after { content: ""; order: -1; flex: 0 0 100%; height: 0; }
+  .log td:nth-child(4):not(:empty)::before { content: "Kurang: "; }
   .log td:nth-child(5)::after { content: " orang"; }
   .log .num { text-align: left; }
   .matrix :is(th, td) { font-size: 22u; }
   .lane { display: block; }
+  .lane > p span { max-width: none; }
   .classes > div { display: block; height: auto; margin-top: 14u; }
   .classes .runs { margin: 4u 72u 0 0; }
   .lane .line { margin-top: 12u; }
-  .lane .grid span { right: 0; padding: 0; transform: none !important; left: calc(100% + 14u); }
-  .lane .grid p:nth-child(2) span { transform: translateY(-50%) !important; }
-  .lane .grid p:last-child span { transform: translateY(-100%) !important; }
+  .lane .grid span { right: auto; padding: 0; left: calc(100% + 14u); }
   .lane .end { display: none; }
   .ticks { margin-left: 0 !important; }
   .frozen { position: fixed; }

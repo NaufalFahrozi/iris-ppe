@@ -33,6 +33,10 @@ ZONE_WARN_S = _C["ZONE_WARN_S"]
 ZONE_ALARM_S = _C["ZONE_ALARM_S"]
 ZONE_EMPTY_S = _C["ZONE_EMPTY_HOLD_MS"] / 1000
 
+# Di bawah kecerahan ini hasilnya diberi peringatan. Dasarnya data uji classifier: 182 baris di bawah 0,15 dijawab benar
+# 73%, sedangkan 527 baris di atas 0,55 dijawab benar 84% (docs/testing-log.md)
+DARK = 0.15
+
 ITEM_LABEL = {"helmet": "Helm", "vest": "Rompi"}
 
 # state -> (nada tampilan, label pendek)
@@ -47,7 +51,7 @@ STATE_VIEW = {
     "OFFLINE": ("off", "Putus"),
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
-               "cleared": "Patuh kembali", "fault": "Kamera mati", "recovered": "Kamera kembali",
+               "cleared": "Selesai", "fault": "Kamera mati", "recovered": "Kamera kembali",
                "offline": "Kotak terputus", "online": "Kotak kembali"}  # dua terakhir dicatat store.py
 DEVICE_EVENTS = ("fault", "recovered", "offline", "online")  # gangguan alat, bukan kejadian orang
 
