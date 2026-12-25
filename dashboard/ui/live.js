@@ -111,7 +111,8 @@ export function createLive(actions) {
     const done = hushed === now;
     if (!done) hushed = "";
     $(".hush").disabled = done;
-    text($(".hush"), done ? "Bunyi didiamkan" : "Diamkan bunyi");
+    const place = root.dataset.mode === "zone" ? "zona" : "gerbang";
+    text($(".hush"), done ? `Bunyi ${place} didiamkan` : `Diamkan bunyi ${place}`);
   }
 
   // Pengaman saja: semua kata putusan muat di ukuran yang sama, kecuali hurufnya belum termuat
@@ -131,7 +132,7 @@ export function createLive(actions) {
   function scene(d) {
     const live = d.camera.live;
     root.classList.toggle("blinded", !live);
-    $(".dim").hidden = !d.dark;
+    $(".dim").hidden = !d.dark || /gelap/i.test(d.board.title + d.board.reason);  // cukup disebut sekali
     root.classList.toggle("dark", d.dark);
     text($(".position"), { open: "Palang terbuka", closed: "Palang tertutup", unknown: "Tidak terpantau" }[root.dataset.gate]);
     const lamp = $(".lamp");
@@ -150,6 +151,10 @@ export function createLive(actions) {
     $(".note").hidden = d.sim;  // label "Data simulasi" sudah ada di bilah atas
     text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
 
+    $(".timer").hidden = !d.timer;
+    text($(".timer b"), d.timer?.value);
+    text($(".timer span"), d.timer?.label);
+
     if (d.mode !== "zone") return;
     // Rel dari 0 sampai 3 detik setelah batas alarm; berhenti di ujung kalau pelanggarannya lebih lama
     const z = d.zone, end = z.alarm + 3, at = z.known ? Math.min(z.seconds / end, 1) : 0;
@@ -157,15 +162,12 @@ export function createLive(actions) {
     $(".fill").style.transform = `scaleX(${at})`;
     $(".t-warn").style.left = `${(100 * z.warn) / end}%`;
     $(".t-alarm").style.left = `${(100 * z.alarm) / end}%`;
-    text($(".t-warn"), `${z.warn} detik peringatan`);
-    text($(".t-alarm"), `${z.alarm} detik alarm`);
-    $(".timer").hidden = !(z.known && z.clock);
-    text($(".timer b"), z.clock?.value);
-    text($(".timer span"), z.clock?.label);
+    text($(".t-warn"), `Peringatan di detik ${z.warn}`);
+    text($(".t-alarm"), `Alarm di detik ${z.alarm}`);
   }
 
   function person() {
-    const el = html(`<div class="person"><p class="tag"><i class="m"></i><span></span></p></div>`);
+    const el = html(`<div class="person"><p class="tag"><i class="m"></i><b></b><span></span></p></div>`);
     el.append(worker());
     return el;
   }
@@ -173,7 +175,10 @@ export function createLive(actions) {
   function tag(el, tone, label, seconds) {
     el.dataset.tone = tone;
     setMark(el.querySelector(".m"), tone);
-    text(el.querySelector("span"), seconds ? `${label} ${Math.floor(seconds)} detik` : label);
+    el.querySelector(".m").hidden = tone === "off";  // garis datar di depan nama terbaca seperti tanda kurang
+    const [, no, name] = label.match(/^(?:(\d+)\. )?(.*)$/), number = el.querySelector("b");
+    if (number) text(number, no ?? "");
+    text(el.querySelector("span"), `${number ? name : label}${seconds ? ` ${Math.floor(seconds)} detik` : ""}`);
   }
 
   // Kotak di atas gambar kamera. Datanya menempel di frame yang sama, jadi tidak pernah tertinggal dari orangnya
@@ -216,7 +221,7 @@ export function createLive(actions) {
   }
 
   function strip(d) {
-    sync($(".events"), d.recent, () => html(`<li><i class="m"></i><b></b><span></span><time></time></li>`), (el, e) => {
+    sync($(".events"), d.recent.slice(0, 4), () => html(`<li><i class="m"></i><b></b><span></span><time></time></li>`), (el, e) => {
       setMark(el.querySelector(".m"), e.tone);
       text(el.querySelector("b"), e.label);
       text(el.querySelector("span"), e.what);
@@ -250,13 +255,17 @@ export function createLive(actions) {
 
     text($(".d-board h2"), root.dataset.mode === "zone" ? "Kotak zona" : "Kotak gerbang");
     $(".d-board").classList.toggle("dead", !device.known);
-    text($(".b-got"), !device.known ? "Tidak ada kabar dari alat" : device.test ? "Mode uji, bukan kamera" : device.received ? `Menerima: ${device.received.toLowerCase()}` : "Belum menerima kelas");
+    // Kelas yang diterima sudah tertulis di OLED-nya, jadi baris ini hanya muncul kalau ada yang tidak biasa
+    const odd = !device.known ? "Tidak ada kabar dari alat" : device.test ? "Mode uji, bukan kamera" : device.received ? "" : "Belum menerima kelas";
+    $(".b-got").hidden = !odd;
+    text($(".b-got"), odd);
     text($(".b-led"), device.known ? `${LED[device.led] ?? "Mati"}${device.blink ? ", berkedip" : ""}` : "tidak diketahui");
     $(".b-arm").hidden = device.known && !device.servo;
     text($(".b-arm dd"), device.servo ?? "tidak diketahui");
     text($(".b-buzzer"), device.buzzer ?? "tidak diketahui");
     root.querySelectorAll(".oled p").forEach((p, i) => text(p, device.oled?.[i] || " "));
     $(".oled").setAttribute("aria-label", `Isi layar OLED: ${(device.oled ?? []).filter(Boolean).join(", ")}`);
+    $(".b-age").hidden = device.known && !device.late;  // hanya disebut kalau kabarnya telat
     text($(".b-age"), device.known ? `Kabar terakhir ${device.age}` : device.age ?? "");
   }
 }

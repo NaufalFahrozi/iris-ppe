@@ -119,6 +119,7 @@ class Store:
                 # status retained lama tetap ditampilkan, ditandai sebagai data lama
                 self.nodes[node] = {**data, "_rx": now if not retained else now - 3600}
                 if not retained:
+                    self._log_link(node, data["state"], now)
                     self._add_state(node, data["state"], now)
             elif leaf == "detection":
                 raw = data.get("persons")
@@ -139,12 +140,8 @@ class Store:
                 if explain:
                     self.latest_explain[node] = {**explain, "_rx": now}
             elif leaf == "event" and not retained:
-                event = {**data, "node": node, "type": str(data.get("type") or ""),
-                         "missing": normalize_missing(data.get("missing")), "_rx": now}
-                self.events.append(event)
-                self._count(node, event["type"], 1)
-                if self.log_csv:
-                    self._log_event(event)
+                self._add_event({**data, "node": node, "type": str(data.get("type") or ""),
+                                 "missing": normalize_missing(data.get("missing")), "_rx": now})
             self._write_events()
             self._trim(now)
             self.version += 1
@@ -152,6 +149,18 @@ class Store:
     def _count(self, node, name, n):
         total = self.totals.setdefault(node, {})
         total[name] = total.get(name, 0) + n
+
+    def _add_event(self, event):
+        self.events.append(event)
+        self._count(event["node"], event["type"], 1)
+        if self.log_csv:
+            self._log_event(event)
+
+    def _log_link(self, node, state, now):
+        """ESP32 yang mati tidak bisa melaporkan kematiannya, jadi dashboard yang mencatat dari Last Will broker."""
+        last = next((s[2] for s in reversed(self.states) if s[1] == node), None)
+        if last and (state == "OFFLINE") != (last == "OFFLINE"):
+            self._add_event({"node": node, "type": "offline" if state == "OFFLINE" else "online", "missing": [], "_rx": now})
 
     def _add_state(self, node, state, now):
         last = next((s for s in reversed(self.states) if s[1] == node), None)

@@ -53,11 +53,13 @@ export function kindRows() {
   return root;
 }
 
-// Garis 0-100%. points: [[x%, nilai]] atau null untuk celah
+// Garis 0-100%. points: [[x%, nilai]] atau null untuk celah; limit: nilai garis batas putus-putus
 export function percentLine() {
   const root = html(`<div class="line"><div class="grid"><p><span>100%</span></p><p><span>50%</span></p><p><span>0%</span></p></div>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg><p class="end"></p></div>`);
-  root.update = (points) => {
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg><p class="limit" hidden></p><p class="end"></p></div>`);
+  root.update = (points, limit) => {
+    root.querySelector(".limit").hidden = !limit;
+    if (limit) root.querySelector(".limit").style.top = `${100 - limit}%`;
     let d = "", pen = false;
     for (const p of points) {
       if (!p) { pen = false; continue; }

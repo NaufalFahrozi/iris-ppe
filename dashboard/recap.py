@@ -56,8 +56,11 @@ def summary(df: pd.DataFrame, span: str) -> dict:
     if span != "sesi" and per.max() < total and (per == per.max()).sum() == 1:
         lines.append(f"Pelanggaran terbanyak pukul {per.idxmax():02d}.00–{per.idxmax():02d}.59, {int(per.max())} kejadian.")
     if len(episodes):
-        lines.append(f"Di zona, pelanggaran biasanya beres dalam {_seconds(episodes['seconds'].median())}, paling lama "
+        lines.append(f"Di zona, separuh kejadian selesai dalam {_seconds(episodes['seconds'].median())}, paling lama "
                      f"{_seconds(episodes['seconds'].max())}.")
+    broken = int(df["type"].isin(("fault", "offline")).sum())
+    if broken:
+        lines.append(f"Kamera atau kotaknya terputus {broken} kali. Selama itu pelanggaran tidak tercatat.")
     return {"title": title, "lines": lines, "total": total}
 
 
@@ -93,7 +96,7 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float) -> dict:
     episodes, cut = history.zone_episodes(df)
     out = {"span": span, **summary(df, span), "log": log_rows(df, titles, episodes), "count": len(df),
            "durations": [{"label": k, "n": n} for k, n in history.duration_counts(episodes)] if len(episodes) else [],
-           "cut": cut, "from": f"{ZONE_WARN_S:.0f}", "chart": None}
+           "alarmed": int(episodes["alarmed"].sum()) if len(episodes) else 0, "cut": cut, "from": f"{ZONE_WARN_S:.0f}", "chart": None}
     if span == "sesi":
         out["session"] = session_series(snap, nodes, now)
     else:
@@ -110,7 +113,7 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
     lasted = {} if episodes is None else {(e.node, e.end): e.seconds for e in episodes.itertuples()}
     rows = []
     for e in df.iloc[::-1].head(limit).itertuples():
-        device = e.type in ("fault", "recovered")
+        device = e.type in history.DEVICE_EVENTS
         count = "" if device or pd.isna(e.person_count) else str(e.person_count).removesuffix(".0")
         seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
@@ -154,7 +157,7 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     if rule:
         rows.append({"name": "Aturan geometri Stage 2", "used": False, "values": [rule.get(c) for c in cols]})
     date = _date(metrics.get("generated_at"))
-    lines = [f"Diuji pada {total} baris yang tidak ikut melatih{', ' + date if date else ''}."]
+    lines = [f"Hasil uji asli{' ' + date if date else ''}, pada {total} baris yang tidak ikut melatih."]
     if unsafe is not None:
         worst = max(bad_rows, key=lambda i: matrix[i][ok_at])
         lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap patuh"
@@ -166,9 +169,13 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     lines.append(f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}.")
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
         lines.append("Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini.")
+    # Pembagian per segmen rekaman membuat orang yang sama ada di data latih dan data uji
+    basis = "Satu baris adalah satu orang di satu gambar."
+    if "segmen" in str(metrics.get("split")):
+        basis += " Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui."
     groups = metrics.get("accuracy_by_brightness") or []
     return {**out, "ready": True, "ok_at": ok_at, "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
-            "lines": lines, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
+            "lines": lines, "basis": basis, "classes": [view.class_label(c) for c in classes], "matrix": matrix,
             "recall": [report[c]["recall"] for c in classes], "compare": rows,
             "light": [{"name": LIGHT_NAME.get(g.get("group"), str(g.get("group", "")).capitalize()), "lo": g.get("min", 0), "hi": g.get("max", 0),
                        "n": g.get("n"), "acc": g.get("accuracy")} for g in groups]}
@@ -187,11 +194,10 @@ def model_session(snap, nodes, titles, now: float) -> dict:
             if n == node and t >= start:
                 buckets.setdefault(int((t - start) // step), []).append(v)
         light = [[round(100 * (i + 0.5) / 180, 2), round(100 * sum(v) / len(v), 1)] for i, v in sorted(buckets.items())]
-        states = [{**r, "key": r["tone"]} for r in view.ribbon(snap["states"], node, now, HISTORY_S)]
-        out.append({"title": titles.get(node, node), "runs": runs, "light": light, "states": states})
+        out.append({"title": titles.get(node, node), "runs": runs, "light": light})
     ticks = [{"at": at(t), "label": time.strftime("%H.%M", time.localtime(t))}
              for t in range(math.ceil(start / 600) * 600, int(now) + 1, 600)]
-    return {"nodes": out, "ticks": ticks}
+    return {"nodes": out, "ticks": ticks, "dark": round(100 * view.DARK)}
 
 
 MAX_HOLD_S = 3  # jeda antar-prediksi lebih lama dari ini digambar sebagai celah

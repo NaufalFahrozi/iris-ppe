@@ -11,8 +11,8 @@ const MARKUP = `
   </div>
   <div class="lead"><div><h1></h1><p class="lines"></p></div><button type="button" class="copy">Salin rangkuman</button></div>
   <div class="split">
-    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div></figure>
-    <figure class="side-chart"><figcaption>Lama pelanggaran di zona, jumlah kejadian</figcaption><div class="spans"></div><p class="hint"></p></figure>
+    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div><p class="hint">Dihitung per penolakan atau alarm menurut kamera, bukan per orang.</p></figure>
+    <figure class="side-chart"><figcaption>Lama kejadian di zona</figcaption><div class="spans"></div><p class="hint"></p></figure>
   </div>
   <figure class="comply"><figcaption>Orang dengan helm dan rompi lengkap, per menit</figcaption></figure>
   <section class="log">
@@ -87,7 +87,9 @@ export function createRecap(actions) {
       text(el.querySelector("b"), x.n);
       el.querySelector("i").style.setProperty("--p", x.n / most);
     });
-    text($(".hint"), !d.durations.length ? "Belum ada pelanggaran zona yang selesai." : `Termasuk yang berhenti di peringatan. Di bawah ${d.from} detik tidak dihitung.${d.cut ? ` ${d.cut} kejadian terputus gangguan, tidak dihitung.` : ""}`);
+    const ended = d.durations.reduce((a, x) => a + x.n, 0), calm = ended - d.alarmed;
+    text($(".side-chart .hint"), !ended ? "Belum ada kejadian zona yang selesai."
+      : `${ended} kejadian selesai: ${d.alarmed} sampai alarm, ${calm} berhenti di peringatan. Di bawah ${d.from} detik tidak dicatat.${d.cut ? ` ${d.cut} kejadian lain terputus gangguan.` : ""}`);
     $(".log").classList.toggle("none", !d.log.length);
     text($(".count"), d.count > d.log.length ? `${d.log.length} terbaru dari ${d.count} catatan` : d.count ? `${d.count} catatan` : "Belum ada kejadian di rentang ini.");
     rows = d.log;

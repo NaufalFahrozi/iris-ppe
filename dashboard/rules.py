@@ -47,7 +47,9 @@ STATE_VIEW = {
     "OFFLINE": ("off", "Putus"),
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
-               "cleared": "Patuh kembali", "fault": "Kamera mati", "recovered": "Kamera kembali"}
+               "cleared": "Patuh kembali", "fault": "Kamera mati", "recovered": "Kamera kembali",
+               "offline": "Kotak terputus", "online": "Kotak kembali"}  # dua terakhir dicatat store.py
+DEVICE_EVENTS = ("fault", "recovered", "offline", "online")  # gangguan alat, bukan kejadian orang
 
 
 def missing_text(missing) -> str:

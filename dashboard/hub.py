@@ -13,6 +13,7 @@ from store import HISTORY_S, MqttSource, Store  # noqa: E402  (menambahkan visio
 from sim import SCENES, Simulator  # noqa: E402
 
 NODE_TITLE = {"gate1": "Gerbang masuk", "zoneA": "Zona kerja A"}  # sama dengan firmware/src/config.h
+NODE_SHORT = {"gate1": "Gerbang", "zoneA": "Zona A"}  # untuk tab di layar HP
 MODES = ("live", "sim")
 
 

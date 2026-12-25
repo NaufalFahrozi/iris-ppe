@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from rules import DEVICE_EVENTS
+
 COLUMNS = ["time", "node", "type", "level", "missing", "person_count", "duration_s"]
 VIOLATIONS = ("denied", "alarm")  # definisi "pelanggaran" yang sama dengan sejak Stage 2
 SAME_EPISODE = pd.Timedelta(minutes=10)
@@ -84,13 +86,13 @@ def zone_episodes(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         elif cur is not None and e.type == "cleared":
             done.append({**cur, "end": e.time, "seconds": (e.time - cur["start"]).total_seconds()})
             del open_[e.node]
-        elif cur is not None and e.type in ("fault", "recovered"):
+        elif cur is not None and e.type in DEVICE_EVENTS:
             cut += 1
             del open_[e.node]
     return pd.DataFrame(done, columns=["start", "end", "node", "missing", "alarmed", "seconds"]), cut
 
 
-DURATION_BINS = [(0, 8, "3–8"), (8, 15, "8–15"), (15, 30, "15–30"), (30, 60, "30–60"), (60, float("inf"), "≥ 60")]
+DURATION_BINS = [(0, 8, "3–7"), (8, 15, "8–14"), (15, 30, "15–29"), (30, 60, "30–59"), (60, float("inf"), "60+")]
 
 
 def duration_counts(episodes: pd.DataFrame) -> list[tuple[str, int]]:

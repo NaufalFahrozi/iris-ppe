@@ -107,7 +107,7 @@ def test_fault_and_offline():
     assert build(s)["board"]["title"] == "Data terputus"
     v = build(s, now=T + 20)
     assert v["board"]["title"] == "Palang tidak terpantau" and v["gate"]["position"] is None
-    assert v["board"]["reason"].startswith("Kotak gerbang terputus sejak ") and "langsung" in v["board"]["detail"]
+    assert v["board"]["detail"].startswith("Kotak gerbang terputus sejak ") and "langsung" in v["board"]["reason"]
     zone = store()
     status(zone, "FAULT", node="zoneA")
     b = build(zone, "zoneA")["board"]
@@ -349,7 +349,7 @@ def test_zone_episodes():
                ("2026-12-10 08:02:00", "zoneA", "cleared", "", 0))
     done, cut = history.zone_episodes(df)
     assert done["seconds"].tolist() == [20.0] and done["alarmed"].tolist() == [True] and cut == 1
-    assert dict(history.duration_counts(done))["15–30"] == 1
+    assert dict(history.duration_counts(done))["15–29"] == 1
 
 
 def test_lost_cleared_is_not_a_long_violation():
@@ -417,9 +417,22 @@ def test_open_gate_counts_down():
     """Palang firmware tertutup OPEN_WINDOW_S setelah terbuka, ada orang di bawahnya atau tidak."""
     s = store()
     status(s, "GRANTED", cls="patuh", person_count=1)
-    texts = [build(s, now=T + t)["board"]["detail"] for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2)]
-    assert [int(x.split("dalam ")[1].split()[0]) for x in texts] == [5, 4, 1, 1], texts
-    assert all("tidak menunggu orang" in x for x in texts)
+    seen = [build(s, now=T + t) for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2)]
+    assert [v["timer"]["value"] for v in seen] == ["5", "4", "1", "1"] and "menutup" in seen[0]["timer"]["label"]
+    assert all("tidak menunggu orang" in v["board"]["detail"] for v in seen)
+    status(s, "IDLE")
+    assert build(s)["timer"] is None
+
+
+def test_lost_box_is_logged_once():
+    """ESP32 yang mati tidak bisa melapor, jadi dashboard mencatatnya dari Last Will. Putus kedua tidak dobel."""
+    s = store()
+    s.ingest("gate1", "status", {"state": "OFFLINE"}, retained=True, now=T)
+    assert not s.latest()["recent"], "status retained lama bukan kejadian"
+    for t, state in enumerate(("IDLE", "OFFLINE", "OFFLINE", "IDLE", "GRANTED")):
+        status(s, state, now=T + t)
+    assert [e["type"] for e in s.latest()["recent"]] == ["online", "offline"]
+    assert [r["label"] for r in build(s, now=T + 5)["recent"]] == ["Kotak kembali", "Kotak terputus"]
 
 
 def test_long_denial_offers_next_step():
@@ -471,13 +484,13 @@ def test_zone_clock_is_the_only_time():
                                   (9.4, "ALARM", ("9", "detik tanpa APD lengkap")), (300.0, "ALARM", ("5", "menit tanpa APD lengkap"))):
         detect(s, [(False, True, seconds)], node="zoneA")
         status(s, state, node="zoneA", missing=["helmet"], person_count=1, cls="tanpa_helm")
-        got = build(s, "zoneA")["zone"]["clock"]
+        got = build(s, "zoneA")["timer"]
         assert (got and (got["value"], got["label"])) == clock, (seconds, got)
 
 
 def test_event_text_does_not_blame_everyone():
     assert view.event_text({"missing": ["helmet"], "person_count": 1}) == "Tanpa helm"
-    assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "Kurang helm dan rompi, 4 orang di area"
+    assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "4 orang, ada yang kurang helm dan rompi"
     assert view.event_text({"missing": ["vest"]}) == "Tanpa rompi" and view.event_text({"missing": []}) == ""
     assert view.event_text({"type": "recovered", "missing": ["helmet"], "person_count": 2}) == "", "gangguan alat bukan salah orangnya"
 

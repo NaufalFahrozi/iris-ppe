@@ -5,7 +5,7 @@ import { createModel } from "./model.js";
 import { createRecap } from "./recap.js";
 
 const FROZEN_MS = 5000;
-const REPORTS = [["rekap", "Rekap K3"], ["model", "Model"]];
+const REPORTS = [["rekap", "Rekap K3", "Rekap"], ["model", "Model", "Model"]];
 
 const MARKUP = `
 <div class="screen">
@@ -42,7 +42,7 @@ export async function mount(host) {
 function start(root, config) {
   const $ = (sel) => root.querySelector(sel);
   const query = new URLSearchParams(location.search);
-  const pages = [...config.nodes.map((n) => [n.id, n.title]), ...REPORTS];
+  const pages = [...config.nodes.map((n) => [n.id, n.title, n.short]), ...REPORTS];
   const isNode = (p) => config.nodes.some((n) => n.id === p);
   const find = (v) => pages.find(([id, title]) => id === v || title === v)?.[0];
 
@@ -69,8 +69,9 @@ function start(root, config) {
   const live = createLive(actions), recap = createRecap(actions), model = createModel(actions);
   $("main").append(live.root, recap.root, model.root);
 
-  sync($("nav"), pages, () => html(`<a><i class="m" hidden></i><span></span><b></b></a>`), (el, [id, title]) => {
-    text(el.querySelector("span"), title);
+  sync($("nav"), pages, () => html(`<a><i class="m" hidden></i><span class="wide"></span><span class="narrow"></span><b></b></a>`), (el, [id, title, short]) => {
+    text(el.querySelector(".wide"), title);
+    text(el.querySelector(".narrow"), short);
     el.href = `?halaman=${id}`;
     el.dataset.page = id;
     el.addEventListener("click", (e) => {
@@ -139,7 +140,7 @@ function start(root, config) {
     const h = d.log_error ? { tone: "bad", text: "events.csv terkunci, tutup Excel" } : d.health;
     const el = $(".health");
     el.dataset.tone = h.tone;
-    setMark(el.querySelector(".m"), { ok: "ok", wait: "wait" }[h.tone] ?? "stop");
+    setMark(el.querySelector(".m"), { ok: "ok", wait: "wait" }[h.tone] ?? "warn");
     text(el.querySelector("span"), h.text);
     text($(".now"), d.clock);
     // Titik yang tidak sedang dibuka memakai tab-nya sendiri untuk memberi tahu, di halaman mana pun
@@ -147,9 +148,10 @@ function start(root, config) {
       const tab = root.querySelector(`nav a[data-page="${p.node}"]`), m = tab.querySelector(".m"), here = p.node === page;
       const loud = !here && ["stop", "warn", "fault", "off"].includes(p.tone) && p.seen;
       tab.dataset.tone = loud ? p.tone : "";
-      m.hidden = here;
-      setMark(m, p.tone);
-      text(tab.querySelector("b"), loud ? p.label.toLowerCase() : "");
+      m.hidden = here || !p.seen;
+      setMark(m, p.tone === "stop" ? "warn" : p.tone);  // silang di pil terbaca seperti tombol tutup
+      tab.classList.toggle("unseen", !here && !p.seen);
+      text(tab.querySelector("b"), loud ? p.label.toLowerCase() : here || p.seen ? "" : "belum ada data");
     }
     for (const input of root.querySelectorAll(".scenes input")) input.checked = input.value === d.scene;
   }

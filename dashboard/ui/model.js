@@ -9,7 +9,7 @@ const MARKUP = `
   <div class="lead"><div><h1></h1><p class="lines"></p></div><a class="report" href="/iris/model/laporan" target="_blank" rel="noopener">Buka laporan evaluasi</a></div>
   <div class="split">
     <figure class="matrix"><figcaption>Tebakan model dibanding kenyataan, jumlah baris uji</figcaption><table><thead></thead><tbody></tbody></table>
-      <p class="hint"><i class="risk"></i>APD kurang tapi dianggap patuh. Ini yang bisa membuka palang.</p></figure>
+      <p class="hint"><i class="risk"></i>APD kurang tapi dianggap patuh. Ini yang bisa membuka palang.</p><p class="hint basis"></p></figure>
     <figure class="compare"><figcaption>Dibanding cara lain, data uji yang sama</figcaption>
       <table><thead><tr><th></th><th class="num">Akurasi</th><th class="num">Presisi</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody></tbody></table>
       <p class="hint">Presisi, recall, dan F1 adalah rata-rata empat kelas.</p>
@@ -46,23 +46,24 @@ export function createModel(actions) {
       sync(el.querySelector(".classes"), LANES, () => html(`<div><p></p><div class="runs"></div></div>`), (row, [key, label]) => {
         text(row.querySelector("p"), label);
         sync(row.querySelector(".runs"), [...holes, ...n.runs.filter((r) => r.key === key)], () => document.createElement("i"), (i, r) => {
-          i.className = r.key ? "" : "silent";
+          i.className = !r.key ? "silent" : r.key === "PATUH" ? "fine" : "";
           Object.assign(i.style, { left: `${r.left}%`, width: `${r.width}%` });
         });
       });
-      el.line.update(gaps(n.light));
+      el.line.update(gaps(n.light), d.session.dark);
     });
-    sync($(".ticks"), d.session.ticks, () => document.createElement("span"), (el, t) => { text(el, t.label); el.style.left = `${t.at}%`; });
+    sync($(".ticks"), d.session.ticks, () => document.createElement("span"), (el, t) => { text(el, t.label); el.style.left = `${t.at}%`; el.classList.toggle("first", t.at < 4); });
   }
 
   function lane() {
-    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar</p></div>`);
+    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar <span>Garis putus: batas gelap</span></p></div>`);
     el.line = percentLine();
     el.append(el.line);
     return el;
   }
 
   function evaluation(d) {
+    text($(".basis"), d.basis);
     const head = $(".matrix thead");
     head.replaceChildren(...html(`<table><tr><th></th><th colspan="${d.classes.length}">Tebakan model</th><th></th></tr><tr><th>Kenyataan</th></tr></table>`).querySelectorAll("tr"));
     for (const c of [...d.classes, "Tepat"]) head.lastElementChild.append(cell("th", c));

@@ -26,7 +26,7 @@ from starlette.responses import FileResponse, JSONResponse, Response, StreamingR
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from hub import MODES, NODE_TITLE, SCENES, Hub  # menambahkan vision/ ke sys.path, jadi harus lebih dulu
+from hub import MODES, NODE_SHORT, NODE_TITLE, SCENES, Hub  # menambahkan vision/ ke sys.path, jadi harus lebih dulu
 
 import recap
 import view
@@ -85,7 +85,7 @@ class Api:
 
     async def config(self, request):
         opt = self.hub.opt
-        return JSONResponse({"nodes": [{"id": n, "title": NODE_TITLE[n]} for n in opt.nodes], "mode": self._mode(None),
+        return JSONResponse({"nodes": [{"id": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n]} for n in opt.nodes], "mode": self._mode(None),
                              "control": is_local(request), "scenes": {k: v[0] for k, v in SCENES.items()},
                              "ranges": {k: v[0] for k, v in recap.RANGES.items()}})
 

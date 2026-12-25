@@ -290,7 +290,7 @@ def test_health_sentences_all_states():
     send_status(s_ok, "IDLE", now=T)
     h = view.health(s_ok.latest(), "gate1", T, broker=True)
     assert_json_safe(h)
-    assert h == {"tone": "ok", "text": "Semua tersambung"}
+    assert h == {"tone": "ok", "text": "Gerbang tersambung"}
 
 
 def test_dark_threshold_at_0_15():
@@ -520,7 +520,7 @@ def test_disconnected_cleared_events_not_counted_as_duration():
         assert_json_safe(out)
         assert out["cut"] == 2
         bins = {d["label"]: d["n"] for d in out["durations"]}
-        assert sum(bins.values()) == 1 and bins["8–15"] == 1
+        assert sum(bins.values()) == 1 and bins["8–14"] == 1
 
     with_temp_event_csv(rows_with_valid, check_with_valid)
 
@@ -617,7 +617,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_esp = view.build(snap_esp, "gate1", now)
     assert_json_safe(v_esp)
     assert v_esp["board"]["tone"] == "off"
-    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "Kotak gerbang terputus"}
+    assert view.health(snap_esp, "gate1", now, broker=None) == {"tone": "bad", "text": "2 kotak terputus"}
 
     # server -> after FAILSAFE_S, ESP32 reports FAULT and health reports camera stopped
     sim.scene = "server"
