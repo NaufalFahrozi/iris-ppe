@@ -136,7 +136,7 @@
 .orang b { display: block; font-weight: 600; }
 .orang .vest { height: calc(66 * var(--u)); width: auto; justify-self: end; }
 .orang .helmet { height: calc(62 * var(--u)); width: auto; }
-.orang-lain { margin: calc(16 * var(--u)) 0 calc(24 * var(--u)); font-size: var(--s1); opacity: .9; }
+.orang-lain { margin: calc(16 * var(--u)) 0 calc(24 * var(--u)); font-size: var(--s2); font-weight: 600; }
 .satu { display: flex; gap: calc(40 * var(--u)); align-items: center; margin: 0; }
 .satu .helmet { height: calc(120 * var(--u)); width: auto; }
 .satu .vest { height: calc(130 * var(--u)); width: auto; }
@@ -246,6 +246,8 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72p
 .lembar thead th { border: 0; }
 .lembar tr.tgl td { border: 0; padding: 22px 0 6px; font-weight: 600; }
 .angka :is(td, th):not(:first-child) { text-align: right; padding-right: 0; padding-left: 12px; }
+.angka .induk th { padding-bottom: 4px; }
+.angka .induk th:last-child { text-align: center; border-bottom: 1px solid var(--garis); }
 .angka .bahaya { background: var(--lubang); color: #fff; font-weight: 600; padding-right: 8px !important; }
 .saring { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .saring button { border: 1px solid #9fb0b7; background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
@@ -262,6 +264,7 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72p
 .batang li { flex: 1; position: relative; min-width: 0; }
 .batang li i { position: absolute; inset: auto 0 0; height: calc(var(--y) * 100%); background: #a9bfc8; border-radius: 3px 3px 0 0; }
 .batang .pilih i { background: var(--lubang); }
+.batang li i.sebagian { background: linear-gradient(to top, #a9bfc8 calc(var(--ikut) * 100%), transparent 0), repeating-linear-gradient(135deg, #a9bfc8 0 3px, #fff 3px 8px); }
 .batang li b { position: absolute; bottom: calc(100% + 3px); inset-inline: 0; text-align: center; font-weight: 600; font-size: 15px; }
 .batang li .tiada { position: absolute; bottom: 4px; inset-inline: 0; text-align: center; font-style: normal; color: var(--redup); font-size: 15px; }
 .batang li span { position: absolute; top: calc(100% + 8px); inset-inline: -3px; text-align: center; line-height: 1.25; font-size: 15px; }

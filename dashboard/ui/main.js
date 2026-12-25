@@ -163,6 +163,7 @@ function start(root, config, host) {
     history.replaceState(history.state, "", url);
 
     syncControls();
+    if (latest) updateHeader(latest);
     if (!isNode(page)) live.pause();
     else if (latest?.node === page) live.update(latest);  // jangan perlihatkan keadaan saat halaman ini ditinggalkan
     recap.active(page === "rekap");
@@ -195,7 +196,8 @@ function start(root, config, host) {
 
   function updateHeader(d) {
     const simBtn = $(".simulasi");
-    text(simBtn, d.sim ? "Data simulasi" : "Sumber data");
+    // Di halaman Model angkanya hasil uji asli; yang simulasi cuma keadaan gerbang dan zona di tab.
+    text(simBtn, d.sim ? (page === "model" ? "Status simulasi" : "Data simulasi") : "Sumber data");
     simBtn.hidden = !d.sim && !config.control;
 
     const h = d.log_error ? { tone: "bad", text: "events.csv terkunci, tutup Excel" } : d.health;
@@ -288,7 +290,7 @@ function start(root, config, host) {
 
 function shortStatus(d, h) {
   if (d.log_error) return "CSV terkunci";
-  if (h.tone === "ok") return "Tersambung";
+  if (h.tone === "ok") return "Semua tersambung";
   if (h.tone === "wait") return "Menyambung";
   const deadCam = (d.points || []).filter((p) => p.tone === "fault").map((p) => (p.mode === "gate" ? "gerbang" : "zona"));
   if (deadCam.length) return `Kamera ${deadCam.join(" & ")} mati`;

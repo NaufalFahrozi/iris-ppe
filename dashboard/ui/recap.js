@@ -438,6 +438,10 @@ export function createRecap(actions) {
         const bar = html(`<i><b></b></i>`);
         bar.style.setProperty("--y", String(x.violations / top));
         text(bar.firstElementChild, String(x.violations));
+        if (typeof x.compared === "number" && x.compared < x.violations) {
+          bar.classList.add("sebagian"); // sisanya terjadi setelah jam ini, jadi tidak ikut dibandingkan
+          bar.style.setProperty("--ikut", String(x.compared / x.violations));
+        }
         li.append(bar);
       } else {
         li.classList.add("kosong");
@@ -456,7 +460,8 @@ export function createRecap(actions) {
     const cmp = d.compare || {};
     if (d.daily_history?.at(-1)?.selected && cmp.prev_total !== null && cmp.prev_total !== undefined) {
       const foot = html(`<p class="ket"></p>`);
-      text(foot, `Hari ini belum selesai. Karena itu pembandingnya, ${cmp.prev_total} pelanggaran, juga dihitung sampai jam yang sama.`);
+      const cut = days.find((x) => typeof x.compared === "number" && x.compared < x.violations);
+      text(foot, `Hari ini belum selesai. Karena itu pembandingnya, ${cmp.prev_total} pelanggaran, juga dihitung sampai jam yang sama.${cut ? ` Bagian bergaris di tanggal ${cut.day} tidak ikut dihitung.` : ""}`);
       body.append(foot);
     }
     if (where !== "zoneA" && cmp.gate_total > 0) {

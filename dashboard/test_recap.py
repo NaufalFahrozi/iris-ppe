@@ -787,6 +787,9 @@ def test_recap_daily_history_gaps_limit_and_location():
     # Dec 13: NO EVENTS AT ALL -> must be has_data=False, violations=None (never 0)
     # Dec 14: gate1 has granted ONLY (0 violations, has_data=True); zoneA has NO events (has_data=False)
     rows.append(("2026-12-14 08:00:00", "gate1", "granted", 0, "", 1, 0.0))
+    # Dec 18: satu sebelum dan satu sesudah jam sekarang (22.00 WITA)
+    rows.append(("2026-12-18 08:00:00", "gate1", "denied", 2, "helmet", 1, 0.0))
+    rows.append(("2026-12-18 23:00:00", "zoneA", "alarm", 2, "helmet", 1, 0.0))
     # Dec 24 & Dec 25: violations on both nodes
     rows.append(("2026-12-24 07:10:00", "zoneA", "alarm", 2, "helmet", 1, 0.0))
     rows.append(("2026-12-24 07:20:00", "zoneA", "alarm", 2, "vest", 1, 0.0))
@@ -806,6 +809,12 @@ def test_recap_daily_history_gaps_limit_and_location():
         assert by_day["2026-12-25"]["violations"] == 1 and by_day["2026-12-25"]["selected"] is True
         assert by_day["2026-12-18"]["selected"] is False
         assert sum(1 for d in dh if d["selected"]) == 7
+        # 18 Des = hari terakhir masa pembanding: yang sesudah jam sekarang tidak ikut dibandingkan
+        assert by_day["2026-12-18"]["violations"] == 2 and by_day["2026-12-18"]["compared"] == 1
+        assert [d["date"] for d in dh if d["compared"] is not None] == ["2026-12-18"]
+        assert all_out["compare"]["prev_total"] == sum(
+            d["violations"] if d["compared"] is None else d["compared"]
+            for d in dh if d["has_data"] and not d["selected"])
 
         # Filtered to zoneA only: Dec 14 has NO zoneA records -> has_data=False, violations=None
         z_out = recap.recap(empty_snap, sim=False, span="kemarin", nodes=["zoneA"], titles=NODE_TITLE, now=now_ts)

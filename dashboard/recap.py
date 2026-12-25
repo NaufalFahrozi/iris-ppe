@@ -275,6 +275,14 @@ def daily_history(raw_nodes: pd.DataFrame, *, span: str, now: pd.Timestamp,
         .to_dict()
     )
 
+    # Hari ini belum selesai, jadi satu hari di masa pembanding cuma dihitung sampai jam yang sama (lihat compare_period).
+    back = int(span) if span in ("7", "14", "30") else 1 if span == "hari" else None
+    cut_day = today - pd.Timedelta(days=back) if back else None
+    cut_count = 0
+    if cut_day is not None:
+        same = raw_nodes[(raw_nodes["time"] >= cut_day) & (raw_nodes["time"] < cut_day + (now - today))]
+        cut_count = int(same["type"].isin(history.VIOLATIONS).sum())
+
     out = []
     for d in days:
         key = d.strftime("%Y-%m-%d")
@@ -288,6 +296,7 @@ def daily_history(raw_nodes: pd.DataFrame, *, span: str, now: pd.Timestamp,
             "has_data": present,
             "violations": int(viol_counts.get(key, 0)) if present else None,
             "selected": key in selected_set,
+            "compared": cut_count if present and d == cut_day else None,
         })
     return out
 
@@ -605,7 +614,7 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     rows = [{"name": view.MODEL_LABEL.get(k, k), "used": k == name, "values": [v.get(c) for c in cols]}
             for k, v in metrics["models"].items()]
     if rule:
-        rows.append({"name": "Aturan geometri Stage 2", "used": False, "values": [rule.get(c) for c in cols]})
+        rows.append({"name": "Aturan geometri lama", "used": False, "values": [rule.get(c) for c in cols]})
     date = _date(metrics.get("generated_at"))
     lines = [f"Hasil uji asli{' ' + date if date else ''}, pada {total} baris yang tidak ikut melatih."]
     if unsafe is not None:
@@ -619,7 +628,7 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     weakest = f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}."
     reason = ""
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
-        reason = "Aturan geometri Stage 2 masih sedikit lebih baik di data uji ini, tapi tidak bisa menyebut seberapa yakin tebakannya."
+        reason = "Aturan geometri lama masih sedikit lebih baik di data uji ini, tapi tidak bisa menyebut seberapa yakin tebakannya."
     split_same_people = "segmen" in str(metrics.get("split") or "")
     if split_same_people:
         lines.append("Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui.")

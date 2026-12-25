@@ -120,7 +120,7 @@ export function createModel(actions) {
 
     const lama = $("#lama");
     const used = (d.compare || []).find((c) => c.used);
-    const rule = (d.compare || []).find((c) => c.name.includes("Stage 2"));
+    const rule = (d.compare || []).find((c) => c.name.startsWith("Aturan"));
     const hasCompare = used && rule && typeof used.values?.[0] === "number" && typeof rule.values?.[0] === "number";
     lama.hidden = !hasCompare;
     if (hasCompare) {
@@ -147,8 +147,9 @@ export function createModel(actions) {
     body.append(intro);
 
     const h1 = html(`<h3>Kenyataan dan tebakan</h3>`);
-    const mat = html(`<table class="angka"><thead><tr><th>Kenyataannya</th></tr></thead><tbody></tbody></table>`);
-    const headTr = mat.querySelector("thead tr");
+    const mat = html(`<table class="angka"><thead><tr class="induk"><th></th><th>Tebakan model</th></tr><tr><th>Kenyataannya</th></tr></thead><tbody></tbody></table>`);
+    mat.querySelector(".induk th:last-child").colSpan = d.classes.length;
+    const headTr = mat.querySelector("thead tr:last-child");
     for (const c of d.classes) {
       const th = document.createElement("th");
       text(th, c);

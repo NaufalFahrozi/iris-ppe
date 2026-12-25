@@ -217,7 +217,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         if dark:
             # judulnya sengaja lain dari izin biasa: di sini petugas yang memeriksa, bukan menyuruh lewat
             return board("Cek langsung", "Palang terbuka, gambar gelap",
-                         "Tahan orangnya, cek sendiri helm dan rompinya. Palang keburu menutup? Nanti terbuka lagi sendiri.", tone="warn")
+                         "Tahan orangnya, cek sendiri helm dan rompinya, lalu nyalakan lampu. Palang terbuka lagi kalau APD terbaca lengkap.", tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
                      f"{_everyone(count)} memakai helm dan rompi", closing)
     if state == "DENIED":
