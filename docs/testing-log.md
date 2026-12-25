@@ -319,6 +319,8 @@ rekaman sungguhan (baru diuji lewat `vision/test_features.py`).
 
 ## Stage 4 — Dashboard baru (B1–B11)
 
+> Bagian ini menguji dashboard 23 Desember. Pada 25 Desember layarnya diganti lagi; ujinya di bagian D1–D10 di bawah.
+
 Diuji 23 Desember 2026 di laptop, **dengan data simulasi**: tanpa ESP32 dan webcam. Hanya B10 yang memakai
 model asli, dari berkas video. MQTT memakai prefix terpisah `sic8-montblanc/s4dash`. Uji dengan rakitan fisik dan kamera asli belum dilakukan.
 
@@ -453,3 +455,40 @@ Satu kejadian = satu orang dalam satu kondisi. Totalnya 60 kejadian, sekitar 3 o
 - Ambang terang 0,7 dipilih dari rekaman 9 Des, jadi angka gabungan di atas belum sepenuhnya uji terpisah. Di rekaman 10 Des,
   37 dari 37 kotak rambut dibuang. Di rekaman 30 Okt, 0 dari 555 helm asli ikut terbuang.
 - **Belum diuji:** webcam langsung, board, helm gelap, topi putih, kerudung putih, dan orang di luar tim.
+
+**Tambahan malam 25 Desember: pelanggar yang hilang sekejap.** Di sebuah video stok, satu orang tanpa helm kadang lenyap
+dari deteksi selama beberapa frame. Temannya yang patuh lalu dianggap sendirian, sehingga event `granted` muncul dan
+disusul `denied` di detik yang sama, 1–3 kali tiap putaran video. Setelah pelanggar ditahan 1 detik (`LOST_HOLD_S`),
+video yang sama diputar ±25 detik dan hanya mencatat satu `denied`, tanpa `granted`. Baru diuji dengan satu video dan
+ESP32 tiruan.
+
+## Stage 4 — Dashboard yang dipakai sekarang (D1–D10, 25 Desember 2026)
+
+Diuji di laptop dengan ESP32 tiruan. "Simulasi" berarti datanya buatan; "video" berarti YOLO dan classifier asli membaca
+video stok. **Webcam, board, dan rakitan fisik belum diuji.**
+
+| ID | Test Case | Hasil | Status |
+|---|---|---|---|
+| D1 | Kalimat, status, dan hitungan layar (`dashboard/test_view.py`) | 36/36 | Lulus |
+| D2 | Rekap dan CSV (`dashboard/test_recap.py`) | 11/11 | Lulus |
+| D3 | Alamat `/iris/...`, izin baca-saja, aliran data (`dashboard/test_api.py`) | 8/8 | Lulus |
+| D4 | Tes vision (`test_compliance.py`, `test_features.py`, `test_explain.py`) | 24/24, 13/13, 10/10 | Lulus |
+| D5 | Semua keadaan di 1920x1080, 1366x768, dan HP: terbuka, terkunci, gelap, kamera mati, kotak putus, bunyi didiamkan, peringatan, alarm, tanpa data | Tidak ada teks terpotong atau bertabrakan, dicek dari tangkapan layar | Lulus (simulasi, video) |
+| D6 | Jeda gambar kamera sampai tampil di browser | Median 23–30 ms, paling lama 45 ms. Dashboard lama 192–383 ms, paling lama 553 ms | Lulus (video) |
+| D7 | Pengaruh ke kecepatan deteksi | Tabel di bawah | Lulus (video) |
+| D8 | Tanpa internet | Font, gambar, dan kode disajikan dari laptop | Lulus |
+| D9 | Alasan model cocok dengan pelanggarannya, 3.235 baris dataset | Baris `TANPA_HELM` yang alasan terbesarnya helm: 785 dari 806 (cara lama 73). `TANPA_ROMPI` dengan alasan rompi: 536 dari 584 (cara lama 93) | Lulus |
+| D10 | Uji 3 detik: penilai yang belum pernah melihat dashboard ini diberi satu gambar, lalu ditanya apa yang terjadi dan apa yang harus dilakukan | Tindakannya terbaca di 9 dari 10 layar. Penilainya model AI, bukan petugas K3 | Perlu diulang dengan orang |
+
+**Kecepatan deteksi (D7).** Satu video diproses secepat mungkin selama 45 detik per uji, bergantian, RTX 4050, 71–74 °C.
+
+| Dashboard | FPS, dua kali uji | Waktu proses per frame, median / p90 |
+|---|---|---|
+| Tidak dibuka | 52,5 dan 58,8 | 3,0 / 4,0 ms dan 2,8 / 3,5 ms |
+| Lama | 52,5 dan 58,8 | 2,9 / 4,0 ms dan 2,8 / 3,5 ms |
+| Sekarang | 50,8 dan 53,7 | 3,0 / 4,0 ms dan 2,9 / 3,8 ms |
+
+Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi laptop masih punya sisa.
+
+**Batas gelap 0,15.** Di dataset, 182 baris dengan kecerahan sampai 0,15 ditebak benar 72,5%, sedangkan 527 baris di atas
+0,55 sekitar 83,5%. Karena itu papan memberi peringatan di bawah 0,15. Data gelapnya sedikit dan berasal dari dua orang.

@@ -207,6 +207,9 @@ stateDiagram-v2
 - **Helm harus terang.** Rambut gelap dari belakang kadang terbaca sebagai helm. Kotak helm yang separuh atasnya lebih
   gelap dari 0,7 kali rata-rata gambar dibuang (`--helmet-bright`, `helmet_is_bright` di `vision/features.py`). Ini cocok
   untuk helm putih atau terang. Kalau helmnya gelap, isi `0`.
+- **Pelanggar yang hilang sekejap tetap dihitung.** Pelanggar yang kotaknya lenyap dari deteksi masih dianggap di tempat
+  selama 1 detik (`LOST_HOLD_S` di `vision/compliance.py`). Tanpa itu, satu frame yang meleset cukup membuat sisa
+  rombongan terbaca patuh dan palang mulai membuka.
 - **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
   lain yang belum dinilai. Orang yang muncul di tempat orang yang baru hilang juga dihitung belum dinilai, karena server
   mewariskan riwayat patuh ke nomor pelacakan baru. Jendela 5 detik tidak diperpanjang.
@@ -346,7 +349,7 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 
 ```json
 {"ts":1796316248.2,"person_count":1,"frame_brightness":0.47,
- "persons":[{"id":2,"helmet":false,"vest":true,"violation_s":3.5,"cls":"TANPA_HELM","conf":0.91}],
+ "persons":[{"id":2,"x":0.71,"helmet":false,"vest":true,"violation_s":3.5,"cls":"TANPA_HELM","conf":0.91}],
  "violators":[2],
  "prediction":{"cls":"TANPA_HELM","conf":0.91,"model":"logistic_regression","violation_s":3.5,
                "probs":{"PATUH":0.05,"TANPA_APD":0.03,"TANPA_HELM":0.91,"TANPA_ROMPI":0.01}}}
@@ -354,6 +357,7 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 
 - `cls` ∈ `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD`; `prediction.cls` = orang dengan pelanggaran terberat
   (TANPA_APD > TANPA_HELM > TANPA_ROMPI > PATUH, lalu terlama), atau `KOSONG` jika tidak ada orang di ROI.
+- `x` (Stage 4): letak tengah orang di gambar, 0 kiri sampai 1 kanan. Hanya untuk dashboard ("orang di kanan").
 - `helmet`/`vest` per orang selalu konsisten dengan `cls`. `model` = `rule` jika server berjalan tanpa file model.
 - ESP32 menggerakkan aktuator dari `prediction.cls` lewat tabel pemetaan `CLASS_TABLE` (bagian 4), bukan ambang
   buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
@@ -379,20 +383,22 @@ ESP32 tidak berubah. ESP32 tidak berlangganan topic ini.
 ```json
 {"ts":1797965088.422,"node":"gate1","track":3,"cls":"TANPA_HELM",
  "p":{"PATUH":0.114,"TANPA_HELM":0.877,"TANPA_ROMPI":0.006,"TANPA_APD":0.003},
- "top":[{"feature":"vest_h","label":"tinggi rompi","value":0.5004,"contrib":3.655},
-        {"feature":"hel_cy","label":"posisi tengah helm","value":-1.0,"contrib":-2.124}]}
+ "top":[{"feature":"hel","label":"helm","value":0.0,"contrib":4.12},
+        {"feature":"head","label":"kepala","value":0.8312,"contrib":-0.655},
+        {"feature":"vest","label":"rompi","value":0.7419,"contrib":-0.208}]}
 ```
 
 - Orangnya sama dengan yang menentukan `prediction` (pelanggaran terberat, lalu terlama). `p` sudah dihaluskan 1 s,
   sedangkan `top` dihitung dari frame saat itu.
-- `top` berisi maks. 5 fitur, urut `|contrib|` terbesar. `contrib` dalam logit: (koefisien kelas terpilih − rata-rata
-  koefisien keempat kelas) × nilai terskala. Positif = mendukung kelas terpilih. Jumlah kontribusi semua 17 fitur +
-  intersep = logit kelas itu − rata-rata logit (dicek di `vision/test_explain.py`).
-- `value` posisi −1 berarti item tidak terdeteksi. Fitur dari item yang sama saling berkaitan, jadi tandanya bisa
-  berlawanan (di contoh, helm yang hilang muncul di beberapa fitur). Baca sebagai "cara model menghitung", bukan sebab.
+- `top` berisi tiga benda (helm, rompi, kepala), urut `|contrib|` terbesar. `contrib` dalam logit: jumlah koefisien ×
+  nilai terskala dari semua fitur benda itu. Dijumlah per benda karena fitur dari benda yang sama saling berkaitan dan
+  tandanya sering berlawanan. Untuk pelanggaran, pembandingnya kelas `PATUH` ("kenapa bukan patuh?"); untuk `PATUH`,
+  rata-rata keempat kelas. Positif = mendorong ke kelas terpilih.
+- `value` = keyakinan deteksi benda itu, 0 kalau tidak terlihat. Baca `top` sebagai "cara model menghitung", bukan sebab.
+  Angka di contoh atas hanya ilustrasi.
 - Tidak ada pesan kalau area kosong, mode aturan geometri, atau modelnya bukan StandardScaler + LogisticRegression.
   Penerima perlu memakai umur `ts`, bukan menganggap pesan terakhir masih berlaku.
-  Di dashboard, bagian Model di Rincian menampilkan tiga ciri yang paling menentukan.
+  Di dashboard, bagian Model di Rincian menampilkan benda yang paling menentukan.
 
 - `<node>`: `gate1`, `zoneA`. `type` event: `granted`, `denied`, `warning`, `alarm`, `cleared`, `fault`, `recovered`;
   `level`: 0 info, 1 peringatan, 2 pelanggaran, 3 gangguan.
@@ -422,7 +428,7 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 
 | Halaman | Isi | Sumber data |
 |---|---|---|
-| Gerbang masuk, Zona kerja A | Satu papan putusan (keadaan, alasan, tindakan petugas, hitungan detik), gambar kamera dengan palang sebagai bingkainya, dan empat kejadian terakhir. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, ciri yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
+| Gerbang masuk, Zona kerja A | Satu papan putusan (keadaan, alasan, tindakan petugas, hitungan detik), gambar kamera dengan palang sebagai bingkainya, dan empat kejadian terakhir. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, benda yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
 | Rekap K3 | Rangkuman satu kalimat, pelanggaran per jam menurut APD yang kurang, lama kejadian di zona, catatan kejadian, unduh CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
 | Model | Tebakan dibanding kenyataan, perbandingan dengan cara lain, serta kelas yang dipilih dan cahaya gambar 30 menit terakhir | `docs/assets/classifier/metrics.json` dan memori |
 
@@ -441,6 +447,7 @@ Aturan tampilannya:
 - "Lama kejadian" dihitung dari event `warning`/`alarm` sampai `cleared` di zona. Yang terputus gangguan tidak dihitung.
   Gerbang tidak ikut karena ESP32 tidak mencatat kapan orang yang ditolak pergi. Pelanggaran di Rekap berarti satu
   penolakan atau satu alarm, bukan satu orang.
+- Izin yang diberikan saat gambar gelap dicatat dengan `level` 1 dan tampil sebagai "Izin masuk, gambar gelap".
 - Dashboard juga mencatat sendiri `offline` dan `online` ke `events.csv` saat ESP32 putus dan kembali.
 - Perangkat lain di jaringan yang sama cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera.
 

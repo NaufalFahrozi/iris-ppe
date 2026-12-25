@@ -133,17 +133,17 @@ Wokwi Stage 2, jadi firmware yang sudah teruji langsung bisa dipakai.</sub>
 
 <br><br>
 
-<img src="docs/assets/readme/dashboard-sim.png" alt="Halaman gerbang di dashboard IRIS, mode simulasi: papan merah Gerbang terkunci, Helm tidak dipakai, lalu empat langkah dari kamera sampai ESP32" width="100%">
+<img src="docs/assets/readme/dashboard-gerbang.png" alt="Halaman gerbang di dashboard IRIS, mode simulasi: papan merah Gerbang terkunci, orang di kiri gambar tanpa helm, palang tertutup di bawah gambar kamera" width="100%">
 
-<sub><b>Dashboard Streamlit, mode simulasi.</b> Papan di atas menjawab apa yang terjadi dan kenapa. Di bawahnya jalan
-ceritanya: apa yang dilihat kamera, ciri yang mendorong keputusan, tebakan model, lalu apa yang dijalankan ESP32.</sub>
+<sub><b>Dashboard untuk petugas, mode simulasi.</b> Papan di kiri menyebut apa yang terjadi, siapa yang kurang apa, dan apa
+yang harus dilakukan. Bingkai gambarnya adalah palangnya sendiri: rebah kalau tertutup, berdiri kalau terbuka.</sub>
 
-<img src="docs/assets/readme/dashboard-zona.png" width="49%" alt="Halaman zona kerja: papan kuning Peringatan, Rompi tidak dipakai, dengan hitungan detik menuju alarm">
-<img src="docs/assets/readme/dashboard-riwayat.png" width="49%" alt="Halaman Riwayat: grafik kepatuhan, pelanggaran, kelas dari model, dan cahaya kamera">
+<img src="docs/assets/readme/dashboard-zona.png" width="49%" alt="Halaman zona kerja: papan kuning Peringatan dengan hitungan mundur menuju alarm">
+<img src="docs/assets/readme/dashboard-rekap.png" width="49%" alt="Halaman Rekap K3: jumlah pelanggaran 30 hari menurut jam dan jenisnya, serta lama kejadian di zona">
 
-<sub>Halaman <b>Zona kerja</b> menghitung detik menuju alarm. Halaman <b>Riwayat</b> dan <b>Rekap K3</b> merangkum
-pelanggaran untuk pengawas, lengkap dengan unduhan CSV. Angka di gambar ini data contoh dari mode simulasi, bukan hasil
-lapangan.</sub>
+<sub>Halaman <b>Zona kerja</b> menghitung mundur menuju alarm. Halaman <b>Rekap K3</b> merangkum pelanggaran untuk
+pengawas, lengkap dengan unduhan CSV, dan halaman <b>Model</b> menunjukkan seberapa sering model salah. Angka di gambar ini
+data contoh dari mode simulasi, bukan hasil lapangan.</sub>
 
 </div>
 
