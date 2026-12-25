@@ -13,6 +13,7 @@ Topic (docs/design.md bagian 5), semua di bawah <prefix>/<node>/...:
   <prefix>/server/heartbeat  -> server vision hidup
 """
 
+import atexit
 import csv
 import json
 import math
@@ -68,11 +69,14 @@ def normalize_explain(e: dict) -> dict | None:
             "p": {normalize_class(k): number(v) for k, v in p.items() if number(v) is not None}} if rows else None
 
 
+def normalize_missing(missing) -> list[str]:
+    return [m for m in missing if isinstance(m, str)] if isinstance(missing, list) else []
+
+
 def normalize_status(data: dict) -> dict:
     """Broker publik bisa ditulisi siapa pun. Isi yang jenisnya salah dibuang, bukan membuat halaman error."""
-    missing = data.get("missing")
     return {**data, "state": str(data.get("state") or "OFFLINE"), "cls": str(data.get("cls") or ""),
-            "missing": [m for m in missing if isinstance(m, str)] if isinstance(missing, list) else [],
+            "missing": normalize_missing(data.get("missing")),
             "person_count": int(number(data.get("person_count")) or 0),
             "violation_s": number(data.get("violation_s")) or 0.0, "conf": number(data.get("conf"))}
 
@@ -82,6 +86,10 @@ class Store:
         self.lock = threading.Lock()
         self.started = time.time() if started is None else started
         self.log_csv = log_csv
+        self.log_error: str | None = None        # events.csv sedang tidak bisa ditulis, mis. dibuka di Excel
+        self._unsaved: deque = deque(maxlen=5000)  # baris event yang menunggu ditulis
+        if log_csv:
+            atexit.register(self.flush)
         self.nodes: dict[str, dict] = {}         # node -> status terakhir (+ "_rx")
         self.heartbeat: dict | None = None       # heartbeat server terakhir (+ "_rx")
         self.detections: deque = deque()         # (t, node, person_count, compliant_count)
@@ -126,11 +134,13 @@ class Store:
                 if explain:
                     self.latest_explain[node] = {**explain, "_rx": now}
             elif leaf == "event" and not retained:
-                event = {**data, "node": data.get("node", node), "_rx": now}
+                event = {**data, "node": node, "type": str(data.get("type") or ""),
+                         "missing": normalize_missing(data.get("missing")), "_rx": now}
                 self.events.append(event)
-                self._count(event["node"], str(event.get("type")), 1)
+                self._count(node, event["type"], 1)
                 if self.log_csv:
                     self._log_event(event)
+            self._write_events()
             self._trim(now)
 
     def _count(self, node, name, n):
@@ -161,19 +171,38 @@ class Store:
                 q.popleft()
 
     def _log_event(self, e):
-        DATA_DIR.mkdir(exist_ok=True)
-        new = not EVENT_CSV.exists()
-        with EVENT_CSV.open("a", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            if new:
-                w.writerow(["time", "node", "type", "level", "missing", "person_count", "duration_s"])
-            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e["_rx"])), e["node"], e.get("type"),
-                        e.get("level"), "+".join(e.get("missing", [])), e.get("person_count"), e.get("duration_s")])
+        self._unsaved.append([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e["_rx"])), e["node"], e["type"],
+                              e.get("level"), "+".join(e["missing"]), e.get("person_count"), e.get("duration_s")])
+
+    def flush(self):
+        with self.lock:
+            self._write_events()
+
+    def _write_events(self):
+        """Tulis baris yang menunggu; dicoba di tiap pesan, tiap halaman digambar, dan saat dashboard ditutup. Galat
+        berkas tidak boleh keluar dari sini: di thread paho galat itu menghentikan semua data masuk."""
+        if not self._unsaved:
+            return
+        try:
+            DATA_DIR.mkdir(exist_ok=True)
+            new = not EVENT_CSV.exists() or EVENT_CSV.stat().st_size == 0
+            with EVENT_CSV.open("a", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                if new:
+                    w.writerow(["time", "node", "type", "level", "missing", "person_count", "duration_s"])
+                w.writerows(self._unsaved)
+            self._unsaved.clear()
+            self.log_error = None
+        except OSError as exc:
+            if not self.log_error:
+                print(f"[DASHBOARD] event belum bisa ditulis, dicoba lagi: {exc}", flush=True)
+            self.log_error = str(exc)
 
     # ---- Snapshot untuk UI (salinan, aman dibaca tanpa lock) ----
     def latest(self):
         """Keadaan terakhir saja, tanpa menyalin riwayat 30 menit. Untuk tampilan langsung yang sering digambar."""
         with self.lock:
+            self._write_events()
             return {
                 "nodes": {k: dict(v) for k, v in self.nodes.items()},
                 "heartbeat": dict(self.heartbeat) if self.heartbeat else None,
@@ -224,7 +253,7 @@ class MqttSource:
     def _on_message(self, client, userdata, msg):
         try:
             data = json.loads(msg.payload)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (ValueError, RecursionError):  # termasuk JSON rusak, bukan UTF-8, dan sarang terlalu dalam
             return
         if not isinstance(data, dict):
             return
@@ -244,3 +273,4 @@ class MqttSource:
     def close(self):
         self.client.loop_stop()
         self.client.disconnect()
+        self.store.flush()

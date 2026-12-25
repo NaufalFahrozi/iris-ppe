@@ -13,7 +13,7 @@ from pathlib import Path
 
 from features import MODEL_FEATURES
 from rules import (FAILSAFE_S, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S, missing_text, seconds_text)
-from store import STATUS_STALE_S
+from store import STATUS_STALE_S, number
 
 METRICS_JSON = Path(__file__).resolve().parents[1] / "docs" / "assets" / "classifier" / "metrics.json"
 
@@ -78,6 +78,17 @@ def node_state(snap: dict, node: str, now: float) -> str | None:
 def vision_on(snap: dict, now: float) -> bool:
     hb = snap["heartbeat"]
     return hb is not None and now - hb["_rx"] <= HEARTBEAT_STALE_S
+
+
+def vision_chip(snap: dict, node: str | None, now: float) -> tuple[str, str, str]:
+    """(tulisan, jenis, keterangan). Heartbeat dipakai bersama semua proses vision, jadi di halaman sebuah node yang
+    menentukan adalah detection node itu."""
+    if not vision_on(snap, now):
+        return "Server vision mati", "bad", ""
+    if node and now - snap["latest_persons"].get(node, (0, []))[0] > HEARTBEAT_STALE_S:
+        return "Kamera tidak mengirim", "bad", "Heartbeat yang masuk berasal dari vision untuk titik lain"
+    fps = number(snap["heartbeat"].get("fps"))
+    return "Vision" if fps is None else f"Vision {fps:.0f} FPS", "ok", "Heartbeat server vision masuk"
 
 
 def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict | None = None) -> dict:

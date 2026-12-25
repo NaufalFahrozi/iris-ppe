@@ -109,8 +109,7 @@ def chip(text, kind, title=""):
     return f'<span class="chip {kind}" title="{escape(title)}">{escape(text)}</span>'
 
 
-def chips_html(snap, now):
-    hb, vision = snap["heartbeat"], view.vision_on(snap, now)
+def chips_html(snap, now, node=None):
     out = []
     if mode == "sim" or any(view.is_sim(snap, n) for n in NODES):
         out.append(chip("SIMULASI, data contoh", "sim"))
@@ -121,9 +120,9 @@ def chips_html(snap, now):
             out.append(chip("Broker terputus, cek internet", "bad", source.error or ""))
         else:
             out.append(chip("Menyambung ke broker", ""))
-    fps = hb.get("fps") if vision else None
-    out.append(chip(f"Vision {fps:.0f} FPS" if isinstance(fps, (int, float)) else "Vision", "ok",
-                    "Heartbeat server vision masuk") if vision else chip("Server vision mati", "bad"))
+    out.append(chip(*view.vision_chip(snap, node, now)))
+    if store.log_error:
+        out.append(chip("events.csv tidak bisa ditulis", "bad", store.log_error))
     return f'<div class="chips">{"".join(out)}<span class="clock">{datetime.now():%H.%M.%S}</span></div>'
 
 
@@ -155,7 +154,7 @@ def live_view(node):
             st.session_state.goto = alive[0]
             st.rerun()
     with chips_slot:
-        st.html(chips_html(snap, now))
+        st.html(chips_html(snap, now, node))
     data = view.build(snap, node, now, preview_ports=[] if mode == "sim" else OPT.preview_port,
                       metrics=view.load_metrics())
     data["sim"] = data["sim"] or mode == "sim"

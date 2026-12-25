@@ -11,6 +11,7 @@ import pandas as pd
 
 COLUMNS = ["time", "node", "type", "level", "missing", "person_count", "duration_s"]
 VIOLATIONS = ("denied", "alarm")  # definisi "pelanggaran" yang sama dengan sejak Stage 2
+SAME_EPISODE = pd.Timedelta(minutes=10)
 KINDS = {"helmet": "Helm", "vest": "Rompi", "helmet+vest": "Helm dan rompi"}
 
 
@@ -61,16 +62,23 @@ def zone_episodes(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     """Pelanggaran zona yang sudah selesai (kolom start, node, missing, seconds, alarmed) dan jumlah yang terputus.
 
     Mulai = waktu event warning/alarm pertama dikurangi duration_s-nya; selesai = event `cleared` berikutnya.
-    Kalau di tengahnya ada gangguan, ujungnya tidak diketahui, jadi tidak dihitung. Gerbang tidak ikut karena
-    ESP32 tidak mengirim event saat orang yang ditolak pergi.
+    Kalau di tengahnya ada gangguan atau `cleared`-nya tidak tercatat (dashboard ditutup), ujungnya tidak diketahui, jadi
+    tidak dihitung. Gerbang tidak ikut karena ESP32 tidak mengirim event saat orang yang ditolak pergi.
     """
     done, cut, open_ = [], 0, {}
     for e in df.itertuples():
         cur = open_.get(e.node)
+        started = e.time - pd.Timedelta(seconds=e.duration_s)
+        # `warning` hanya dikirim dari NORMAL. `alarm` bisa menyusul di kejadian yang sama, tapi tidak kalau pelanggarannya
+        # baru mulai lama setelah event terakhir. Keduanya berarti `cleared` yang lama tidak tercatat.
+        if cur is not None and (e.type == "warning" or e.type == "alarm" and started - cur["last"] > SAME_EPISODE):
+            cut += 1
+            cur = None
         if e.type in ("warning", "alarm"):
             if cur is None:
-                cur = open_[e.node] = {"start": e.time - pd.Timedelta(seconds=e.duration_s), "node": e.node,
+                cur = open_[e.node] = {"start": started, "node": e.node,
                                        "missing": e.missing, "alarmed": False}
+            cur["last"] = e.time
             cur["alarmed"] |= e.type == "alarm"
             cur["missing"] = max(cur["missing"], e.missing, key=len)
         elif cur is not None and e.type == "cleared":
