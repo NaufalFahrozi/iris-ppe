@@ -133,7 +133,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
         "board": _board(zone, state, status, persons, violation, vision_on(snap, now), spots,
                         since, now, dark, camera_live or not seen_at),
-        "people": spots, "recent": recent(snap["recent"], node),
+        "people": spots, "recent": recent(snap["recent"], node, state),
         "since": time.strftime("%H.%M", time.localtime(snap["started"])),
         "dark": dark, "timer": _timer(state, violation, held),
         "gate": {"position": status.get("gate") if state not in (None, "OFFLINE") else None},
@@ -320,11 +320,17 @@ def event_text(event) -> str:
     return f"{count:.0f} orang, {missing_text(missing).lower()} tidak lengkap" if count > 1 else _lack_text(missing)
 
 
-def recent(events, node, limit=MAX_RECENT) -> list[dict]:
-    """Event terbaru sebuah node, yang paling baru di depan."""
+def recent(events, node, state=None, limit=MAX_RECENT) -> list[dict]:
+    """Event terbaru sebuah node, yang paling baru di depan.
+
+    ESP32 hanya mencatat awal sebuah pelanggaran. Selama belum selesai, orangnya bisa berganti, jadi isinya tidak disebut
+    di sini supaya tidak berbeda dari papan putusan."""
     mine = [e for e in events if e["node"] == node][:limit]
-    return [{"time": f"{time.strftime('%H.%M.%S', time.localtime(e['_rx']))}", "tone": EVENT_TONE.get(e["type"], "off"),
+    out = [{"time": f"{time.strftime('%H.%M.%S', time.localtime(e['_rx']))}", "tone": EVENT_TONE.get(e["type"], "off"),
              "label": EVENT_LABEL.get(e["type"], e["type"]), "what": event_text(e)} for e in mine]
+    if mine and state in ("DENIED", "WARNING", "ALARM") and mine[0]["type"] == state.lower():
+        out[0]["what"] = "Masih berlangsung"
+    return out
 
 
 def health(snap, node, now, broker=None) -> dict:
@@ -386,12 +392,16 @@ def _reason_text(feature, label, v) -> str:
     item = {"hel": "Helm", "vest": "Rompi", "head": "Kepala"}.get(part)
     if v is not None and item and feature == "head_hel_iou":
         return f"Helm menutupi {100 * max(0.0, v):.0f}% kepala"
-    if v is not None and item and what in ("conf", "n", "ioa"):
-        if v <= 0:
-            return f"{item} tidak terlihat" if what == "conf" else f"Jumlah {item.lower()} 0" if what == "n" else \
-                f"Tidak ada {item.lower()} di badan"
-        return f"{item} terlihat, yakin {100 * v:.0f}%" if what == "conf" else f"Jumlah {item.lower()} {v:.0f}" \
-            if what == "n" else f"{100 * v:.0f}% {item.lower()} di area badan"
+    if v is not None and item:
+        name = item.lower()
+        if v == -1 or what in ("conf", "n") and v <= 0:  # -1 = features.MISSING_VALUE
+            return f"{item} tidak terlihat"
+        say = {"conf": f"{item} terlihat, yakin {100 * v:.0f}%", "n": f"Jumlah {name} {v:.0f}",
+               "ioa": f"{100 * v:.0f}% {name} di area badan", "h": f"Tinggi {name} {100 * v:.0f}% badan",
+               "w": f"Lebar {name} {100 * v:.0f}% badan", "dx": f"{item} bergeser {100 * v:.0f}% ke samping",
+               "cy": f"Letak {name} {100 * v:.0f}% dari atas", "top": f"Letak {name} {100 * v:.0f}% dari atas"}.get(what)
+        if say:
+            return say
     label = label[:1].upper() + label[1:]
     return f"{label}: {_value_text(v, feature)}" if v is not None else label
 
@@ -403,7 +413,12 @@ def _explain(explain, spots, pred):
         out["for"] = f"{who}: {_in_sentence(explain['cls'])}"
         if len(spots) > 1 and pred and pred["cls"] == explain["cls"]:
             out["who"] = who  # orang yang kelasnya disebut besar-besar di atas peluang
-        out["rows"] = [{"say": _reason_text(r["feature"], r["label"], r["value"]), "pro": r["contrib"] >= 0} for r in explain["top"]]
+        # beberapa ciri bisa berarti sama ("helm tidak terlihat"), jadi sumbangannya dijumlah menjadi satu baris
+        weight = {}
+        for r in explain["top"]:
+            say = _reason_text(r["feature"], r["label"], r["value"])
+            weight[say] = weight.get(say, 0.0) + r["contrib"]
+        out["rows"] = [{"say": say, "pro": w >= 0} for say, w in sorted(weight.items(), key=lambda i: -abs(i[1]))]
     elif not pred:
         out["note"] = "Belum ada data dari kamera."
     elif not spots:

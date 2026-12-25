@@ -49,6 +49,8 @@ export function createModel(actions) {
           Object.assign(i.style, { left: `${r.left}%`, width: `${r.width}%` });
         });
       });
+      const light = n.light.at(-1);
+      text(el.querySelector(".now-light"), light ? `, sekarang ${Math.round(light[1])}%` : "");
       text(el.querySelector(".cut"), `Garis putus: batas gelap, ${d.session.dark}%`);
       el.line.update(gaps(n.light), d.session.dark);
     });
@@ -56,7 +58,7 @@ export function createModel(actions) {
   }
 
   function lane() {
-    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar <span class="cut"></span></p></div>`);
+    const el = html(`<div class="lane"><h3></h3><div class="classes"></div><p>Cahaya di gambar<b class="now-light"></b> <span class="cut"></span></p></div>`);
     el.line = percentLine();
     el.append(el.line);
     return el;

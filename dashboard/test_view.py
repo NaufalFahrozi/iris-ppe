@@ -149,7 +149,7 @@ def test_explain_contract():
     assert abs(sum(payload["p"].values()) - 1) < 0.002
     s.ingest("gate1", "explain", payload, now=T)
     e = build(s)["explain"]
-    assert e["for"] == "Orang di area: tanpa helm" and len(e["rows"]) == 5
+    assert e["for"] == "Orang di area: tanpa helm" and 2 <= len(e["rows"]) <= 5
     assert all(r["say"] and isinstance(r["pro"], bool) for r in e["rows"])
     assert [p["p"] for p in build(s)["model"]["probs"]], "tanpa probs di detection, dipakai p dari explain"
     # arah dorongannya mengikuti tanda, bukan urutan
@@ -158,6 +158,12 @@ def test_explain_contract():
     s.ingest("gate1", "explain", payload, now=T)
     e = build(s)["explain"]
     assert [r["pro"] for r in e["rows"]] == [True, False]
+    # ciri yang berarti sama digabung, supaya "helm tidak terlihat" tidak tertulis menguatkan sekaligus melemahkan
+    payload["top"] = [{"feature": "hel_cy", "label": "a", "value": -1, "contrib": -1.0},
+                      {"feature": "vest_h", "label": "b", "value": 0.56, "contrib": 1.5},
+                      {"feature": "hel_conf", "label": "c", "value": 0, "contrib": 3.0}]
+    s.ingest("gate1", "explain", payload, now=T)
+    assert build(s)["explain"]["rows"] == [{"say": "Helm tidak terlihat", "pro": True}, {"say": "Tinggi rompi 56% badan", "pro": True}]
 
 
 def test_vote_lag_is_shown():
@@ -471,6 +477,16 @@ def test_event_text_does_not_blame_everyone():
     assert view.event_text({"missing": ["helmet", "vest"], "person_count": 4}) == "4 orang, helm dan rompi tidak lengkap"
     assert view.event_text({"missing": ["vest"]}) == "Tanpa rompi" and view.event_text({"missing": []}) == ""
     assert view.event_text({"type": "recovered", "missing": ["helmet"], "person_count": 2}) == "", "gangguan alat bukan salah orangnya"
+
+
+def test_open_event_does_not_contradict_the_board():
+    """ESP32 mencatat awal penolakan saja; kalau rombongannya berubah sesudahnya, baris lama tidak boleh ikut membantah."""
+    s = store()
+    s.ingest("gate1", "event", {"type": "denied", "missing": ["helmet"], "person_count": 2}, now=T)
+    status(s, "DENIED", missing=["helmet", "vest"], person_count=4, cls="tanpa_helm")
+    assert build(s)["recent"][0]["what"] == "Masih berlangsung"
+    status(s, "IDLE")
+    assert build(s)["recent"][0]["what"] == "2 orang, helm tidak lengkap"
 
 
 def test_grant_in_the_dark_is_marked():

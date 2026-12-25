@@ -355,7 +355,7 @@ def test_store_version_recent_order_limit_since_and_summary():
     }
     send_status(s_sum, "NORMAL", now=T, node="zoneA", missing=["helmet"])
     assert view.summary(s_sum.latest(), "zoneA", T) == {"tone": "ok", "label": "Aman", "reason": ""}
-    assert view.summary(s_sum.latest(), "gate1", T + 30) == {"tone": "off", "label": "Putus", "reason": ""}
+    assert view.summary(s_sum.latest(), "gate1", T + 30) == {"tone": "off", "label": "Terputus", "reason": ""}
 
 
 def test_recap_empty_and_single_event():

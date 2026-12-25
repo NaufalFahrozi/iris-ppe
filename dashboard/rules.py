@@ -48,7 +48,7 @@ STATE_VIEW = {
     "WARNING": ("warn", "Peringatan"),
     "ALARM": ("stop", "Alarm"),
     "FAULT": ("fault", "Kamera mati"),
-    "OFFLINE": ("off", "Putus"),
+    "OFFLINE": ("off", "Terputus"),
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
                "cleared": "Selesai", "fault": "Kamera mati", "recovered": "Kamera kembali",

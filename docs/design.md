@@ -424,7 +424,7 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 |---|---|---|
 | Gerbang masuk, Zona kerja A | Satu papan putusan (keadaan, alasan, tindakan petugas, hitungan detik), gambar kamera dengan palang sebagai bingkainya, dan empat kejadian terakhir. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, ciri yang paling menentukan, dan keluaran kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
 | Rekap K3 | Rangkuman satu kalimat, pelanggaran per jam menurut APD yang kurang, lama kejadian di zona, catatan kejadian, unduh CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
-| Model | Tebakan dibanding kenyataan, perbandingan dengan cara lain, akurasi menurut cahaya, dan kelas yang dipilih 30 menit terakhir | `docs/assets/classifier/metrics.json` dan memori |
+| Model | Tebakan dibanding kenyataan, perbandingan dengan cara lain, serta kelas yang dipilih dan cahaya gambar 30 menit terakhir | `docs/assets/classifier/metrics.json` dan memori |
 
 Aturan tampilannya:
 
