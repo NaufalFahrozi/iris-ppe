@@ -43,6 +43,7 @@ void publishStatus() {
   doc["person_count"] = app.snap.personCount;
   doc["violation_s"] = serialized(String(violationSeconds(), 1));
   addPrediction(doc);
+  if (app.state == State::IDLE && grantHeld()) doc["held"] = dataTrusted() ? "people" : "data";  // izin ditahan
   doc["driver"] = driverName(app.snap.driver);
   String line;
   serializeJson(doc, line);

@@ -57,6 +57,7 @@ const char* parseDetection(const JsonDocument& doc, Snapshot& out) {
   JsonArrayConst persons = doc["persons"].as<JsonArrayConst>();
   s.personCount = doc["person_count"] | (persons.isNull() ? -1 : (int)persons.size());
   if (s.personCount < 0) return "jumlah orang tidak ada atau tidak sah";
+  s.pending = max(0, doc["pending"] | 0);
   JsonVariantConst pred = doc["prediction"];
   const char* error = pred.isNull() ? readPersons(persons, s) : readPrediction(pred, s);
   if (error) return error;
@@ -65,16 +66,22 @@ const char* parseDetection(const JsonDocument& doc, Snapshot& out) {
   return nullptr;
 }
 
+static void holdFor(unsigned long ms, bool restart) {
+  if (flow.holdLeftMs == 0 || restart) flow.holdSinceMs = millis();
+  flow.holdLeftMs = max(flow.holdLeftMs, ms);
+}
+
+void holdGrants() { holdFor(GRANT_FRESH_MS, true); }
+
 // Setelah tersendat, yang datang lebih dulu adalah antrean pesan lama, jadi izin ditahan sampai antrean itu habis. Masa
 // tahan hanya berkurang selama data mengalir dan hanya habis saat ada pesan tiba, jadi pesan terakhir sebelum sunyi tidak
 // pernah membuka palang. Jeda berikutnya boleh memperpanjang, tidak memperpendek.
 void noteArrival() {
   unsigned long now = millis(), gap = now - flow.lastMs;
   if (flow.started && gap > GRANT_FRESH_MS) {
-    if (flow.holdLeftMs == 0) flow.holdSinceMs = now;
-    flow.holdLeftMs = max(flow.holdLeftMs, min(max(gap / 4, GRANT_FRESH_MS), BACKLOG_HOLD_MAX_MS));
+    holdFor(min(max(gap / 4, GRANT_FRESH_MS), BACKLOG_HOLD_MAX_MS), gap > FAILSAFE_TIMEOUT_MS);
   } else {
-    flow.holdLeftMs -= min(flow.holdLeftMs, gap);
+    flow.holdLeftMs -= min(flow.holdLeftMs, min(gap, FLOW_STEP_MS));
   }
   flow.started = true;
   flow.lastMs = now;

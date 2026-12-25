@@ -265,6 +265,8 @@ def main() -> None:
         else:
             current_source(tmp / "new")
         flags = args.flags.split()
+        if args.base:
+            flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # beda yang disengaja sejak Stage 4
         jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
             shutil.copytree(tmp / "new", tmp / "lokal")

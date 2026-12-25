@@ -47,8 +47,8 @@ void drawDisplay() {
   switch (app.state) {
     case State::FAULT: title = "OFFLINE"; line1 = "Vision tidak aktif"; line2 = isGate() ? "Gerbang terkunci" : "Monitoring berhenti"; break;
     case State::IDLE:
-      title = dataTrusted() ? "SIAP" : "CEK DATA";  // CEK DATA = izin ditahan karena datanya mungkin sudah lama
-      line1 = dataTrusted() ? "Silakan mendekat" : "Tunggu sebentar";
+      title = grantHeld() ? "TUNGGU" : "SIAP";
+      line1 = !dataTrusted() ? "Data tersendat" : app.snap.pending ? "Memeriksa orang" : "Silakan mendekat";
       break;
     case State::GRANTED: title = "MASUK"; line1 = "APD lengkap"; line2 = predictionText(); break;
     case State::DENIED: title = "DITOLAK"; line1 = "Kurang: " + missingText(); line2 = predictionText(); break;
@@ -91,8 +91,8 @@ void drawDisplay() {
 // Satu kata sekali tampil, supaya hurufnya setinggi layar. Yang kurang ditampilkan bergantian: PAKAI, HELM, ROMPI.
 static const char* workerWord() {
   switch (app.state) {
-    case State::FAULT: return isGate() ? "TUTUP" : "OFF";
-    case State::IDLE: return dataTrusted() ? "SIAP" : "CEK";
+    case State::FAULT: return isGate() ? "TUTUP" : "PUTUS";
+    case State::IDLE: return grantHeld() ? "tunggu" : "SIAP";
     case State::GRANTED: return "MASUK";
     case State::NORMAL: return "AMAN";
     case State::DENIED: case State::WARNING: case State::ALARM: break;
@@ -102,7 +102,7 @@ static const char* workerWord() {
   int n = 1;
   if (r.missingHelmet) words[n++] = "HELM";
   if (r.missingVest) words[n++] = "ROMPI";
-  if (n == 1) return "CEK";  // kelas tidak dikenal, atau orangnya sesaat hilang selagi peringatan
+  if (n == 1) return "tunggu";  // kelas tidak dikenal, atau orangnya sesaat hilang selagi peringatan
   return words[(millis() - app.stateSince) / MATRIX_WORD_MS % n];
 }
 

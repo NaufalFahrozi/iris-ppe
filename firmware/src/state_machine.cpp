@@ -45,26 +45,25 @@ static bool flowBroken() {
   return !isTest() && flow.holdLeftMs > 0 && millis() - flow.holdSinceMs > BACKLOG_HOLD_MAX_MS + FAILSAFE_TIMEOUT_MS;
 }
 
-// Aksi gerbang diambil dari baris kelas prediksi (CLASS_TABLE)
-static State evaluateGate() {
-  if (app.rearming && millis() - app.gateClosedMs >= GATE_REARM_MS) app.rearming = false;
-  if (flowBroken()) return State::FAULT;
-  switch (currentRule().gate) {
-    case GateAct::IDLE: return State::IDLE;
-    case GateAct::DENY: return State::DENIED;  // kelas terburuk di ROI melanggar -> palang tutup
-    case GateAct::GRANT:
-      if (app.state == State::GRANTED) {
-        return millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;  // jendela buka habis
-      }
-      return !app.rearming && dataTrusted() ? State::GRANTED : State::IDLE;
-  }
-  return State::FAULT;
-}
-
 // Milidetik sejak `since`, yang mulai dihitung pada panggilan pertama
 static unsigned long heldFor(unsigned long& since) {
   if (since == 0) since = millis();
   return millis() - since;
+}
+
+// Aksi gerbang diambil dari baris kelas prediksi (CLASS_TABLE)
+static State evaluateGate() {
+  if (app.rearming && millis() - app.gateClosedMs >= GATE_REARM_MS) app.rearming = false;
+  GateAct act = currentRule().gate;
+  if (act != GateAct::IDLE) app.emptySinceMs = 0;
+  if (act == GateAct::DENY) return State::DENIED;  // kelas terburuk di ROI melanggar -> palang tutup
+  if (flowBroken()) return State::FAULT;
+  if (app.state == State::GRANTED) {
+    // Orang yang hilang sekejap dari deteksi tidak menutup palang, kecuali sudah ada orang lain yang belum dinilai
+    bool present = act == GateAct::GRANT || (app.snap.pending == 0 && heldFor(app.emptySinceMs) < GATE_EMPTY_HOLD_MS);
+    return present && millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;
+  }
+  return act == GateAct::GRANT && !app.rearming && !grantHeld() ? State::GRANTED : State::IDLE;
 }
 
 // Pelanggaran yang sudah pantas membunyikan alarm: lewat ZONE_ALARM_S, atau tanpa helm dan rompi sekaligus

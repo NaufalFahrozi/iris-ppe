@@ -71,6 +71,11 @@ constexpr unsigned long GRANT_FRESH_MS = 2000;       // izin baru hanya dari dat
 constexpr unsigned long BACKLOG_HOLD_MAX_MS = 8000;  // setelah data tersendat, izin ditahan 1/4 lama jedanya (dari
                                                      // GRANT_FRESH_MS sampai nilai ini) supaya antrean lama habis dulu
 constexpr unsigned long OPEN_WINDOW_MS = 5000;       // lama palang terbuka per izin
+constexpr unsigned long FLOW_STEP_MS = 500;          // jeda antarpesan yang masih dihitung "mengalir" (normalnya 200 ms)
+#ifndef IRIS_GATE_EMPTY_HOLD_MS                      // tes pembanding dengan firmware Stage 3 memakai 0
+#define IRIS_GATE_EMPTY_HOLD_MS 1000
+#endif
+constexpr unsigned long GATE_EMPTY_HOLD_MS = IRIS_GATE_EMPTY_HOLD_MS;  // orang hilang sekejap tidak menutup palang
 constexpr unsigned long GATE_REARM_MS = 2000;        // jeda tutup sebelum boleh buka lagi
 constexpr float ZONE_WARN_S = 3.0;                   // pelanggaran < ini diabaikan
 constexpr float ZONE_ALARM_S = 8.0;                  // batas eskalasi ke alarm
@@ -86,4 +91,4 @@ constexpr int BUZZER_FREQ_HZ = 2000;
 constexpr int OLED_ADDR = 0x3C;
 constexpr bool MATRIX_DIN_LEFT = true;               // colokan DIN layar ada di kiri kalau dilihat dari depan
 constexpr int MATRIX_INTENSITY = 3;                  // 0-15; arus naik bersama angka ini, USB dibagi dengan servo
-constexpr unsigned long MATRIX_WORD_MS = 1000;       // lama tiap kata saat bergantian
+constexpr unsigned long MATRIX_WORD_MS = 800;        // lama tiap kata saat bergantian

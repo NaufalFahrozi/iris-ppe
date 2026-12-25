@@ -15,7 +15,7 @@ struct App {
   unsigned long ackedMs = 0;          // kapan dibungkam
   unsigned long violationStartMs = 0; // timer lokal pelanggaran zona
   unsigned long noPpeSinceMs = 0;     // sejak kapan kelas beraksi ALARM (tanpa_apd) terlihat terus; 0 = tidak sedang
-  unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi peringatan/alarm; 0 = tidak sedang
+  unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi palang terbuka atau peringatan/alarm; 0 = tidak
   bool rearming = false;              // palang baru menutup, belum boleh dibuka sampai GATE_REARM_MS sejak gateClosedMs
   unsigned long gateClosedMs = 0;
   unsigned long lastHeartbeatMs = 0;  // 0 = belum pernah menerima heartbeat
@@ -47,5 +47,6 @@ String topicFor(const char* leaf);   // <prefix>/<node>/<leaf>
 String heartbeatTopic();
 bool dataStale();                    // deteksi (atau heartbeat server, mode LIVE) berhenti melewati batas
 bool dataTrusted();                  // data cukup segar untuk membuka palang
+bool grantHeld();                    // izin sedang ditahan: datanya belum tepercaya, atau ada orang yang belum dinilai
 void forgetData();                   // buang data deteksi dan hitungan waktunya; node FAULT sampai data baru masuk
 float violationSeconds();            // durasi pelanggaran zona

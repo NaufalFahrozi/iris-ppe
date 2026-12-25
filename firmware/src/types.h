@@ -14,6 +14,7 @@ struct Snapshot {
   String model = "";
   Driver driver = Driver::ML;
   int personCount = 0;
+  int pending = 0;                // orang di area yang belum cukup lama terlihat untuk dinilai
   float maxViolationS = -1;       // durasi dari server; -1 = tidak ada, pakai timer lokal
   float longestViolationS = -1;   // pelanggar terlama di area, walau bukan yang terberat; untuk batas peringatan/alarm
   float afterAckViolationS = -1;  // sama, tapi hanya yang mulai melanggar sesudah RESET; -1 = tidak ada

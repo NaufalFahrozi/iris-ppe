@@ -328,7 +328,7 @@ def test_hold(exe):
     trace = run(exe, s.cls(28000, 40000, "PATUH").text(40000))
     first = next((t for t, deg in servo_moves(trace) if deg == 90), 0)
     held = oled_titles(trace, 28100, first - 10)
-    checks.append(("OLED tidak menulis SIAP selama izin ditahan", first > 30000 and held == {"CEK DATA"}, (first, held)))
+    checks.append(("OLED tidak menulis SIAP selama izin ditahan", first > 30000 and held == {"TUNGGU"}, (first, held)))
     normal = oled_titles(run(exe, Scenario().cls(4000, 12000, "KOSONG").text(12000)), 5000, 12000)
     checks.append(("OLED tetap SIAP saat data lancar", normal == {"SIAP"}, normal))
     return report("masa tahan", checks)
@@ -422,6 +422,60 @@ def report(title, checks):
     return bad
 
 
+def test_people_unsure(exe):
+    """Orang hilang sekejap saat palang terbuka, dan orang yang baru masuk (`pending`) yang belum sempat dinilai."""
+    def servo(rows, end=20000):
+        s = Scenario().cls(3000, 6000, "KOSONG")
+        for a, b, cls, n, pending in rows:
+            for t in range(a, b, 200):
+                s.det(t, {"person_count": n, "persons": [], "pending": pending, "prediction": {"cls": cls, "conf": 0.9}})
+        tr = run(exe, s.text(end))
+        return [(int(m[1]), int(m[2])) for x in tr if (m := re.match(r"(\d+) SERVO (\d+)", x)) and int(m[1]) > 3000], tr
+
+    blink, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 7800, "KOSONG", 0, 0), (7800, 12000, "PATUH", 1, 0)], 12000)
+    gone, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 12000, "KOSONG", 0, 0)], 12000)
+    swapped, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 8000, "KOSONG", 0, 1), (8000, 9000, "TANPA_HELM", 1, 0)], 9000)
+    deny, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 7400, "KOSONG", 0, 0), (7400, 9000, "TANPA_HELM", 1, 0)], 9000)
+    second, tr = servo([(6000, 7000, "PATUH", 1, 1), (7000, 9000, "TANPA_HELM", 2, 0)], 9000)
+    late, _ = servo([(6000, 7000, "PATUH", 1, 1), (7000, 9000, "PATUH", 2, 0)], 9000)
+    near = lambda got, want: len(got) == len(want) and all(d == e and 0 <= t - w <= 60 for (t, d), (w, e) in zip(got, want))
+    return report("orang belum pasti", [
+        ("hilang 0,8 s: palang tetap terbuka sampai 5 s", near(blink[:2], [(6000, 90), (11000, 0)]), blink),
+        ("pergi: palang menutup setelah 1 s", near(gone, [(6000, 90), (8000, 0)]), gone),
+        ("pergi dan digantikan orang baru: langsung menutup", near(swapped, [(6000, 90), (7000, 0)]), swapped),
+        ("pelanggar menutup seketika di tengah masa tunggu", near(deny, [(6000, 90), (7400, 0)]), deny),
+        ("orang kedua tanpa helm baru masuk: tidak pernah terbuka", second == [], second),
+        ("OLED menulis TUNGGU selama menunggu", oled_titles(tr, 6100, 6990) == {"TUNGGU"}, oled_titles(tr, 6100, 6990)),
+        ("orang kedua ternyata patuh: baru terbuka", near(late, [(7000, 90)]), late),
+    ])
+
+
+def test_review_v2(exe):
+    """Empat cacat yang ditemukan tinjauan 25 Des di versi sebelumnya."""
+    s = Scenario().cls(4000, 8000, "KOSONG").cls(10000, 10100, "KOSONG").cls(42000, 46000, "TANPA_APD")
+    s.hb_off = [(10000, 42000)]
+    tr = run(exe, s.text(46000))
+    denied = [t for t, k in events(tr) if k == "denied"]
+    pair = run(exe, Scenario().cls(4000, 7900, "KOSONG").cls(12000, 12100, "PATUH").cls(14000, 14100, "PATUH").text(20000))
+    s = Scenario(ZONE).cls(4000, 10000, "KOSONG").pin(10000, 32, 0)
+    s.raw(11200, "detection", '{"person_count":1,"persons":[],"prediction":{"cls":"PATUH","conf":0.9}}', GATE)
+    role = run(exe, s.text(16000))
+    s = Scenario(ZONE).press(13000, "reset").raw(22050, "override", '{"cmd":"reset"}')
+    for t in range(4000, 24000, 200):
+        a = t / 1000
+        ps = [{"id": 1, "helmet": False, "vest": True, "cls": "TANPA_HELM", "violation_s": a - 4}]
+        if a >= 14:
+            ps.append({"id": 2, "helmet": True, "vest": False, "cls": "TANPA_ROMPI", "violation_s": round(a - 14, 1)})
+        s.det(t, {"person_count": len(ps), "persons": ps, "prediction": {"cls": "TANPA_HELM", "conf": 0.9, "violation_s": a - 4}})
+    twice = [t for t, k in events(run(exe, s.text(24000))) if k == "alarm" and t > 20000]
+    return report("tinjauan ulang", [
+        ("pelanggar langsung ditolak begitu data pulih", bool(denied) and denied[-1] < 42100, denied),
+        ("dua pesan lama berjarak 2 s tidak membuka palang", not servo_opened(pair), None),
+        ("satu pesan setelah pindah ke gerbang tidak membuka palang", not servo_opened(role), None),
+        ("RESET kedua tetap membungkam", len(twice) == 1, twice),
+    ])
+
+
 # ---------- Firmware rakitan fisik: layar pekerja, tanpa mode TEST ----------
 def matrix_word(columns) -> dict:
     """Kata -> gambar 32x8, dihitung terpisah dari firmware dari tabel huruf yang sama."""
@@ -433,7 +487,7 @@ def matrix_word(columns) -> dict:
         cols = [0] * ((32 - len(cols)) // 2) + cols
         cols += [0] * (32 - len(cols))
         return "/".join("".join("#" if c >> row & 1 else "." for c in cols) for row in range(8))
-    words = ["", "SIAP", "MASUK", "PAKAI", "HELM", "ROMPI", "CEK", "TUTUP", "OFF", "AMAN"]
+    words = ["", "SIAP", "MASUK", "PAKAI", "HELM", "ROMPI", "tunggu", "TUTUP", "PUTUS", "AMAN"]
     return {draw(w): w for w in words}
 
 
@@ -461,11 +515,10 @@ def test_board_build(exe):
     art = next(x for x in names if names[x] == "HELM").split("/")
     return report("firmware rakitan fisik", [
         ("urutan kata di gerbang", words[:8] == ["", "TUTUP", "SIAP", "MASUK", "PAKAI", "HELM", "PAKAI", "HELM"], words[:9]),
-        ("helm dan rompi bergantian", ["PAKAI", "HELM", "ROMPI", "PAKAI"] == [w for t, w in gate if t > denied + 6500][:4]
-         or "ROMPI" in words, words),
-        ("tiap kata tampil 1 s", 980 <= gate[words.index("HELM")][0] - denied <= 1050, gate[words.index("HELM")][0] - denied),
+        ("helm dan rompi bergantian", ["PAKAI", "HELM", "ROMPI", "PAKAI"] == [w for t, w in gate if t >= denied][-6:-2] or ["PAKAI", "HELM", "ROMPI"] == words[-6:-3], words),
+        ("tiap kata tampil 0,8 s", 790 <= gate[words.index("HELM")][0] - denied <= 850, gate[words.index("HELM")][0] - denied),
         ("data putus: TUTUP", words[-1] == "TUTUP", words[-3:]),
-        ("kata zona", [w for _, w in zone][1:6] == ["OFF", "AMAN", "PAKAI", "ROMPI", "PAKAI"] and zone[-1][1] == "OFF", zone),
+        ("kata zona", [w for _, w in zone][1:6] == ["PUTUS", "AMAN", "PAKAI", "ROMPI", "PAKAI"] and zone[-1][1] == "PUTUS", zone),
         ("semua gambar dikenali", set(words) | {w for _, w in zone} <= set(names.values()), None),
         ("huruf HELM tegak dan tidak terbalik", all(a in b for a, b in zip([HELM[0], HELM[3]], [art[0], art[3]])), art),
         ("tanpa mode TEST: D33 lepas tetap LIVE", state_at(quiet, 8000) == "IDLE" and not servo_opened(quiet)
@@ -478,6 +531,7 @@ def main(exe, local_exe=None, board_exe=None) -> int:
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
+    bad += test_people_unsure(exe) + test_review_v2(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     if board_exe:
