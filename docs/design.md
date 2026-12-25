@@ -441,6 +441,8 @@ Aturan tampilannya:
 - Semua kalimat dibuat di `view.py`, bukan di JavaScript, supaya bisa diuji tanpa browser.
 - Data kamera dianggap basi setelah 3 s, status ESP32 setelah 15 s. Kalau gambarnya berhenti atau alatnya putus, papannya
   bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.
+  Broker yang terputus diperlakukan sama: status terakhir langsung dianggap tidak diketahui.
+- Broker publik bisa ditulisi siapa pun, jadi isi pesan yang jenisnya salah dibuang dan tidak menghentikan layar.
 - Kalau kecerahan gambar di bawah 0,15, papan memberi peringatan dan minta petugas memeriksa langsung. Palangnya tetap
   mengikuti hasil kamera; dashboard tidak pernah ikut memutuskan. Dasar angkanya ada di log pengujian.
 - Hijau, kuning, dan merah hanya untuk status, selalu bersama kata dan bentuk. Rak dan grafik memakai biru dan hitam.

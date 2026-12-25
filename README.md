@@ -133,17 +133,18 @@ Wokwi Stage 2, jadi firmware yang sudah teruji langsung bisa dipakai.</sub>
 
 <br><br>
 
-<img src="docs/assets/readme/dashboard-gerbang.png" alt="Halaman gerbang di dashboard IRIS, mode simulasi: papan merah Gerbang terkunci, orang di kiri gambar tanpa helm, palang tertutup di bawah gambar kamera" width="100%">
+<img src="docs/assets/readme/dashboard-gerbang.png" alt="Halaman gerbang di dashboard IRIS, mode simulasi: gambar kamera di kiri, panel merah Gerbang terkunci dengan helm yang hilang di kanan, dan palang tertutup di bawah" width="100%">
 
-<sub><b>Dashboard untuk petugas, mode simulasi.</b> Papan di kiri menyebut apa yang terjadi, siapa yang kurang apa, dan apa
-yang harus dilakukan. Bingkai gambarnya adalah palangnya sendiri: rebah kalau tertutup, berdiri kalau terbuka.</sub>
+<sub><b>Dashboard untuk petugas, mode simulasi.</b> Panelnya menyebut apa yang terjadi, siapa yang kurang apa, dan apa yang
+harus dilakukan. APD yang tidak dipakai jadi bayangan gelap, dan palang di layar mengikuti palang yang asli.</sub>
 
-<img src="docs/assets/readme/dashboard-zona.png" width="49%" alt="Halaman zona kerja: papan kuning Peringatan dengan hitungan mundur menuju alarm">
-<img src="docs/assets/readme/dashboard-rekap.png" width="49%" alt="Halaman Rekap K3: jumlah pelanggaran 30 hari menurut jam dan jenisnya, serta lama kejadian di zona">
+<img src="docs/assets/readme/dashboard-zona.png" width="49%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan garis waktu menuju alarm di detik 8">
+<img src="docs/assets/readme/dashboard-rekap.png" width="49%" alt="Halaman Rekap K3: rak per jam berisi gambar helm dan rompi yang tidak dipakai selama 7 hari, di zona kerja dan gerbang">
 
-<sub>Halaman <b>Zona kerja</b> menghitung mundur menuju alarm. Halaman <b>Rekap K3</b> merangkum pelanggaran untuk
-pengawas, lengkap dengan unduhan CSV, dan halaman <b>Model</b> menunjukkan seberapa sering model salah. Angka di gambar ini
-data contoh dari mode simulasi, bukan hasil lapangan.</sub>
+<sub>Halaman <b>Zona</b> menghitung lama pelanggaran sampai alarm. Halaman <b>Rekap K3</b> menyebut apa yang perlu dicek
+pengawas, lengkap dengan catatan dan unduhan CSV, dan halaman <b>Model</b> menunjukkan seberapa sering model salah. Angkanya
+data contoh dari mode simulasi, bukan hasil lapangan. Foto orangnya foto stok
+(<a href="dashboard/ui/contoh/SUMBER.md">sumber</a>).</sub>
 
 </div>
 
