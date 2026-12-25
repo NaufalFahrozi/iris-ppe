@@ -27,7 +27,7 @@ SCRIPT = {
     "gate1": [(5, []), (7, [OK]), (4, []), (7, [NO_VEST]), (7, [OK, NO_HELMET]), (4, []), (6, [NONE])],
     "zoneA": [(6, [OK]), (13, [NO_HELMET]), (6, [OK, OK]), (11, [OK, NO_VEST])],
 }
-SERVER_DOWN = "server"
+SERVER_DOWN, BOARD_DOWN, DARK = "server", "esp32", "gelap"
 SCENES = {  # pilihan di sidebar -> (label, orang di area)
     "auto": ("Otomatis (bergantian)", None),
     "kosong": ("Area kosong", []),
@@ -35,8 +35,11 @@ SCENES = {  # pilihan di sidebar -> (label, orang di area)
     "tanpa_helm": ("Tanpa helm", [NO_HELMET]),
     "tanpa_rompi": ("Tanpa rompi", [NO_VEST]),
     "tanpa_apd": ("Tanpa helm dan rompi", [NONE]),
-    "campuran": ("Dua orang, satu tanpa helm", [OK, NO_HELMET]),
-    SERVER_DOWN: ("Server vision mati", None),
+    "campuran": ("Dua orang, satu tanpa helm", [NO_HELMET, OK]),
+    "ramai": ("Empat orang, dua belum lengkap", [OK, NO_HELMET, OK, NO_VEST]),
+    DARK: ("Ruangan gelap", [OK]),
+    SERVER_DOWN: ("Kamera atau server vision mati", None),
+    BOARD_DOWN: ("ESP32 putus", [OK]),
 }
 
 
@@ -48,6 +51,41 @@ def missing_of(people):
         if not vest:
             miss.add("vest")
     return sorted(miss)
+
+
+def past_people(node, now):
+    """Orang di riwayat contoh. Lebih jarang dan lebih sering patuh daripada SCRIPT, yang memang dipadatkan untuk demo."""
+    slot, t = divmod(now, 45)
+    rng = random.Random(f"{node}{int(slot)}")
+    start, length = rng.uniform(2, 14), rng.uniform(5, 26)
+    lacking = rng.random() < (0.38 if node.startswith("gate") else 0.24)
+    person = rng.choices([NO_HELMET, NO_VEST, NONE], [5, 3, 1])[0] if lacking else OK
+    if start <= t < start + length:
+        return [person] if rng.random() < 0.7 else [person, OK]
+    return [] if node.startswith("gate") else [OK] * rng.choice([0, 1, 1, 2])
+
+
+def past_events(now, days=14):
+    """Event contoh beberapa hari ke belakang untuk halaman Rekap di mode simulasi. Jam kerja 07-17, ramai saat masuk."""
+    rng, out = random.Random(8), []
+    midnight = now - (now - time.timezone) % 86400
+    busy = [9, 5, 3, 3, 2, 3, 6, 4, 2, 2]  # jam 07 sampai 16
+    for day in range(days, 0, -1):
+        for hour, weight in enumerate(busy, start=7):
+            for _ in range(rng.randint(0, weight)):
+                t = midnight - day * 86400 + (hour + rng.random()) * 3600
+                miss = rng.choices([["helmet"], ["vest"], ["helmet", "vest"]], [6, 3, 1])[0]
+                if rng.random() < 0.6:
+                    kind = "denied" if rng.random() < 0.45 else "granted"
+                    out.append(("gate1", kind, t, miss if kind == "denied" else [], 0.0))
+                    continue
+                length = min(95.0, rng.lognormvariate(2.2, 0.7) + 3)
+                out.append(("zoneA", "warning", t, miss, ZONE_WARN_S))
+                if length > ZONE_ALARM_S:
+                    out.append(("zoneA", "alarm", t + ZONE_ALARM_S - ZONE_WARN_S, miss, ZONE_ALARM_S))
+                out.append(("zoneA", "cleared", t + length - ZONE_WARN_S, [], 0.0))
+    return [{"node": n, "type": k, "_rx": t, "missing": m, "person_count": 1, "duration_s": d}
+            for n, k, t, m, d in sorted(out, key=lambda e: e[2])]
 
 
 class Simulator:
@@ -67,8 +105,10 @@ class Simulator:
         self.last_seen: dict[str, tuple] = {n: ([], 0.0) for n in SCRIPT}  # data terakhir yang diterima ESP32
         self.last_heartbeat = 0.0
         self._stop = threading.Event()
+        self.backfilling = True
         for i in range(int(backfill_s)):
             self._tick(self.t0 + i)
+        self.backfilling = False
         self.thread = threading.Thread(target=self._run, daemon=True, name="iris-sim")
         self.thread.start()
 
@@ -79,6 +119,8 @@ class Simulator:
         held = SCENES[self.scene][1]
         if held is not None:
             return held
+        if self.backfilling:
+            return past_people(node, now)
         steps = SCRIPT[node]
         t = (now - self.t0) % sum(d for d, _ in steps)
         for duration, people in steps:
@@ -122,7 +164,7 @@ class Simulator:
         probs = example_probs(label, now) if people else None
         conf = probs[label] if probs else 1.0
         if server_up:
-            persons = [{"id": i + 1, "helmet": h, "vest": v, "violation_s": 0.0 if h and v else violation_s,
+            persons = [{"id": i + 1, "x": self._place(i, len(people), now), "helmet": h, "vest": v, "violation_s": 0.0 if h and v else violation_s,
                         "cls": c, "conf": example_probs(c, now)[c]}
                        for i, ((h, v), c) in enumerate(zip(people, classes))]
             prediction = {"cls": label, "conf": conf, "model": "sim", "violation_s": violation_s}
@@ -136,6 +178,10 @@ class Simulator:
                 self.store.ingest(node, "explain", example_explain(node, classes.index(label) + 1, label, probs, now),
                                   now=now)
 
+        if self.scene == BOARD_DOWN:  # isi pesan LWT yang dikirim broker saat ESP32 hilang
+            self.state[node], self.state_since[node] = "IDLE" if node.startswith("gate") else "NORMAL", now
+            self.store.ingest(node, "status", {"node": node, "state": "OFFLINE"}, now=now)
+            return
         prev = self.state[node]
         new = self._next_state(node, now, bool(people), label, violation_s)
         if new != prev:
@@ -177,10 +223,17 @@ class Simulator:
                                               "person_count": count, "duration_s": violation_s}, now=now)
 
     @staticmethod
-    def _brightness(node, now):
+    def _place(i, count, now):
+        """Letak mendatar orang ke-i di gambar (0..1), bergeser sedikit seperti orang yang berdiri menunggu."""
+        return round((i + 0.5) / count + 0.02 * math.sin(now / 3 + i * 2), 3)
+
+    def _brightness(self, node, now):
         """Kecerahan frame kamera contoh (0..1): zona sedikit lebih redup, naik-turun pelan seperti awan/lampu."""
+        if self.scene == DARK:
+            return round(0.08 + random.uniform(-0.01, 0.01), 3)
         base = 0.55 if node.startswith("gate") else 0.40
-        return round(max(0.0, min(1.0, base + 0.12 * math.sin(now / 45) + random.uniform(-0.01, 0.01))), 3)
+        drift = 0.05 * math.sin(now / 310) + 0.03 * math.sin(now / 83) + 0.02 * math.sin(now / 19)
+        return round(max(0.0, min(1.0, base + drift + random.uniform(-0.01, 0.01))), 3)
 
     def send_reset(self, node):
         """Sama seperti firmware: reset hanya membungkam buzzer, state tidak berubah."""

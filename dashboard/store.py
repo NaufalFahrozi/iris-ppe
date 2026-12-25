@@ -23,6 +23,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from itertools import islice
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -34,6 +35,7 @@ DATA_DIR = Path(os.getenv("IRIS_DATA_DIR") or Path(__file__).resolve().parent / 
 EVENT_CSV = DATA_DIR / "events.csv"
 HISTORY_S = 30 * 60  # data yang disimpan di memori
 STATUS_STALE_S = 15  # status node lebih tua dari ini dianggap putus (ESP32 mengirim tiap 5 s)
+RECENT_EVENTS = 60   # event terbaru yang ikut di latest(), untuk daftar "Kejadian terakhir"
 LEAVES = ("status", "event", "detection", "explain")  # prediksi classifier ikut di dalam detection
 
 
@@ -102,6 +104,7 @@ class Store:
         self.latest_prediction: dict[str, dict] = {}   # node -> prediksi terakhir (+ "_rx")
         self.latest_persons: dict[str, tuple] = {}     # node -> (waktu terima, daftar orang)
         self.latest_explain: dict[str, dict] = {}      # node -> alasan terakhir (+ "_rx")
+        self.version = 0                         # naik di tiap pesan masuk; aliran ke browser menunggunya
 
     # ---- Masukan data (dipanggil MQTT atau simulator) ----
     def ingest(self, node: str, leaf: str, data: dict, retained: bool = False, now: float | None = None):
@@ -142,6 +145,7 @@ class Store:
                     self._log_event(event)
             self._write_events()
             self._trim(now)
+            self.version += 1
 
     def _count(self, node, name, n):
         total = self.totals.setdefault(node, {})
@@ -212,6 +216,7 @@ class Store:
                 "latest_explain": {k: dict(v) for k, v in self.latest_explain.items()},
                 "states": [tuple(s) for s in self.states],
                 "totals": {k: dict(v) for k, v in self.totals.items()},
+                "recent": [dict(e) for e in islice(reversed(self.events), RECENT_EVENTS)],
                 "started": self.started,
             }
 

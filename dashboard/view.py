@@ -1,4 +1,4 @@
-"""Mengubah isi Store menjadi data siap gambar untuk tampilan langsung (live/live.js).
+"""Mengubah isi Store menjadi data siap gambar untuk layar gerbang dan zona (ui/live.js).
 
 Semua kalimat dan keputusan tampilan dibuat di sini, bukan di JavaScript, supaya bisa diuji tanpa browser
 (test_view.py). Aturan yang dijaga:
@@ -8,11 +8,13 @@ Semua kalimat dan keputusan tampilan dibuat di sini, bukan di JavaScript, supaya
 """
 
 import json
+import time
 from functools import lru_cache
 from pathlib import Path
 
 from features import MODEL_FEATURES
-from rules import (FAILSAFE_S, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S, missing_text, seconds_text)
+from rules import (EVENT_LABEL, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S, missing_text,
+                   seconds_text)
 from store import STATUS_STALE_S, number
 
 METRICS_JSON = Path(__file__).resolve().parents[1] / "docs" / "assets" / "classifier" / "metrics.json"
@@ -20,8 +22,15 @@ METRICS_JSON = Path(__file__).resolve().parents[1] / "docs" / "assets" / "classi
 HEARTBEAT_STALE_S = 5   # lebih awal dari batas FAULT di ESP32
 DETECTION_STALE_S = 3   # detection normalnya datang ±5 kali per detik
 EXPLAIN_STALE_S = 3
+CONNECT_S = 10          # selama ini sejak dashboard dibuka, sambungan yang belum ada dianggap masih dicari
 RIBBON_S = 120
 MAX_PEOPLE = 4
+MAX_RECENT = 5
+# Di bawah kecerahan ini hasilnya diberi peringatan. Dasarnya data uji classifier: 182 baris di bawah 0,15 dijawab benar
+# 73%, sedangkan 527 baris di atas 0,55 dijawab benar 84% (docs/testing-log.md)
+DARK = 0.15
+EVENT_TONE = {"granted": "ok", "denied": "stop", "warning": "warn", "alarm": "stop", "cleared": "ok", "fault": "fault",
+              "recovered": "ok"}
 MARK = {"ok": "✓", "stop": "✕", "warn": "!", "fault": "–", "off": "–"}
 
 CLASS_LABEL = {"PATUH": "Patuh", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "Tanpa rompi", "TANPA_APD": "Tanpa APD",
@@ -107,12 +116,16 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         explain = None
 
     light = snap["latest_brightness"].get(node)
+    spots = _spots(persons)
     # durasi dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s)
     violation = pred.get("violation_s") if pred else status.get("violation_s")
     violation = float(violation) if isinstance(violation, (int, float)) else 0.0
     return {
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
-        "board": _board(zone, state, status, persons, pred, violation, vision_on(snap, now)),
+        "board": _board(zone, state, status, persons, pred, violation, vision_on(snap, now), spots),
+        "people": spots, "recent": recent(snap["recent"], node),
+        "since": time.strftime("%H.%M", time.localtime(snap["started"])),
+        "dark": bool(camera_live and light and now - light[0] <= DETECTION_STALE_S and light[1] < DARK),
         "gate": {"position": status.get("gate") if state not in (None, "OFFLINE") else None},
         "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation,
                  "known": state not in (None, "OFFLINE", "FAULT")},
@@ -126,12 +139,13 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
 
 
 # ---------- Papan putusan ----------
-def _board(zone, state, status, persons, pred, violation, vision):
+def _board(zone, state, status, persons, pred, violation, vision, spots=()):
     missing = status.get("missing") or []
     item = missing_text(missing)
     count = status.get("person_count") or 0
     cls = str(status.get("cls") or "").upper()
     ppe = _ppe(state, missing, count)
+    where, ask = _point_out(spots, missing)
     tone = STATE_VIEW.get(state, ("off", ""))[0] if state else "none"
 
     def board(title, reason, detail=""):
@@ -140,22 +154,23 @@ def _board(zone, state, status, persons, pred, violation, vision):
 
     if state is None:
         return board("Belum ada data", "ESP32 belum mengirim status",
-                     "Nyalakan ESP32 dan server vision, atau pilih Simulasi di panel kiri.")
+                     "Nyalakan ESP32 dan server vision, atau pilih Simulasi di menu kanan atas.")
     if state == "OFFLINE":
-        return board("ESP32 tidak terhubung", "Keadaan alat di lapangan tidak diketahui",
-                     f"Model masih membaca kamera: {_in_sentence(pred['cls'])}." if pred else
-                     "Cek daya ESP32 dan hotspot WiFi.")
+        return board("ESP32 tidak terhubung", "Keadaan zona tidak dilaporkan" if zone else "Posisi palang tidak diketahui",
+                     f"Awasi {'zona' if zone else 'gerbang'} langsung. Cek daya ESP32 dan hotspot WiFi.")
     if state == "FAULT":
         reason = "ESP32 belum menerima data kamera" if vision else "Server vision tidak mengirim data"
         return board("Pemantauan berhenti" if zone else "Gerbang terkunci", reason,
-                     "Alarm zona tidak bekerja sampai data masuk lagi." if zone else
-                     f"Tanpa data {FAILSAFE_S:.0f} detik, palang mengunci sendiri. Terbuka lagi setelah data kembali.")
+                     f"Cek webcam dan jendela IRIS vision di laptop. "
+                     f"{'Alarm zona tidak bekerja' if zone else 'Palang tetap terkunci'} sampai data masuk lagi.")
 
     if state == "GRANTED":
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
-                     f"Semua {count} orang memakai helm dan rompi",
+                     f"{_everyone(count)} memakai helm dan rompi",
                      f"Palang menutup sendiri setelah {OPEN_WINDOW_S:.0f} detik.")
     if state == "DENIED":
+        if where:
+            return board("Gerbang terkunci", where, f"{ask} Palang terbuka sendiri setelah semua lengkap.")
         bad = sum(1 for p in persons if not (p.get("helmet") and p.get("vest")))
         return board("Gerbang terkunci", f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}",
                      f"{bad} dari {len(persons)} orang belum lengkap. Palang menunggu semuanya patuh."
@@ -175,20 +190,101 @@ def _board(zone, state, status, persons, pred, violation, vision):
             return board("Zona aman", f"{item} baru saja tidak terlihat",
                          f"Di bawah {warn} detik belum dihitung pelanggaran.")
         return board("Zona aman", "Tidak ada orang di zona" if not count else "Helm dan rompi dipakai" if count == 1
-                     else f"Semua {count} orang memakai helm dan rompi",
+                     else f"{_everyone(count)} memakai helm dan rompi",
                      f"Peringatan mulai {warn} detik, alarm mulai {alarm} detik tanpa APD.")
     if cls == "KOSONG" and state in ("WARNING", "ALARM"):  # masa tunggu ZONE_EMPTY_HOLD_MS di firmware
         return board("Peringatan" if state == "WARNING" else "Alarm", "Orangnya baru saja hilang dari kamera",
                      f"Berhenti sendiri kalau zona tetap kosong {ZONE_EMPTY_S:.0f} detik.")
-    worn = f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}"
+    worn = where or (f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}")
     if state == "WARNING":
-        return board("Peringatan", worn, f"Alarm berbunyi kalau lewat {alarm} detik.")
+        return board("Peringatan", worn, f"{ask} Alarm berbunyi kalau lewat {alarm} detik.".strip())
     if state == "ALARM":
         return board("Alarm", worn,
                      f"Tanpa helm dan rompi langsung alarm, tidak menunggu {alarm} detik."
                      if len(missing) > 1 and violation < ZONE_ALARM_S else
+                     f"{ask} Alarm berhenti sendiri sesudahnya." if where else
                      "Alarm berhenti sendiri begitu APD dipakai lagi.")
     return board(state.capitalize(), "State ini belum dikenal dashboard")
+
+
+def _everyone(count) -> str:
+    return "Keduanya" if count == 2 else f"Semua {count} orang"
+
+
+def side_names(count: int) -> list[str]:
+    """Sebutan letak dari kiri ke kanan, seperti yang terlihat di gambar kamera."""
+    if count <= 3:
+        return [[], [""], ["kiri", "kanan"], ["kiri", "tengah", "kanan"]][count]
+    middle = [f"nomor {i} dari kiri" for i in range(2, count)]
+    return ["paling kiri", *middle, "paling kanan"]
+
+
+def _spots(persons) -> list[dict]:
+    """Orang di gambar, dari kiri ke kanan. `side` kosong kalau letaknya tidak dikirim server vision."""
+    xs = [number(p.get("x")) for p in persons]
+    placed = bool(persons) and None not in xs
+    order = sorted(range(len(persons)), key=lambda i: xs[i]) if placed else range(len(persons))
+    names = side_names(len(persons)) if placed else [""] * len(persons)
+    out = []
+    for n, i in enumerate(order):
+        p, secs = persons[i], number(persons[i].get("violation_s")) or 0.0
+        lack = [k for k in ("helmet", "vest") if not p.get(k)]
+        out.append({"id": p.get("id"), "x": min(1.0, max(0.0, xs[i])) if placed else round((n + 0.5) / len(persons), 3),
+                    "side": names[n], "helmet": "helmet" not in lack, "vest": "vest" not in lack, "lack": lack,
+                    "tag": _lack_text(lack) if lack else "Lengkap", "seconds": secs if lack else 0.0})
+    return out
+
+
+def _lack_text(lack) -> str:
+    return "Tanpa " + missing_text(lack).lower()
+
+
+def _point_out(spots, missing) -> tuple[str, str]:
+    """(siapa yang kurang apa, apa yang diminta petugas). Kosong kalau letaknya tidak ada, orangnya cuma satu, atau
+    gambar kamera sudah berbeda dari yang dilaporkan ESP32: papan putusan tidak boleh mendahului alatnya."""
+    bad = [s for s in spots if s["lack"]]
+    if not bad or {k for s in bad for k in s["lack"]} != set(missing) or not (len(spots) == 1 or bad[0]["side"]):
+        return "", ""
+    lacks = {tuple(s["lack"]) for s in bad}
+    item = missing_text(missing).lower()
+    ask = f"Minta {'mereka' if len(bad) > 1 else 'ia'} " + (f"memakai {item}." if len(lacks) == 1 else "melengkapi APD.")
+    if len(spots) == 1:
+        return f"{missing_text(missing)} tidak dipakai", ask
+    if len(bad) == len(spots) and len(lacks) == 1:
+        return f"{'Keduanya' if len(bad) == 2 else 'Semuanya'} tanpa {item}", ask
+    if len(bad) > 2:
+        return (f"{_everyone(len(bad))} belum lengkap" if len(bad) == len(spots) else
+                f"{len(bad)} dari {len(spots)} orang belum lengkap"), ask
+    who = [f"{'di ' if len(spots) <= 3 else ''}{s['side']} {_lack_text(s['lack']).lower()}" for s in bad]
+    return "Yang " + ", yang ".join(who), ask
+
+
+def recent(events, node, limit=MAX_RECENT) -> list[dict]:
+    """Event terbaru sebuah node, yang paling baru di depan."""
+    mine = [e for e in events if e["node"] == node][:limit]
+    return [{"time": f"{time.strftime('%H.%M.%S', time.localtime(e['_rx']))}", "tone": EVENT_TONE.get(e["type"], "off"),
+             "label": EVENT_LABEL.get(e["type"], e["type"]), "what": _lack_text(e["missing"]) if e["missing"] else ""} for e in mine]
+
+
+def health(snap, node, now, broker=None) -> dict:
+    """Satu kalimat: bisa dipercaya atau tidak layar ini. `broker` None berarti simulasi, tanpa broker.
+
+    Sebab yang paling hulu disebut lebih dulu: tanpa broker, kabar kamera dan ESP32 juga tidak sampai."""
+    waiting = now - snap["started"] < CONNECT_S
+    if broker is False:
+        return {"tone": "wait", "text": "Menyambung ke broker"} if waiting else \
+            {"tone": "bad", "text": "Broker terputus, cek internet"}
+    camera = vision_chip(snap, node, now)[1] == "ok"
+    state = node_state(snap, node, now)
+    board = state not in (None, "OFFLINE")
+    if camera and board:
+        if state == "FAULT":
+            return {"tone": "bad", "text": "ESP32 belum menerima data kamera"}
+        return {"tone": "ok", "text": "Kamera dan ESP32 tersambung"}
+    if waiting and state is None:
+        return {"tone": "wait", "text": "Menunggu kamera dan ESP32"}
+    return {"tone": "bad", "text": "ESP32 tidak terhubung" if camera else "Kamera tidak mengirim data" if board else
+            "Kamera dan ESP32 tidak terhubung"}
 
 
 def _ppe(state, missing, count):
