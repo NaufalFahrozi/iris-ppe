@@ -1,116 +1,60 @@
-# Panduan Uji & Demo IRIS (untuk tim)
+# Panduan Uji dan Demo IRIS
 
-> Panduan ini dibuat untuk Stage 2, saat ESP32 masih di simulasi Wokwi. Untuk rakitan fisik Stage 3: launcher
-> `start-iris.bat` sekarang menanyakan rakitan fisik atau Wokwi, panduan rakit ada di `stage3-hardware/`, dan uji mode
-> zona memakai `stage3-hardware/uji-zona/uji-zona.ps1`. Langkah webcam, vision, dan dashboard di bawah tetap berlaku.
+Untuk rakitan fisik dengan firmware Stage 4. Semua perintah dijalankan di PowerShell dari folder root proyek. Versi
+lama untuk simulasi Wokwi ada di riwayat git (commit `8f3bcaf`).
 
-Ikuti urutan ini persis. Semua perintah dijalankan di **PowerShell** dari folder root proyek (`iris-ppe\`, tempat `start-iris.bat` berada).
-Kalau ada yang tidak sesuai "Yang harus terlihat", lihat bagian **Kalau ada masalah** di bawah.
+## 1. Sebelum mulai
 
-## 0. Persiapan (sekali saja)
+- Charger laptop terpasang dan sleep dimatikan. Di mode baterai GPU dibatasi, dan setelah sleep GPU kadang hilang
+  sehingga vision diam-diam jalan di CPU (±7 FPS). Cek dulu:
+  `.venv\Scripts\python -c "import torch; print(torch.cuda.is_available())"` harus `True`. Kalau `False`, restart laptop.
+- Webcam 2–4 meter dari orang, minimal kepala sampai pinggang terlihat, cahaya dari depan (jangan membelakangi jendela).
+- Hotspot 2,4 GHz WPA2.
+- Siapkan helm dan rompi.
 
-- Laptop dicolok charger, layar jangan ditutup. Di mode baterai GPU dibatasi dan FPS turun drastis.
-- **Matikan sleep** (Settings → System → Power → saat dicolok: sleep = Never). Setelah sleep, GPU RTX 4050 bisa hilang
-  dari sistem dan vision diam-diam jalan di CPU (±7 FPS). Cek sebelum mulai:
-  `.venv\Scripts\python -c "import torch; print(torch.cuda.is_available())"` harus `True`; kalau `False`, restart laptop.
-- Bobot model ada di `models\iris-best.pt` (disalin dari hasil training terbaik).
-- Webcam terpasang. Posisi kamera: **2–4 meter** dari orang, **seluruh badan** (kepala sampai pinggang minimal)
-  terlihat, cahaya terang dari depan (jangan membelakangi jendela).
-- APD untuk uji: helm proyek + rompi. Siapkan juga kondisi "tanpa rompi" dan "tanpa helm".
+Kalau rakitannya baru dibongkar atau dipasang ulang, cek kabelnya dulu dengan `pio run -d firmware -e esp32cek -t upload`.
+Semua keluaran menyala bergiliran tanpa WiFi dan kamera. Setelah itu pasang lagi firmware aslinya (`-e esp32dev`).
 
-## Cara cepat: `start-iris.bat`
+## 2. Menyalakan
 
-Double-click `start-iris.bat`, pilih mode (1 gerbang, 2 zona, 3 simulator, 4 dashboard, 5 dashboard simulasi),
-tekan Enter untuk kamera USB (indeks 1). Launcher menjalankan langkah 2 dan 3 di bawah secara otomatis; langkah 1
-(wokwi.com) tetap manual sesuai petunjuk di layar. Langkah manual di bawah dipakai jika launcher bermasalah.
+1. Kabel `ROLE` (D32) ke GND untuk gerbang, dilepas untuk zona. Colok ESP32 ke USB.
+2. Double-click `start-iris.bat`, pilih 1 (gerbang) atau 2 (zona), lalu nomor kamera. Launcher menyalakan dashboard dan
+   vision. Webcam USB biasanya nomor 1, dan bergeser kalau HP ikut tersambung; pastikan dari gambarnya.
 
-## 1. Jalankan ESP32 (Wokwi)
+Sebelum vision mengirim data, OLED menulis `OFFLINE` dan LED kuning berkedip. Itu benar, karena gerbang memang terkunci
+tanpa server. Beberapa detik setelah jendela "IRIS vision" muncul, OLED berubah menjadi `SIAP` (gerbang) atau `AMAN`
+(zona). Tekan `q` di jendela itu untuk berhenti. Kalau launcher bermasalah, perintah manualnya ada di
+[menjalankan.md](menjalankan.md).
 
-Buka proyek IRIS di wokwi.com, tekan ▶, tunggu `[MQTT] connected`, lalu geser
-slide switch **SOURCE ke kiri (LIVE)** dan **ROLE** sesuai mode (kiri = GATE, kanan = ZONE). Setelah halaman dimuat
-ulang, SOURCE kembali ke TEST, jadi perlu digeser lagi. Jalankan hanya satu simulasi, dan jendelanya harus tetap
-terlihat di layar (lihat bagian 5).
+## 3. Skenario
 
-**Yang harus terlihat:** di Serial Monitor muncul `[NET] wifi connected`, lalu `[MQTT] connected`. OLED menampilkan
-`OFFLINE` (kuning berkedip) karena vision belum jalan. Ini **benar** (fail-safe).
-
-## 2. Jalankan dashboard (jendela PowerShell kedua)
-
-```
-.venv\Scripts\python -m streamlit run dashboard/app.py
-```
-
-Buka http://localhost:8501 di browser. **Yang harus terlihat:** "Broker terhubung" hijau, kartu `gate1`/`zoneA`.
-
-## 3. Jalankan vision dengan webcam (jendela PowerShell ketiga)
-
-Di laptop tim, webcam USB = `--source 1` (kamera bawaan di indeks 0 rusak dan hanya memberi frame hitam).
-
-Mode **gerbang** (webcam dekat, seluruh frame dihitung; ROI hanya dipakai jika kaki orang terlihat di frame):
-
-```
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
-```
-
-Mode **zona** (monitoring ala CCTV):
-
-```
-.venv\Scripts\python vision/run_vision.py --source 1 --node zoneA --show
-```
-
-Untuk kamera CCTV yang jauh (orang kecil di frame) tambahkan `--imgsz 1280`.
-
-Jendela "IRIS vision" muncul. Kotak **hijau** = patuh, **merah** = melanggar, abu-abu = di luar ROI.
-Label `H:Y V:N` artinya helm terdeteksi, rompi tidak. Tekan `q` di jendela itu untuk berhenti.
-
-**Yang harus terlihat:** OLED ESP32 berubah dari `OFFLINE` ke `SIAP` (gerbang) / `AMAN` (zona) dalam beberapa
-detik; dashboard menulis "Server vision online".
-
-## 4. Skenario uji (catat hasilnya di `docs/testing-log.md`, rekam layar sebagai bukti)
+Hasilnya dicatat di [testing-log.md](testing-log.md).
 
 | ID | Lakukan | Yang harus terjadi |
 |---|---|---|
-| T1 | 1 orang, helm + rompi, berdiri di depan kamera (mode gerbang) | Palang (servo) terbuka, LED hijau, OLED "MASUK", dashboard `GRANTED`. Palang menutup sendiri setelah 5 s |
-| T2 | 1 orang, helm saja (tanpa rompi) | Palang tetap tertutup, LED merah, buzzer bip, OLED "Kurang: ROMPI" |
-| T3 | Tutup jendela vision (`q`) | ±8 s kemudian OLED "OFFLINE", LED kuning berkedip, palang terkunci; dashboard "Server vision offline" |
-| T4 | 2 orang, satu lengkap, satu tanpa helm | Palang tetap tertutup, OLED "Kurang: HELM" |
-| T5 | Orang lengkap masuk (palang terbuka) lalu orang tanpa APD ikut masuk frame | Palang langsung menutup + buzzer |
-| T6 | Mode zona: pakai lengkap, lalu lepas helm dan tunggu | < 3 s: tetap AMAN; 3 s: LED kuning "AWAS"; 8 s: LED merah + buzzer "ALARM!" + event di dashboard; pakai helm lagi: kembali AMAN |
-| OV | Saat alarm bunyi, klik **Reset alarm** di dashboard atau tombol RESET di Wokwi | Buzzer berhenti, palang tetap tertutup |
+| T1 | Satu orang memakai helm dan rompi (gerbang) | Palang terbuka, LED hijau, layar pekerja `MASUK`. Menutup sendiri setelah 5 detik |
+| T2 | Satu orang tanpa rompi | Palang tertutup, LED merah, buzzer bip, layar pekerja bergantian `PAKAI` dan `ROMPI` |
+| T3 | Tutup vision dengan `q` | Dalam ±8 detik OLED `OFFLINE`, LED kuning berkedip, palang terkunci, layar pekerja `TUTUP` |
+| T4 | Dua orang, satu tanpa helm | Palang tetap tertutup, layar pekerja `PAKAI` dan `HELM` |
+| T5 | Palang sedang terbuka, lalu orang tanpa APD masuk | Palang menutup dan buzzer berbunyi. Orang baru dinilai setelah ±1 detik terlihat |
+| T6 | Zona: lepas helm dan tunggu | Di bawah 3 detik tetap `AMAN`; 3 detik LED kuning; 8 detik LED merah dan buzzer; helm dipakai lagi, kembali `AMAN` |
+| OV | Saat alarm bunyi, tekan `RESET` di alat atau **Reset alarm** di dashboard | Buzzer diam, palang tetap tertutup |
 
-Tips agar deteksi stabil: menghadap kamera, jangan terlalu dekat (badan harus terlihat), helm warna terang lebih
-mudah terdeteksi daripada helm hitam, rompi reflektif paling mudah.
+Deteksi paling stabil kalau orangnya menghadap kamera, helmnya berwarna terang, dan rompinya reflektif.
 
-## 5. Kalau ada masalah
+## 4. Kalau ada masalah
 
-| Gejala | Kemungkinan penyebab | Cara cek / perbaiki |
+| Gejala | Kemungkinan | Yang dilakukan |
 |---|---|---|
-| OLED tetap `OFFLINE` padahal vision jalan | Node tidak cocok, atau SOURCE masih TEST | Pastikan `--node gate1` untuk ROLE=GATE dan `zoneA` untuk ROLE=ZONE; slide switch SOURCE di **kiri (LIVE)** |
-| Serial tidak pernah `[MQTT] connected` | Internet putus / broker sibuk | Cek internet; tunggu (firmware mencoba ulang tiap 5 s) |
-| Jendela vision tidak muncul / error kamera | Webcam dipakai aplikasi lain atau indeks salah | Tutup Zoom/Teams/kamera; coba `--source 1` |
-| Orang terdeteksi tapi helm/rompi tidak (`H:N`) | Terlalu jauh, gelap, helm hitam, membelakangi | Mendekat ke 2–3 m, tambah cahaya, menghadap kamera; bisa turunkan ambang: `--conf-helmet 0.2 --conf-vest 0.2` |
-| Palang buka-tutup terus | Deteksi tidak stabil | Perbaiki posisi/cahaya; status APD diputuskan dari mayoritas 1 detik terakhir, jadi tunggu ±1 s |
-| FPS rendah (< 10) | GPU dipakai training, atau imgsz 1280 | Hentikan training; untuk gerbang pakai default (640) |
-| Dashboard "Broker terputus" | Internet putus | Sambungkan internet, refresh halaman |
-| `ModuleNotFoundError` | venv belum dipakai | Selalu jalankan dengan `.venv\Scripts\python` |
-| `No Python at '...cpython-3.12.12...'` | Python dasar venv belum terpasang untuk user ini | `uv python install 3.12.12`, lalu ulangi |
-| Kecepatan simulasi Wokwi turun ke ±3%, dashboard `gate1`/`zoneA` OFFLINE | Jendela Wokwi tersembunyi (diminimize atau tertutup jendela lain) sehingga browser menahannya | Tampilkan jendela Wokwi; jika koneksi sudah putus, tekan ⟳ lalu geser SOURCE ke LIVE lagi |
-| Serial terus `wifi connecting`, ikon WiFi simulator dicoret | Gateway Wokwi belum tersambung, terutama setelah ganti jaringan (saat uji butuh ±1 menit) | Tunggu sebentar; jika masih gagal, muat ulang halaman dan tekan ▶ lagi |
-| Dashboard tertulis "Broker terhubung" tetapi datanya berhenti | Koneksi internet sempat putus | Dashboard tersambung dan berlangganan ulang otomatis; tunggu beberapa detik, jalankan ulang jika tetap berhenti |
-| Spam `can't grab frame` / layar hitam | Indeks kamera salah (kamera bawaan rusak) | Pakai `--source 1` (webcam USB) |
+| OLED tetap `OFFLINE` padahal vision jalan | Node tidak cocok dengan kabel `ROLE` | Gerbang memakai `gate1`, zona memakai `zoneA` |
+| Serial tidak pernah `[MQTT] connected` | Hotspot 5 GHz atau internet putus | Pindahkan hotspot ke 2,4 GHz; firmware mencoba lagi tiap 5 detik |
+| Layar pekerja `TUNGGU` | Ada orang yang baru terlihat, atau data tersendat. OLED menulis yang mana | Tunggu 1–8 detik. Kalau terus muncul, cek jaringan |
+| Layar pekerja terbalik | Colokan DIN ada di sisi kanan | Ubah `MATRIX_DIN_LEFT` di `firmware/src/config.h` |
+| Jendela vision tidak muncul | Webcam dipakai aplikasi lain, atau nomornya bergeser | Tutup aplikasi itu, coba nomor kamera lain |
+| Helm atau rompi tidak terdeteksi (`H:N`, `V:N`) | Terlalu jauh, gelap, atau membelakangi kamera | Maju ke 2–3 meter, tambah cahaya |
+| Vision menolak jalan karena node sudah dipakai | Vision lain masih mengirim ke node yang sama | Tutup yang lama dulu |
+| FPS di bawah 10 | GPU hilang atau dipakai training | Cek CUDA seperti di bagian 1 |
+| `No Python at '...cpython-3.12.12...'` | Python dasar `.venv` belum terpasang | `uv python install 3.12.12` |
+| Simulasi Wokwi melambat lalu `OFFLINE` | Jendela Wokwi tertutup jendela lain | Tampilkan jendelanya, tekan ⟳, geser `SOURCE` ke LIVE |
 
-Kalau masih bingung: salin pesan error lengkap + jelaskan langkah yang dilakukan, kirim ke Naufal / agent.
-
-## 6. Checklist rekam video demo (rubrik 10%)
-
-Rekam layar (OBS / Xbox Game Bar `Win+G`) dengan **3 jendela terlihat bersamaan**: kamera vision, Wokwi
-(rangkaian + Serial Monitor), dan dashboard. Urutan yang disarankan (±3–5 menit):
-
-1. Pembukaan: judul IRIS, masalah (data klaim kecelakaan kerja Kemnaker), solusi singkat.
-2. Arsitektur: diagram kamera → server vision → MQTT → ESP32 → dashboard.
-3. Rangkaian Wokwi: tunjukkan komponen dan GPIO (input kiri, output kanan).
-4. Demo T1, T2, T4/T5 (gerbang), T6 (zona), T3 (fail-safe), reset alarm dari dashboard.
-5. Dashboard: compliance rate, grafik pelanggaran, tabel event.
-6. Penutup: keterbatasan + pengembangan lanjutan.
-
-Simpan sebagai `.mp4`. Jangan commit video ke repo (sudah di `.gitignore`); unggah ke Drive dan catat link-nya di README.
+Membuka port serial me-reset ESP32. Saat demo, pantau lewat dashboard.
