@@ -54,7 +54,43 @@ time_t mock_time(time_t* out) { time_t t = ntp ? (live ? std::chrono::system_clo
 void configTime(long, int, const char*, const char*) { ntp = true; }
 void pinMode(int, int) {}
 int digitalRead(int pin) { auto it = pinsIn.find(pin); return it == pinsIn.end() ? HIGH : it->second; }
+
+// Empat chip MAX7219 berantai, seperti di datasheet: 16 bit terakhir yang masuk milik chip terdekat ke DIN. Gambarnya
+// dilaporkan seperti terlihat dari depan dengan colokan DIN di kiri, yaitu modul FC-16 yang diputar 180 derajat.
+struct MatrixMock {
+  static constexpr int DIN = 25, CS = 26, CLK = 27;
+  int level[3] = {1, 1, 1};
+  uint64_t shift = 0;
+  uint8_t digit[4][16] = {};
+  std::string last;
+  void write(int pin, int v) {
+    bool rising = v && !level[pin - DIN];
+    level[pin - DIN] = v;
+    if (rising && pin == CLK) shift = shift << 1 | (uint64_t)level[0];
+    if (!rising || pin != CS) return;
+    bool power = false;
+    for (int chip = 0; chip < 4; chip++) {
+      uint16_t w = shift >> (16 * chip);
+      digit[chip][w >> 8 & 15] = w & 255;
+      power |= (w >> 8 & 15) == 12;
+    }
+    if (power) show();
+  }
+  void show() {
+    std::string s;
+    for (int row = 0; row < 8; row++) {
+      for (int x = 0; x < 32; x++) s += digit[x / 8][8 - row] >> (x % 8) & 1 ? '#' : '.';
+      s += row < 7 ? "/" : "";
+    }
+    for (int chip = 0; chip < 4; chip++)
+      if (digit[chip][9] || digit[chip][11] != 7 || digit[chip][12] != 1 || digit[chip][15] || digit[chip][10] > 8) s = "setelan salah";
+    if (s != last) trace("MATRIX", last = s);
+  }
+};
+static MatrixMock matrix;
+
 void digitalWrite(int pin, int v) {
+  if (pin >= MatrixMock::DIN && pin <= MatrixMock::CLK) return matrix.write(pin, v);
   auto it = pinsOut.find(pin);
   if (it != pinsOut.end() && it->second == v) return;
   pinsOut[pin] = v;

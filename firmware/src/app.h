@@ -33,7 +33,11 @@ struct Flow {
 extern Flow flow;
 
 inline bool isGate() { return app.role == Role::GATE; }
+#ifdef IRIS_TEST_INPUTS
 inline bool isTest() { return app.source == Source::TEST; }
+#else
+constexpr bool isTest() { return false; }  // rakitan fisik selalu memakai kamera
+#endif
 inline const char* nodeName() { return isGate() ? NODE_GATE : NODE_ZONE; }
 inline const ClassRule& currentRule() { return ruleFor(app.snap.cls); }
 

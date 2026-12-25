@@ -52,7 +52,10 @@ def export_rev(rev: str, dest: Path) -> None:
         (dest / Path(n).name).write_bytes(data)
 
 
-def build(src: Path, exe: Path, flags=()) -> Path:
+TEST_INPUTS = "-DIRIS_TEST_INPUTS"  # mode TEST (tombol) dipakai banyak skenario; versi rakitan fisik diuji terpisah
+
+
+def build(src: Path, exe: Path, flags=(TEST_INPUTS,)) -> Path:
     cmd = ["g++", "-std=gnu++17", "-O1", "-DARDUINOJSON_ENABLE_ARDUINO_STRING=1", *flags, f"-I{HERE / 'mock'}",
            f"-I{json_include()}", f"-I{src}", str(HERE / "harness.cpp"), *map(str, sorted(src.glob("*.cpp"))), "-o", str(exe)]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -261,15 +264,18 @@ def main() -> None:
             export_rev(args.rev, tmp / "new")
         else:
             current_source(tmp / "new")
-        jobs = [(tmp / "new", tmp / "new.exe", args.flags.split())]
+        flags = args.flags.split()
+        jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
             shutil.copytree(tmp / "new", tmp / "lokal")
             (tmp / "lokal" / "local_broker.h").write_text(FAKE_LOCAL_BROKER, encoding="ascii")
-            jobs.append((tmp / "lokal", tmp / "lokal.exe", args.flags.split()))
+            jobs.append((tmp / "lokal", tmp / "lokal.exe", [TEST_INPUTS, *flags]))
+            if (tmp / "new" / "matrix.cpp").exists():
+                jobs.append((tmp / "new", tmp / "alat.exe", flags))  # persis firmware rakitan fisik
         if args.base:
             export_rev(args.base, tmp / "base")
             jobs.append((tmp / "base", tmp / "base.exe"))
-        with ThreadPoolExecutor(2) as pool:
+        with ThreadPoolExecutor(3) as pool:
             new, *other = pool.map(lambda j: build(*j), jobs)
         if args.base:
             sys.exit(1 if compare(other[0], new, args.seeds, args.gate_only, args.no_leds, args.steady) else 0)

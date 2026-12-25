@@ -1,6 +1,6 @@
 // IRIS — firmware node ESP32 (gerbang & zona).
-// Sumber: LIVE (prediksi classifier ML via MQTT) atau TEST (tombol). Rancangan dan daftar modul: docs/design.md
-// Satu-satunya "sensor" IRIS adalah kamera di server vision; input fisik ESP32 hanya tombol dan jumper mode.
+// Prediksi classifier datang lewat MQTT; mode TEST (tombol) hanya ada di simulasi. Rancangan dan modul: docs/design.md
+// Satu-satunya "sensor" IRIS adalah kamera di server vision; input fisik ESP32 hanya tombol RESET dan jumper ROLE.
 #include <Arduino.h>
 
 #include "actuators.h"
@@ -44,6 +44,7 @@ void loop() {
   traceFlush();
 
   updateIndicators();
+  drawWorkerDisplay();
   if (millis() - lastDisplayMs > DISPLAY_PERIOD_MS) {  // perbarui durasi di OLED (hanya digambar jika berubah)
     lastDisplayMs = millis();
     drawDisplay();

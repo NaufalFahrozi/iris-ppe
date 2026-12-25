@@ -2,6 +2,12 @@
 // Build Wokwi (env `wokwi` di platformio.ini, atau export_wokwi_web.py) mendefinisikan IRIS_WOKWI.
 #pragma once
 
+// Mode TEST (tombol PERSON/HELMET/VEST meniru kamera) hanya ada di simulasi. Di rakitan fisik ketiga pinnya dipakai
+// layar pekerja.
+#ifdef IRIS_WOKWI
+#define IRIS_TEST_INPUTS
+#endif
+
 // ---- Pin (lihat docs/design.md bagian 3): input di sisi kiri board, output di sisi kanan ----
 // Output (sisi kanan, urut dari atas)
 constexpr int PIN_BUZZER = 23;
@@ -12,12 +18,19 @@ constexpr int PIN_LED_GREEN = 18;
 constexpr int PIN_LED_YELLOW = 17;
 constexpr int PIN_LED_RED = 16;
 // Input (sisi kiri, urut dari atas); semua ke GND dengan pull-up internal (aktif LOW)
-constexpr int PIN_SW_ROLE = 32;     // slide switch: kiri (ke GND) = GATE, kanan (lepas) = ZONE
-constexpr int PIN_SW_SOURCE = 33;   // slide switch: kiri (ke GND) = LIVE (MQTT), kanan (lepas) = TEST (tombol)
+constexpr int PIN_SW_ROLE = 32;     // ke GND = GATE, lepas = ZONE
+constexpr int PIN_BTN_RESET = 14;
+#ifdef IRIS_TEST_INPUTS
+constexpr int PIN_SW_SOURCE = 33;   // ke GND = LIVE (MQTT), lepas = TEST (tombol)
 constexpr int PIN_BTN_PERSON = 25;
 constexpr int PIN_BTN_HELMET = 26;
 constexpr int PIN_BTN_VEST = 27;
-constexpr int PIN_BTN_RESET = 14;
+#else
+// Layar pekerja MAX7219 32x8 (output)
+constexpr int PIN_MATRIX_DIN = 25;
+constexpr int PIN_MATRIX_CS = 26;
+constexpr int PIN_MATRIX_CLK = 27;
+#endif
 
 // ---- Jenis buzzer ----
 #ifdef IRIS_WOKWI
@@ -71,3 +84,6 @@ constexpr int SERVO_CLOSED_DEG = 0;
 constexpr int SERVO_OPEN_DEG = 90;
 constexpr int BUZZER_FREQ_HZ = 2000;
 constexpr int OLED_ADDR = 0x3C;
+constexpr bool MATRIX_DIN_LEFT = true;               // colokan DIN layar ada di kiri kalau dilihat dari depan
+constexpr int MATRIX_INTENSITY = 3;                  // 0-15; arus naik bersama angka ini, USB dibagi dengan servo
+constexpr unsigned long MATRIX_WORD_MS = 1000;       // lama tiap kata saat bergantian

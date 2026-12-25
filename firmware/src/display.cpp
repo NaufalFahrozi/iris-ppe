@@ -5,6 +5,7 @@
 #include <Wire.h>
 
 #include "app.h"
+#include "matrix.h"
 #include "net_mqtt.h"
 
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
@@ -15,6 +16,7 @@ void beginDisplay() {
   Wire.setClock(400000);  // I2C fast mode: gambar OLED lebih cepat
   oledOk = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
   if (!oledOk) Serial.println("[ERR] OLED not found");
+  beginMatrix();
 }
 
 static String missingText() {
@@ -85,3 +87,23 @@ void drawDisplay() {
   oled.print(line2);
   oled.display();
 }
+
+// Satu kata sekali tampil, supaya hurufnya setinggi layar. Yang kurang ditampilkan bergantian: PAKAI, HELM, ROMPI.
+static const char* workerWord() {
+  switch (app.state) {
+    case State::FAULT: return isGate() ? "TUTUP" : "OFF";
+    case State::IDLE: return dataTrusted() ? "SIAP" : "CEK";
+    case State::GRANTED: return "MASUK";
+    case State::NORMAL: return "AMAN";
+    case State::DENIED: case State::WARNING: case State::ALARM: break;
+  }
+  const ClassRule& r = currentRule();
+  const char* words[3] = {"PAKAI"};
+  int n = 1;
+  if (r.missingHelmet) words[n++] = "HELM";
+  if (r.missingVest) words[n++] = "ROMPI";
+  if (n == 1) return "CEK";  // kelas tidak dikenal, atau orangnya sesaat hilang selagi peringatan
+  return words[(millis() - app.stateSince) / MATRIX_WORD_MS % n];
+}
+
+void drawWorkerDisplay() { matrixShow(workerWord()); }

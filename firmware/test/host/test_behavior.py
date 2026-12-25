@@ -422,11 +422,64 @@ def report(title, checks):
     return bad
 
 
-def main(exe, local_exe=None) -> int:
+# ---------- Firmware rakitan fisik: layar pekerja, tanpa mode TEST ----------
+def matrix_word(columns) -> dict:
+    """Kata -> gambar 32x8, dihitung terpisah dari firmware dari tabel huruf yang sama."""
+    font = {m[1]: [int(c, 16) for c in m[3].split(", ")[:int(m[2])]] for m in
+            re.finditer(r"\{'(\w)', (\d), \{([^}]+)\}\}", columns)}
+
+    def draw(word):
+        cols = [c for letter in word for c in font[letter] + [0]][:-1]
+        cols = [0] * ((32 - len(cols)) // 2) + cols
+        cols += [0] * (32 - len(cols))
+        return "/".join("".join("#" if c >> row & 1 else "." for c in cols) for row in range(8))
+    words = ["", "SIAP", "MASUK", "PAKAI", "HELM", "ROMPI", "CEK", "TUTUP", "OFF", "AMAN"]
+    return {draw(w): w for w in words}
+
+
+HELM = ["#...#.#####.#.....#...#", "#...#.#.....#.....##.##", "#...#.#.....#.....#.#.#", "#####.####..#.....#.#.#"]
+
+
+def test_board_build(exe):
+    names = matrix_word((Path(__file__).resolve().parents[2] / "src" / "matrix.cpp").read_text(encoding="utf-8"))
+
+    def shown(scenario, end):
+        tr = run(exe, scenario.text(end))
+        return [(int(m[1]), names.get(m[2], m[2])) for x in tr if (m := re.match(r"(\d+) MATRIX (.*)", x))], tr
+
+    s = (Scenario().cls(4000, 8000, "KOSONG").cls(8000, 9000, "PATUH").cls(9000, 15000, "TANPA_HELM")
+         .cls(15000, 21000, "TANPA_APD").cls(21000, 23000, "KOSONG"))
+    gate, tr = shown(s, 40000)
+    words = [w for _, w in gate]
+    denied = next(t for t, w in gate if w == "PAKAI")
+    zone, _ = shown(Scenario(ZONE).cls(4000, 6000, "PATUH").cls(6000, 16000, "TANPA_ROMPI", violation0=0), 30000)
+    # Rakitan fisik: D33 lepas dan pin bekas tombol ditekan-tekan tidak boleh mengubah apa pun
+    loose = Scenario(GATE, "test").cls(4000, 8000, "KOSONG")
+    for i, b in enumerate(("person", "helmet", "vest")):
+        loose.press(4500 + 500 * i, b)
+    _, quiet = shown(loose, 8000)
+    art = next(x for x in names if names[x] == "HELM").split("/")
+    return report("firmware rakitan fisik", [
+        ("urutan kata di gerbang", words[:8] == ["", "TUTUP", "SIAP", "MASUK", "PAKAI", "HELM", "PAKAI", "HELM"], words[:9]),
+        ("helm dan rompi bergantian", ["PAKAI", "HELM", "ROMPI", "PAKAI"] == [w for t, w in gate if t > denied + 6500][:4]
+         or "ROMPI" in words, words),
+        ("tiap kata tampil 1 s", 980 <= gate[words.index("HELM")][0] - denied <= 1050, gate[words.index("HELM")][0] - denied),
+        ("data putus: TUTUP", words[-1] == "TUTUP", words[-3:]),
+        ("kata zona", [w for _, w in zone][1:6] == ["OFF", "AMAN", "PAKAI", "ROMPI", "PAKAI"] and zone[-1][1] == "OFF", zone),
+        ("semua gambar dikenali", set(words) | {w for _, w in zone} <= set(names.values()), None),
+        ("huruf HELM tegak dan tidak terbalik", all(a in b for a, b in zip([HELM[0], HELM[3]], [art[0], art[3]])), art),
+        ("tanpa mode TEST: D33 lepas tetap LIVE", state_at(quiet, 8000) == "IDLE" and not servo_opened(quiet)
+         and not any("source=TEST" in x for x in quiet), state_at(quiet, 8000)),
+    ])
+
+
+def main(exe, local_exe=None, board_exe=None) -> int:
     bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
     if local_exe:
         bad += test_brokers(local_exe)
+    if board_exe:
+        bad += test_board_build(board_exe)
     return 1 if bad else 0

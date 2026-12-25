@@ -20,6 +20,7 @@ void enterState(State next) {
   traceMark(TracePoint::SERVO);
   updateIndicators();
   traceMark(TracePoint::LED);
+  drawWorkerDisplay();
   if (prev == State::GRANTED && (next == State::IDLE || next == State::FAULT)) {
     app.rearming = true;
     app.gateClosedMs = millis();
