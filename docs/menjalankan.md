@@ -70,6 +70,7 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Firmware di ESP32 tiruan (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
 | Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa Reset alarm, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
+| Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Bawaannya 0,7, supaya rambut gelap tidak dikira helm |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
 
 Panduan uji dan demo langkah demi langkah ada di [docs/demo-runbook.md](demo-runbook.md).

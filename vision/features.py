@@ -95,6 +95,14 @@ def _brightness(gray, p: Box) -> float:
     return round(float(gray[y1:y2, x1:x2].mean()) / 255.0, 4)
 
 
+def helmet_is_bright(gray, b: Box, min_ratio: float) -> bool:
+    """Helm tim putih/terang. Rambut gelap dari belakang kadang terdeteksi sebagai helm, tapi separuh atas kotaknya jauh
+    lebih gelap daripada rata-rata gambar. min_ratio 0 = pengaman mati (untuk helm gelap)."""
+    x1, x2, q = max(0, int(b.x1)), int(b.x2), int(b.x2 - b.x1) // 4
+    crop = gray[max(0, int(b.y1)):int(b.y1 + b.y2) // 2, x1 + q:x2 - q]
+    return min_ratio <= 0 or crop.size == 0 or crop.mean() >= min_ratio * gray.mean()
+
+
 def frame_brightness(gray) -> float | None:
     """Rata-rata kecerahan SELURUH frame kamera (0..1), pengganti sensor cahaya.
 

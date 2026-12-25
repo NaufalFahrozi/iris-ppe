@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from compliance import Box
-from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, person_features, ppe_from_cls)
+from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls)
 from ppe_classifier import DatasetLogger, ProbSmoother, node_prediction
 
 W, H = 640, 480
@@ -133,6 +133,16 @@ def test_frames_saved_only_while_labelled():
         lg.close()
         names = sorted(p.name for p in (Path(d) / "foto").iterdir())
         assert names == ["C_PATUH_s1-01_2000.jpg", "C_PATUH_s1-01_3100.jpg"], names
+
+
+def test_dark_hair_is_not_a_helmet():
+    gray = np.full((100, 100), 120, np.uint8)
+    gray[10:30, 10:40] = 40    # rambut gelap
+    gray[10:30, 60:90] = 200   # helm putih
+    hair, helmet = Box(10, 10, 40, 30), Box(60, 10, 90, 30)
+    assert not helmet_is_bright(gray, hair, 0.7) and helmet_is_bright(gray, helmet, 0.7)
+    assert helmet_is_bright(gray, hair, 0), "0 mematikan pengaman, untuk helm gelap"
+    assert helmet_is_bright(gray, Box(200, 200, 210, 210), 0.7), "kotak di luar gambar tidak dinilai"
 
 
 def test_prob_smoother_averages_window():

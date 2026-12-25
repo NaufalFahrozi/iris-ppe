@@ -73,6 +73,7 @@ def in_roi(person: Box, roi: list[tuple[float, float]] | None, width: int, heigh
 
 
 VOTE_WINDOW_S = 1.0  # status APD = mayoritas deteksi dalam jendela waktu ini (tidak bergantung FPS)
+GRANT_HOLD_S = 1.0  # patuh harus bertahan selama ini sebelum palang boleh terbuka
 MIN_TRACK_AGE_S = 1.0  # orang baru dihitung setelah terlihat selama ini (deteksi palsu sesaat, mis. benda di tepi frame)
 
 
@@ -81,6 +82,7 @@ class TrackState:
     """Riwayat per track ID: voting dalam jendela waktu agar status tidak berkedip, plus timer pelanggaran."""
     history: deque = field(default_factory=deque)  # (waktu, helm, rompi)
     violation_since: float | None = None
+    compliant_since: float | None = None  # tidak diwariskan
     last_seen: float = 0.0
     first_seen: float | None = None  # ikut diwariskan
     id_since: float | None = None    # sejak ID ini sendiri muncul; tidak diwariskan
@@ -112,11 +114,13 @@ class TrackState:
             self.violation_since = None
         elif self.violation_since is None:
             self.violation_since = now
+        self.compliant_since = (now if self.compliant_since is None else self.compliant_since) if h and v else None
+        held = self.compliant_since is None or now - self.compliant_since >= GRANT_HOLD_S
         return {"helmet": h, "vest": v,
                 "violation_s": 0.0 if self.violation_since is None else round(now - self.violation_since, 1),
                 "confirmed": now - self.first_seen >= MIN_TRACK_AGE_S,
                 # ID baru yang mewarisi riwayat bisa jadi orang lain yang menggantikan: palang menunggu dulu
-                "settled": now - self.id_since >= MIN_TRACK_AGE_S}
+                "settled": now - self.id_since >= MIN_TRACK_AGE_S and held}
 
 
 class ComplianceTracker:
@@ -145,7 +149,7 @@ class ComplianceTracker:
                 best, best_d = tid, d
         if best is not None:
             old = self.tracks[best]
-            self.tracks[track_id] = replace(old, history=deque(old.history), id_since=None)
+            self.tracks[track_id] = replace(old, history=deque(old.history), id_since=None, compliant_since=None)
             old.inherited = True
 
     def update(self, track_id: int, helmet: bool, vest: bool, now: float, box: Box | None = None, visible=()) -> dict:

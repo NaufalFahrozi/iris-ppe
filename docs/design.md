@@ -202,6 +202,11 @@ stateDiagram-v2
   mengirim jumlahnya di `pending`. Selama itu palang tidak mulai membuka, supaya orang kedua yang baru masuk tidak ikut
   lolos. Orang yang datang sendirian tidak jadi lebih lama. Orang kedua yang masuk setelah palang terbuka tetap baru
   ketahuan sekitar 1 detik kemudian.
+- **Patuh harus bertahan 1 detik** (`GRANT_HOLD_S` di `vision/compliance.py`). Orang yang tadinya kurang APD lalu terbaca
+  patuh ikut dihitung di `pending` sampai hasilnya bertahan. Salah baca sekejap jadi tidak cukup untuk membuka palang.
+- **Helm harus terang.** Rambut gelap dari belakang kadang terbaca sebagai helm. Kotak helm yang separuh atasnya lebih
+  gelap dari 0,7 kali rata-rata gambar dibuang (`--helmet-bright`, `helmet_is_bright` di `vision/features.py`). Ini cocok
+  untuk helm putih atau terang. Kalau helmnya gelap, isi `0`.
 - **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
   lain yang belum dinilai. Orang yang muncul di tempat orang yang baru hilang juga dihitung belum dinilai, karena server
   mewariskan riwayat patuh ke nomor pelacakan baru. Jendela 5 detik tidak diperpanjang.
@@ -354,7 +359,8 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
   buatan sendiri. `cls`/`conf` di status dan event = kelas terakhir yang dijalankan ESP32.
 - Prediksi hanya dikirim di dalam `detection`; tidak ada topic prediksi terpisah, jadi ESP32 dan dashboard selalu
   membaca satu sumber yang sama.
-- `pending` (Stage 4): jumlah orang di area yang belum 1 detik terlihat, atau yang nomor pelacakannya baru berganti. ESP32
+- `pending` (Stage 4): jumlah orang di area yang belum 1 detik terlihat, yang nomor pelacakannya baru berganti, atau
+  yang belum 1 detik bertahan patuh. ESP32
   tidak mulai membuka palang selama angkanya di atas nol. Kalau field ini tidak ada, dianggap nol.
 - `status.held` (Stage 4): `"people"` atau `"data"`, ada hanya selama izin ditahan. `status` langsung dikirim begitu penahanan mulai atau
   selesai, tidak menunggu jadwal 5 detik.

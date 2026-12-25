@@ -437,3 +437,19 @@ Ukuran `esp32dev` sekarang 1.240.893 byte (63,1% dari 1.966.080), RAM statis 52.
 
 **Batas yang diketahui.** Orang kedua yang masuk setelah palang terbuka baru ketahuan sekitar 1 detik kemudian. Kalau
 listriknya putus saat palang terbuka, servo kehilangan tenaga dan palang tidak menutup sendiri.
+
+## Stage 4 — Pengaman supaya palang tidak salah terbuka (25 Desember 2026)
+
+Rekaman layar tim dari 9–10 Des dilabeli manual per orang, lalu dibandingkan dengan keputusan live yang terlihat di layar.
+Satu kejadian = satu orang dalam satu kondisi. Totalnya 60 kejadian, sekitar 3 orang, 2 tempat, jadi sampelnya kecil.
+
+| Setelah voting 1 detik | APD kurang tapi dianggap patuh | APD lengkap tapi ditahan |
+|---|---|---|
+| Sebelum | 6 dari 26 kejadian, 18,1 dari 278 detik | 5% waktu |
+| Patuh harus bertahan 1 detik, dan helm harus terang | 1 dari 26 kejadian, 0,1 detik | 10% waktu |
+
+- Tiga dari enam kejadian itu, 14,8 dari 18,1 detik, berasal dari rambut gelap yang terbaca sebagai helm.
+- Harganya: waktu tunggu p90 orang patuh naik dari 1,2 ke 1,9 detik. Mediannya tetap 1,0 detik.
+- Ambang terang 0,7 dipilih dari rekaman 9 Des, jadi angka gabungan di atas belum sepenuhnya uji terpisah. Di rekaman 10 Des,
+  37 dari 37 kotak rambut dibuang. Di rekaman 30 Okt, 0 dari 555 helm asli ikut terbuang.
+- **Belum diuji:** webcam langsung, board, helm gelap, topi putih, kerudung putih, dan orang di luar tim.

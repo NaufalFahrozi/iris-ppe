@@ -29,7 +29,7 @@ import iris_mqtt
 from camera import LatestFrame, shown_source
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, assign_ppe, in_roi
 from explain import ExplainPublisher
-from features import CLASSES, cls_from_ppe, frame_brightness, person_features, ppe_from_cls
+from features import CLASSES, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls
 from latency import TraceLog
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 from preview_server import open_preview
@@ -100,6 +100,7 @@ def main() -> None:
     # ambang run 3: rompi = conf F1-optimal (0,42-0,45 di val/test); helm sengaja lebih rendah dari F1-optimal (0,4)
     # karena helm gelap di video uji keyakinannya 0,3-0,4 dan voting 1 s meredam deteksi palsu
     ap.add_argument("--conf-vest", type=float, default=0.4)
+    ap.add_argument("--helmet-bright", type=float, default=0.7, help="helm harus seterang ini dibanding rata-rata gambar; 0 = mati")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--rate", type=float, default=5.0,
                     help="publish detection per detik selama kelas tidak berubah; perubahan kelas dikirim langsung")
@@ -191,13 +192,14 @@ def main() -> None:
 
         persons = [(tid if tid is not None else -(i + 1), Box(*b, c))
                    for i, (k, b, c, tid) in enumerate(zip(cls, xyxy, confs, ids)) if k == PERSON and c >= args.conf]
+        gray = cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY)
         helmets = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HELMET and c >= args.conf_helmet]
+        helmets = [b for b in helmets if helmet_is_bright(gray, b, args.helmet_bright)]
         vests = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == VEST and c >= args.conf_vest]
         heads = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HEAD and c >= args.conf]
 
         boxes_p = [p for _, p in persons]
         rule = assign_ppe(boxes_p, helmets, vests)  # aturan geometri: fallback + pembanding di dataset
-        gray = cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY)
         light = frame_brightness(gray)  # kondisi cahaya dari kamera itu sendiri
         feats = person_features(boxes_p, helmets, vests, heads, w, h, gray=gray)
         inside = [in_roi(p, roi, w, h) for p in boxes_p]

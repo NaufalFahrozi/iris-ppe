@@ -2,7 +2,7 @@
 
 import random
 
-from compliance import Box, ComplianceTracker, assign_ppe, in_roi
+from compliance import GRANT_HOLD_S, Box, ComplianceTracker, assign_ppe, in_roi
 
 PERSON_A = Box(100, 100, 200, 400)  # tinggi 300: kepala y 100-205, badan y 145-325
 PERSON_B = Box(300, 100, 400, 400)
@@ -209,6 +209,24 @@ def test_substitute_is_not_settled():
     for i in range(1, 22):
         b = t.update(2, False, False, 2.1 + i * 0.05, box, {2})
     assert b["settled"] and not b["helmet"], b
+
+
+def test_compliance_must_last_before_opening():
+    """Pelanggar yang sesaat terbaca patuh (rambut dikira helm) tidak boleh membuka palang; patuh yang bertahan boleh."""
+    t = ComplianceTracker()
+    for i in range(60):
+        s = t.update(1, False, True, now=i / 20, box=PERSON_A, visible={1})
+    assert s["settled"], "pelanggar tidak perlu ditunggu: palang memang tertutup"
+    seen = [(i / 20, t.update(1, True, True, now=3 + i / 20, box=PERSON_A, visible={1})) for i in range(60)]
+    turned = next(at for at, s in seen if s["helmet"])
+    opened = next(at for at, s in seen if s["helmet"] and s["settled"])
+    assert abs(opened - turned - GRANT_HOLD_S) < 0.06, (turned, opened)
+    # patuh hanya 0,7 detik menurut voting, lalu kembali tanpa helm: tidak pernah siap dibuka
+    t, ready = ComplianceTracker(), []
+    for i in range(120):
+        s = t.update(1, 40 <= i < 54, True, now=i / 20, box=PERSON_A, visible={1})
+        ready.append(s["helmet"] and s["settled"])
+    assert not any(ready)
 
 
 if __name__ == "__main__":
