@@ -190,7 +190,7 @@ def test_vote_lag_is_shown():
     s = store()
     probs = {"PATUH": 0.55, "TANPA_HELM": 0.41, "TANPA_ROMPI": 0.03, "TANPA_APD": 0.01}
     detect(s, [(False, True, 8.3)], probs=probs)  # putusan mayoritas 1 detik, peluang terbaru sudah berbalik
-    assert build(s)["model"]["shift"] == "Mulai berubah ke patuh 55%"
+    assert build(s)["model"]["shift"] == "Mulai berubah ke lengkap 55%"
     detect(s, [(False, True, 8.3)], probs={**probs, "PATUH": 0.1, "TANPA_HELM": 0.86})
     assert build(s)["model"]["shift"] == ""
 
@@ -447,6 +447,7 @@ def test_long_denial_offers_next_step():
     assert build(s, now=T + view.DOUBT_S - 1)["board"]["detail"].startswith("Minta ia memakai helm")
     late = build(s, now=T + view.DOUBT_S + 1)["board"]
     assert late["reason"] == "Helm tidak dipakai" and late["detail"].startswith("Sudah dipakai? Minta menghadap kamera")
+    assert "pengawas" in late["detail"], "selalu ada langkah berikutnya"
 
 
 def test_dark_is_a_warning_not_a_pass():
@@ -517,8 +518,20 @@ def test_grant_in_the_dark_is_marked():
         assert view.recent(s.latest()["recent"], "gate1")[0]["what"] == what
     import history
     import recap
-    rows = recap.log_rows(history.from_events(s.snapshot()["events"]), {})
+    df = history.from_events(s.snapshot()["events"])
+    assert "1 izin masuk diberikan saat gambar gelap." not in recap.summary(df, "hari")["lines"], "tanpa pelanggaran kalimatnya pendek"
+    rows = recap.log_rows(df, {})
     assert [r["label"] for r in rows] == ["Izin masuk", "Izin masuk, gambar gelap"], rows
+    assert [r["tone"] for r in rows] == ["ok", "warn"], "izin saat gelap tidak boleh terlihat seyakin izin biasa"
+
+
+def test_dark_person_is_not_called_complete():
+    s = store()
+    detect(s, [(True, True, 0.0)], )
+    s.ingest("gate1", "detection", {"persons": [{"id": 1, "helmet": True, "vest": True}], "prediction": {"cls": "PATUH", "conf": 0.9}, "frame_brightness": 0.05}, now=T)
+    status(s, "IDLE", person_count=1, cls="patuh")
+    v = build(s)
+    assert v["doubt"] and v["board"]["tone"] == "warn" and "lihat sendiri" in v["board"]["reason"], v["board"]
 
 
 if __name__ == "__main__":

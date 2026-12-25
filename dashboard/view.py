@@ -27,7 +27,7 @@ MAX_RECENT = 5
 EVENT_TONE = {"granted": "ok", "denied": "stop", "warning": "warn", "alarm": "stop", "cleared": "idle", "fault": "fault",
               "recovered": "ok", "offline": "off", "online": "ok"}
 
-CLASS_LABEL = {"PATUH": "Patuh", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "Tanpa rompi", "TANPA_APD": "Tanpa helm dan rompi",
+CLASS_LABEL = {"PATUH": "Lengkap", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "Tanpa rompi", "TANPA_APD": "Tanpa helm dan rompi",
                "KOSONG": "Kosong"}
 MODEL_LABEL = {"logistic_regression": "Logistic Regression", "random_forest": "Random Forest",
                "decision_tree": "Decision Tree", "rule": "Aturan geometri", "sim": "Peluang buatan simulasi"}
@@ -138,6 +138,7 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         "gate": {"position": status.get("gate") if state not in (None, "OFFLINE") else None},
         "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation, "early": _early_alarm(state, violation, held),
                  "known": state not in (None, "OFFLINE", "FAULT")},
+        "doubt": "Belum pasti" if dark else None,  # pengganti "Lengkap" di atas orangnya
         "camera": _camera(persons, camera_live, light, now, list(preview_ports)),
         "explain": _explain(explain, spots, pred),
         "model": _model(pred, explain, metrics or {}),
@@ -168,7 +169,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     if state == "OFFLINE":
         return board("Zona tidak terpantau" if zone else "Palang tidak terpantau",
                      "Awasi zona langsung" if zone else "Tahan antrean, jangan tinggalkan palang",
-                     f"{box} terputus{from_when}. Minta orang lain mengecek listrik dan WiFi-nya.")
+                     f"{box} terputus{from_when}. Hubungi pengawas K3 untuk mengecek listrik dan WiFi-nya.")
     if state == "FAULT":
         cut = f"Gambar hilang{from_when}. " if from_when else ""
         effect = "Alarm zona tidak bekerja" if zone else "Palang tertutup"
@@ -194,12 +195,12 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         if dark:
             # judulnya sengaja lain dari izin biasa: di sini petugas yang memeriksa, bukan menyuruh lewat
             return board("Cek langsung", "Palang terbuka, tapi gambarnya gelap",
-                         "Tahan orangnya sebelum palang, lihat sendiri helm dan rompinya. Nyalakan lampu gerbang.", tone="warn")
+                         "Tahan orangnya, lihat sendiri helm dan rompinya. Kalau lengkap, boleh lewat. Palang terbuka lagi selama ia masih di sini.", tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
                      f"{_everyone(count)} memakai helm dan rompi", closing)
     if state == "DENIED":
         if held >= DOUBT_S and where:  # kamera bisa salah, jadi petugas diberi langkah berikutnya
-            return board("Gerbang terkunci", where, "Sudah dipakai? Minta menghadap kamera, tidak tertutup barang atau orang lain.")
+            return board("Gerbang terkunci", where, "Sudah dipakai? Minta menghadap kamera tanpa terhalang. Masih ditolak? Hubungi pengawas K3.")
         if where:
             return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Palang terbuka sendiri setelah semua lengkap.")
         bad = sum(1 for p in persons if not (p.get("helmet") and p.get("vest")))
@@ -210,6 +211,9 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         if status.get("held"):
             return board("Tunggu sebentar", "Data kamera tersendat" if status["held"] == "data" else
                          "Memeriksa orang yang baru datang", "Palang belum dibuka sampai hasilnya pasti.")
+        if cls == "PATUH" and dark:
+            return board("Palang ditutup lagi", "Gambar gelap, lihat sendiri helm dan rompinya",
+                         "Nyalakan lampu gerbang. Palang terbuka lagi sebentar lagi kalau orangnya masih di sini.", tone="warn")
         if cls == "PATUH":
             return board("Palang ditutup lagi", "Helm dan rompi lengkap", "Terbuka lagi sebentar lagi kalau orangnya masih di sini.")
         if dark:
@@ -331,7 +335,7 @@ def recent(events, node, state=None, limit=MAX_RECENT) -> list[dict]:
     ESP32 hanya mencatat awal sebuah pelanggaran. Selama belum selesai, orangnya bisa berganti, jadi isinya tidak disebut
     di sini supaya tidak berbeda dari papan putusan."""
     mine = [e for e in events if e["node"] == node][:limit]
-    out = [{"time": f"{time.strftime('%H.%M.%S', time.localtime(e['_rx']))}", "tone": EVENT_TONE.get(e["type"], "off"),
+    out = [{"time": f"{time.strftime('%H.%M.%S', time.localtime(e['_rx']))}", "tone": "warn" if e.get("dark") else EVENT_TONE.get(e["type"], "off"),
              "label": EVENT_LABEL.get(e["type"], e["type"]), "what": event_text(e)} for e in mine]
     if mine and state in ("DENIED", "WARNING", "ALARM") and mine[0]["type"] == state.lower():
         out[0]["what"] = "Masih berlangsung"
@@ -359,7 +363,7 @@ def health(snap, node, now, broker=None) -> dict:
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]
     if len(lost) > 1 and node in lost:
         return {"tone": "bad", "text": f"{'' if camera else 'Kamera dan '}{len(lost)} kotak alat terputus"}
-    return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati" if board else
+    return {"tone": "bad", "text": f"{box.capitalize()} terputus" if camera else "Kamera mati, kotak tersambung" if board else
             f"Kamera dan {box} terputus"}
 
 

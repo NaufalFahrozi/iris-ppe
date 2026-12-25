@@ -3,13 +3,13 @@ import { percentLine } from "./charts.js";
 import { comma, html, sync, text } from "./dom.js";
 
 const REFRESH_MS = 5000;
-const LANES = [["PATUH", "Patuh"], ["TANPA_HELM", "Tanpa helm"], ["TANPA_ROMPI", "Tanpa rompi"], ["TANPA_APD", "Tanpa helm dan rompi"]];
+const LANES = [["PATUH", "Lengkap"], ["TANPA_HELM", "Tanpa helm"], ["TANPA_ROMPI", "Tanpa rompi"], ["TANPA_APD", "Tanpa helm dan rompi"]];
 const MARKUP = `
 <section class="page model">
   <div class="lead"><div><h1></h1><p class="lines"></p></div><a class="report" href="/iris/model/laporan" target="_blank" rel="noopener">Buka laporan evaluasi</a></div>
   <div class="split">
     <figure class="matrix"><figcaption>Tebakan model dibanding kenyataan, jumlah baris uji</figcaption><table><thead></thead><tbody></tbody></table>
-      <p class="hint"><i class="risk"></i>APD kurang tapi dianggap patuh. Ini yang bisa membuka palang.</p><p class="hint basis"></p></figure>
+      <p class="hint"><i class="risk"></i>APD kurang tapi dianggap lengkap. Ini yang bisa membuka palang.</p><p class="hint basis"></p></figure>
     <figure class="compare"><figcaption>Dibanding cara lain, data uji yang sama</figcaption>
       <table><thead><tr><th></th><th class="num">Akurasi</th><th class="num">Presisi</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody></tbody></table>
       <p class="hint">Presisi, recall, dan F1 adalah rata-rata empat kelas.</p>

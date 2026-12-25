@@ -11,7 +11,7 @@ const MARKUP = `
   </div>
   <div class="lead"><div><h1></h1><p class="lines"></p></div><button type="button" class="copy">Salin rangkuman</button></div>
   <div class="split">
-    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div><p class="hint">Dihitung per penolakan atau alarm menurut kamera, bukan per orang. Jenisnya dicatat saat kejadian mulai.</p></figure>
+    <figure class="main-chart"><figcaption></figcaption><div class="slot"></div><p class="hint">Dihitung per penolakan atau alarm menurut kamera, bukan per orang. Jenisnya diambil saat ditolak atau saat alarm berbunyi. Kosong berarti tidak ada catatan, belum tentu aman.</p></figure>
     <figure class="side-chart"><figcaption>Lama kejadian di zona</figcaption><div class="spans"></div><p class="hint"></p></figure>
   </div>
   <figure class="comply"><figcaption>Orang dengan helm dan rompi lengkap, per menit</figcaption></figure>
@@ -25,7 +25,7 @@ const MARKUP = `
 export function createRecap(actions) {
   const root = html(MARKUP), $ = (sel) => root.querySelector(sel);
   const bars = kindRows(), line = percentLine();
-  let span = "30", where = "semua", on = false, timer = 0, asked = 0, copied = "", all = false, rows = [];
+  let span = "30", where = "semua", on = false, timer = 0, asked = 0, copied = "", all = false, rows = [], total = 0;
   $(".main-chart .slot").append(bars);
   $(".comply").append(line);
 
@@ -91,12 +91,14 @@ export function createRecap(actions) {
     text($(".side-chart .hint"), !ended ? "Belum ada kejadian zona yang selesai."
       : `${ended} kejadian selesai: ${d.alarmed} sampai alarm, ${calm} berhenti di peringatan. Selesai berarti sudah lengkap atau orangnya pergi. Tanpa helm dan rompi langsung alarm. Di bawah ${d.from} detik tidak dicatat.${d.cut ? ` ${d.cut} kejadian lain terputus gangguan.` : ""}`);
     $(".log").classList.toggle("none", !d.log.length);
-    text($(".count"), d.count > d.log.length ? `${d.log.length} terbaru dari ${d.count} catatan` : d.count ? `${d.count} catatan` : "Belum ada kejadian di rentang ini.");
     rows = d.log;
+    total = d.count;
     log();
   }
 
   function log() {
+    const shown = all ? rows.length : Math.min(rows.length, SHORT);
+    text($(".count"), total > shown ? `${shown} terbaru dari ${total} catatan` : total ? `${total} catatan` : "Belum ada kejadian di rentang ini.");
     $(".all").hidden = rows.length <= SHORT;
     text($(".all"), all ? `Tampilkan ${SHORT} terbaru saja` : `Tampilkan ${rows.length} catatan`);
     sync($("tbody"), all ? rows : rows.slice(0, SHORT), () => html(`<table><tr><td></td><td></td><td><i class="m"></i><span></span></td><td></td><td class="num"></td></tr></table>`).querySelector("tr"), (tr, e) => {
@@ -107,7 +109,7 @@ export function createRecap(actions) {
   }
 }
 
-const ORDER = ["sesi", "hari", "7", "30", "semua"];
+const ORDER = ["sesi", "hari", "kemarin", "7", "30", "semua"];
 
 async function copy(value) {
   try { await navigator.clipboard.writeText(value); return true; } catch { return false; }  // bukan localhost/https

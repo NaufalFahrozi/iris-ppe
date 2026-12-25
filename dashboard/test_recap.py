@@ -268,7 +268,7 @@ def test_health_sentences_all_states():
     send_status(s_board, "IDLE", now=T)
     assert view.health(s_board.latest(), "gate1", T, broker=True) == {
         "tone": "bad",
-        "text": "Kamera mati",
+        "text": "Kamera mati, kotak tersambung",
     }
 
     # Camera live and ESP32 connected, but ESP32 in FAULT -> ESP32 hasn't received camera data
@@ -426,7 +426,7 @@ def test_recap_thousands_of_events_span_node_filters_and_hourly_sum():
 
     def check_many(_path):
         counts = {}
-        for span in ("hari", "7", "30", "semua"):
+        for span in ("hari", "kemarin", "7", "30", "semua"):
             out = recap.recap(empty_snap, sim=False, span=span, nodes=["gate1", "zoneA"], titles=NODE_TITLE, now=now_ts)
             assert_json_safe(out)
             counts[span] = out["count"]
@@ -626,7 +626,7 @@ def test_sim_past_helpers_and_special_scenes():
     v_srv = view.build(snap_srv, "gate1", now)
     assert_json_safe(v_srv)
     assert v_srv["board"]["tone"] == "fault"
-    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati"}
+    assert view.health(snap_srv, "gate1", now, broker=None) == {"tone": "bad", "text": "Kamera mati, kotak tersambung"}
 
 
 def test_nan_in_prediction_does_not_break_json():

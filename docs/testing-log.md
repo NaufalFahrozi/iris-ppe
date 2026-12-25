@@ -469,18 +469,27 @@ video stok. **Webcam, board, dan rakitan fisik belum diuji.**
 
 | ID | Test Case | Hasil | Status |
 |---|---|---|---|
-| D1 | Kalimat, status, dan hitungan layar (`dashboard/test_view.py`) | 36/36 | Lulus |
+| D1 | Kalimat, status, dan hitungan layar (`dashboard/test_view.py`) | 37/37 | Lulus |
 | D2 | Rekap dan CSV (`dashboard/test_recap.py`) | 11/11 | Lulus |
 | D3 | Alamat `/iris/...`, izin baca-saja, aliran data (`dashboard/test_api.py`) | 8/8 | Lulus |
 | D4 | Tes vision (`test_compliance.py`, `test_features.py`, `test_explain.py`) | 24/24, 13/13, 10/10 | Lulus |
 | D5 | Semua keadaan di 1920x1080, 1366x768, dan HP: terbuka, terkunci, gelap, kamera mati, kotak putus, bunyi didiamkan, peringatan, alarm, tanpa data | Tidak ada teks terpotong atau bertabrakan, dicek dari tangkapan layar | Lulus (simulasi, video) |
-| D6 | Jeda gambar kamera sampai tampil di browser | Median 23–30 ms, paling lama 45 ms. Dashboard lama 192–383 ms, paling lama 553 ms | Lulus (video) |
+| D6 | Jeda status ESP32 tiruan dikirim sampai tulisan putusan di browser berubah, broker lokal | Median 17–30 ms, paling lama 45 ms. Dashboard lama 192–383 ms, paling lama 553 ms | Lulus (video) |
 | D7 | Pengaruh ke kecepatan deteksi | Tabel di bawah | Lulus (video) |
 | D8 | Tanpa internet | Font, gambar, dan kode disajikan dari laptop | Lulus |
 | D9 | Alasan model cocok dengan pelanggarannya, 3.235 baris dataset | Baris `TANPA_HELM` yang alasan terbesarnya helm: 785 dari 806 (cara lama 73). `TANPA_ROMPI` dengan alasan rompi: 536 dari 584 (cara lama 93) | Lulus |
 | D10 | Uji 3 detik: penilai yang belum pernah melihat dashboard ini diberi satu gambar, lalu ditanya apa yang terjadi dan apa yang harus dilakukan | Tindakannya terbaca di 9 dari 10 layar. Penilainya model AI, bukan petugas K3 | Perlu diulang dengan orang |
 
-**Kecepatan deteksi (D7).** Satu video diproses secepat mungkin selama 45 detik per uji, bergantian, RTX 4050, 71–74 °C.
+**Kecepatan deteksi (D7).** Yang paling mirip pemakaian: video yang sama dikirim sebagai aliran 30 FPS seperti kamera,
+30 detik per uji, bergantian tiga kali. Selisihnya lebih kecil daripada selisih antar-uji, jadi tidak ada penurunan yang
+terukur.
+
+| Aliran 30 FPS | FPS, tiga kali uji | Frame masuk sampai keputusan, median |
+|---|---|---|
+| Dashboard tidak dibuka | 28,7; 27,4; 28,1 | 24,2; 24,0; 22,7 ms |
+| Dashboard dibuka | 28,2; 28,1; 27,1 | 24,1; 24,7; 23,5 ms |
+
+Untuk melihat sisa tenaganya, video yang sama juga diproses secepat mungkin selama 45 detik per uji, RTX 4050, 71–74 °C.
 
 | Dashboard | FPS, dua kali uji | Waktu proses per frame, median / p90 |
 |---|---|---|
@@ -488,7 +497,7 @@ video stok. **Webcam, board, dan rakitan fisik belum diuji.**
 | Lama | 52,5 dan 58,8 | 2,9 / 4,0 ms dan 2,8 / 3,5 ms |
 | Sekarang | 50,8 dan 53,7 | 3,0 / 4,0 ms dan 2,9 / 3,8 ms |
 
-Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi laptop masih punya sisa.
+Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi masih ada sisa.
 
 **Batas gelap 0,15.** Di dataset, 182 baris dengan kecerahan sampai 0,15 ditebak benar 72,5%, sedangkan 527 baris di atas
 0,55 sekitar 83,5%. Karena itu papan memberi peringatan di bawah 0,15. Data gelapnya sedikit dan berasal dari dua orang.

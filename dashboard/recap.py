@@ -11,9 +11,9 @@ from rules import EVENT_LABEL, ZONE_WARN_S
 from sim import past_events
 from store import EVENT_CSV, HISTORY_S
 
-RANGES = {"sesi": ("30 menit", None), "hari": ("Hari ini", 1), "7": ("7 hari", 7), "30": ("30 hari", 30),
+RANGES = {"sesi": ("30 menit", None), "hari": ("Hari ini", 1), "kemarin": ("Kemarin", 2), "7": ("7 hari", 7), "30": ("30 hari", 30),
           "semua": ("Semua", None)}
-RANGE_TEXT = {"sesi": "dalam 30 menit terakhir", "hari": "hari ini", "7": "dalam 7 hari", "30": "dalam 30 hari",
+RANGE_TEXT = {"sesi": "dalam 30 menit terakhir", "hari": "hari ini", "kemarin": "kemarin", "7": "dalam 7 hari", "30": "dalam 30 hari",
               "semua": "sejak pertama dicatat"}
 LOG_ROWS = 200
 BIN_S = 60
@@ -27,7 +27,8 @@ def events_table(snap, *, sim: bool, span: str, nodes, now: pd.Timestamp) -> pd.
     raw = raw[raw["node"].isin(nodes)]
     if span == "sesi":
         return raw[raw["time"] >= now - pd.Timedelta(seconds=HISTORY_S)]
-    return history.select(raw, RANGES[span][1], None, now)
+    df = history.select(raw, RANGES[span][1], None, now)
+    return df[df["time"] < now.normalize()] if span == "kemarin" else df
 
 
 def _seconds(s: float) -> str:
@@ -58,6 +59,9 @@ def summary(df: pd.DataFrame, span: str) -> dict:
     if len(episodes):
         lines.append(f"Di zona, separuh kejadian selesai dalam {_seconds(episodes['seconds'].median())}, paling lama "
                      f"{_seconds(episodes['seconds'].max())}.")
+    dark = int(((df["type"] == "granted") & (df["level"] == 1)).sum())
+    if dark:
+        lines.append(f"{dark} izin masuk diberikan saat gambar gelap.")
     broken = int(df["type"].isin(("fault", "offline")).sum())
     if broken:
         lines.append(f"Kamera atau kotaknya terputus {broken} kali. Selama itu pelanggaran tidak tercatat.")
@@ -114,10 +118,10 @@ def log_rows(df: pd.DataFrame, titles, episodes=None, limit=LOG_ROWS) -> list[di
     rows = []
     for e in df.iloc[::-1].head(limit).itertuples():
         device = e.type in history.DEVICE_EVENTS
-        count = "" if device or pd.isna(e.person_count) else str(e.person_count).removesuffix(".0")
+        count = "" if device or not e.person_count > 0 else str(e.person_count).removesuffix(".0")
         seconds = lasted.get((e.node, e.time)) if e.type == "cleared" else None
         rows.append({"time": f"{e.time.day} {MONTHS[e.time.month - 1]} {e.time:%H.%M.%S}", "node": titles.get(e.node, e.node),
-                     "tone": view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)) + (f", {_seconds(seconds)}" if seconds is not None else "")
+                     "tone": "warn" if e.type == "granted" and e.level == 1 else view.EVENT_TONE.get(e.type, "off"), "label": EVENT_LABEL.get(e.type, str(e.type)) + (f", {_seconds(seconds)}" if seconds is not None else "")
                      + (", gambar gelap" if e.type == "granted" and e.level == 1 else ""),
                      "what": "" if device else history.KINDS.get(e.missing, ""),
                      "count": count})
@@ -158,10 +162,10 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     lines = [f"Hasil uji asli{' ' + date if date else ''}, pada {total} baris yang tidak ikut melatih."]
     if unsafe is not None:
         worst = max(bad_rows, key=lambda i: matrix[i][ok_at])
-        lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap patuh"
+        lines.append(f"{unsafe} dari {sum(sum(matrix[i]) for i in bad_rows)} baris yang APD-nya kurang keliru dianggap lengkap"
                      + (f", {matrix[worst][ok_at]} di antaranya {view.class_label(classes[worst]).lower()}." if unsafe else "."))
     note = ""
-    if weak != "PATUH" and ok_at is not None:  # salah nama kelas tidak sama bahayanya dengan salah dianggap patuh
+    if weak != "PATUH" and ok_at is not None:  # salah nama kelas tidak sama bahayanya dengan salah dianggap lengkap
         row = matrix[classes.index(weak)]
         note = f", tapi {sum(row) - row[ok_at]} dari {sum(row)} tetap dianggap kurang APD"
     weakest = f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}."

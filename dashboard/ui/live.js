@@ -94,7 +94,7 @@ export function createLive(actions) {
       root.dataset.tone = d.board.tone;
       root.dataset.gate = d.gate.position === "open" ? "open" : d.gate.position ? "closed" : "unknown";
       if (title.textContent !== d.board.title) { title.textContent = d.board.title; fit(); }
-      text($(".why"), d.board.reason);
+      text($(".why"), d.board.reason.replace(/ gambar\b(?= tanpa)/, "\u00a0gambar"));  // "gambar tanpa helm" sebaris terbaca lain
       text($(".do"), d.board.detail);
       $(".hush").hidden = !d.board.can_reset || !actions.control;
       now = [d.node, d.board.title, ...Object.values(d.board.ppe)].join();
@@ -133,6 +133,7 @@ export function createLive(actions) {
     root.classList.toggle("blinded", !live);
     $(".dim").hidden = !d.dark || /gelap/i.test(d.board.title + d.board.reason);  // cukup disebut sekali
     root.classList.toggle("dark", d.dark);
+    root.dataset.doubt = d.doubt ?? "";
     text($(".position"), { open: "Palang terbuka", closed: "Palang tertutup", unknown: "Tidak terpantau" }[root.dataset.gate]);
     const lamp = $(".lamp");
     lamp.dataset.led = d.device.known ? d.device.led ?? "off" : "unknown";
@@ -145,7 +146,7 @@ export function createLive(actions) {
       el.classList.toggle("ghost", !p);
       el.style.left = `${100 * (p ? p.x : 0.5)}%`;
       dress(el.querySelector(".worker"), p ?? { helmet: true, vest: true });
-      if (p) tag(el.querySelector(".tag"), p.lack.length && d.board.tone !== "off" ? "stop" : d.board.tone === "off" || d.dark ? "off" : "ok", p.tag, d.mode === "zone" && d.people.filter((o) => o.lack.length).length > 1 ? p.seconds : 0);
+      if (p) tag(el.querySelector(".tag"), p.lack.length && d.board.tone !== "off" ? "stop" : d.board.tone === "off" || d.dark ? "off" : "ok", p.lack.length ? p.tag : p.tag.replace("Lengkap", d.doubt ?? "Lengkap"), d.mode === "zone" && d.people.filter((o) => o.lack.length).length > 1 ? p.seconds : 0);
     });
     $(".note").hidden = d.sim;  // label "Data simulasi" sudah ada di bilah atas
     text($(".note"), "Digambar dari data, gambar kamera hanya tampil di laptop");
@@ -161,9 +162,10 @@ export function createLive(actions) {
     $(".fill").style.transform = `scaleX(${at})`;
     $(".t-warn").style.left = `${(100 * z.warn) / end}%`;
     $(".t-alarm").style.left = `${(100 * (z.early ?? z.alarm)) / end}%`;
-    $(".t-warn").hidden = z.early !== null && z.early - z.warn < 4;  // tulisannya akan bertumpuk
+    $(".t-warn").hidden = z.early !== null && z.early - z.warn < 3;  // tulisannya akan bertumpuk
+    root.classList.toggle("tight", z.early !== null);  // di HP jaraknya terlalu sempit untuk dua tulisan
     text($(".t-warn"), `Peringatan di detik ${z.warn}`);
-    text($(".t-alarm"), z.early === null ? `Alarm di detik ${z.alarm}` : `Alarm langsung di detik ${z.early}`);
+    text($(".t-alarm"), `Alarm di detik ${z.early ?? z.alarm}`);
   }
 
   function person() {
@@ -191,7 +193,7 @@ export function createLive(actions) {
       Object.assign(el.style, { left: `${100 * x1}%`, top: `${100 * y1}%`, width: `${100 * (x2 - x1)}%`, height: `${100 * (y2 - y1)}%` });
       const tone = !m.in ? "out" : m.wait ? "wait" : lack.length ? "stop" : "ok";
       el.dataset.tone = tone;
-      tag(el.querySelector(".tag"), tone, number(m) + ({ out: "", wait: "Diperiksa", ok: "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`),
+      tag(el.querySelector(".tag"), tone === "ok" && root.dataset.doubt ? "off" : tone, number(m) + ({ out: "", wait: "Diperiksa", ok: root.dataset.doubt || "Lengkap" }[tone] ?? `Tanpa ${lack.join(" dan ")}`),
           root.dataset.mode === "zone" && tone === "stop" && inside.filter((o) => !o.helmet || !o.vest).length > 1 ? m.s : 0);
     });
     untangle(marks);
