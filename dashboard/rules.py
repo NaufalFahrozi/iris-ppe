@@ -33,7 +33,8 @@ ZONE_WARN_S = _C["ZONE_WARN_S"]
 ZONE_ALARM_S = _C["ZONE_ALARM_S"]
 ZONE_EMPTY_S = _C["ZONE_EMPTY_HOLD_MS"] / 1000
 
-# Di bawah kecerahan ini hasilnya diberi peringatan. Dasarnya data uji classifier: 182 baris di bawah 0,15 dijawab benar
+# Di bawah kecerahan ini hasilnya diberi peringatan. Palang baru ditahan di MIN_LIGHT (vision/features.py), yang lebih
+# gelap lagi. Dasarnya data uji classifier: 182 baris di bawah 0,15 dijawab benar
 # 73%, sedangkan 527 baris di atas 0,55 dijawab benar 84% (docs/testing-log.md)
 DARK = 0.15
 

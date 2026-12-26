@@ -21,7 +21,7 @@ NO_VEST = {"helmet": True, "vest": False}
 NO_HELMET = {"helmet": False, "vest": True}
 EXPLAIN_PERIOD_S = 0.5  # topic explain paling banyak 2 kali per detik
 
-# Tiap scenario: daftar (durasi detik, daftar orang). Daftar kosong = ROI kosong.
+# Tiap scenario: daftar (durasi detik, daftar orang, [gelap]). Daftar kosong = ROI kosong.
 SCENARIOS = {
     "empty": [(10, [])],
     "compliant": [(10, [OK])],                                   # T1
@@ -29,6 +29,7 @@ SCENARIOS = {
     "two-one-violator": [(10, [OK, NO_HELMET])],                 # T4
     "violator-enters": [(6, [OK]), (6, [OK, NO_VEST])],          # T5
     "zone-escalation": [(3, [OK]), (12, [NO_HELMET]), (4, [OK])],  # T6 (violation_s dihitung di sini)
+    "dark": [(6, [OK]), (10, [OK], True), (8, [OK])],            # lampu mati lalu menyala: izin baru ditahan
     "demo": [(4, []), (6, [OK]), (5, []), (6, [NO_VEST]), (6, [OK, NO_HELMET]), (4, [])],
 }
 
@@ -39,9 +40,9 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
     print(f"terhubung {iris_mqtt.HOST}:{iris_mqtt.PORT}, publish ke {det_topic}")
     violation_since: dict[int, float] = {}
     last_hb = last_explain = 0.0
-    for duration, people in steps:
+    for duration, people, *dark in steps:
         persons = [{"id": i + 1, "x": round((i + 0.5) / len(people), 2), **p} for i, p in enumerate(people)]
-        print(f"-> {duration}s: {persons or 'ROI kosong'}")
+        print(f"-> {duration}s: {persons or 'ROI kosong'}{' (gelap)' if dark else ''}")
         end = time.time() + duration
         while time.time() < end:
             now = time.time()
@@ -58,6 +59,9 @@ def run(node: str, steps: list, rate_hz: float, stop_heartbeat: bool) -> None:
             prediction = node_prediction(persons, "sim")
             payload = iris_mqtt.detection_payload([{k: v for k, v in p.items() if k != "probs"} for p in persons])
             payload["prediction"] = prediction
+            payload["frame_brightness"] = 0.05 if dark else 0.5
+            if dark:
+                payload["dark"] = True
             iris_mqtt.publish_json(client, det_topic, payload)
             if persons and now - last_explain >= EXPLAIN_PERIOD_S:
                 worst = next(p for p in persons if p["cls"] == prediction["cls"])

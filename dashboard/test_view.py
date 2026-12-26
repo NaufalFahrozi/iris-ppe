@@ -467,6 +467,24 @@ def test_dark_is_a_warning_not_a_pass():
     assert view.summary(s.latest(), "zoneA", T)["label"] == "Alarm"
 
 
+def test_gate_held_in_the_dark_says_what_to_do():
+    s = store()
+    s.ingest("gate1", "detection", {"persons": [], "prediction": {"cls": "PATUH", "conf": 0.9}, "frame_brightness": 0.05, "dark": True}, now=T)
+    status(s, "IDLE", person_count=1, cls="patuh", held="dark", dark=True)
+    v = build(s)
+    assert v["board"]["title"] == "Palang ditahan" and "Nyalakan lampu" in v["board"]["detail"] and v["board"]["tone"] == "warn", v["board"]
+    assert v["device"]["oled"][1:] == ["TUNGGU", "Gambar gelap", "Nyalakan lampu"], v["device"]["oled"]
+    status(s, "DENIED", person_count=1, cls="tanpa_helm", missing=["helmet"], dark=True)
+    detect(s, [(False, True, 0.0)])
+    s.ingest("gate1", "detection", {"persons": [{"id": 1, "helmet": False, "vest": True}], "prediction": {"cls": "TANPA_HELM", "conf": 0.9}, "frame_brightness": 0.05}, now=T)
+    assert build(s)["board"]["tone"] == "stop" and "nyalakan lampu" in build(s)["board"]["detail"], build(s)["board"]
+    # zona: lampu hijau dan tulisan AMAN tidak boleh muncul selagi kameranya tidak bisa melihat
+    s.ingest("zoneA", "detection", {"persons": [], "prediction": {"cls": "KOSONG", "conf": None}, "frame_brightness": 0.05}, now=T)
+    status(s, "NORMAL", node="zoneA", cls="kosong", dark=True)
+    z = build(s, "zoneA")
+    assert z["device"]["led"] is None and z["device"]["oled"][1] == "GELAP" and z["board"]["title"] == "Zona gelap", z["device"]
+
+
 def test_board_admits_when_the_picture_just_stopped():
     """Antara gambar berhenti dan FAULT ada beberapa detik; papan tidak boleh tetap berkata "Helm dan rompi lengkap"."""
     for node, state in (("gate1", "IDLE"), ("gate1", "GRANTED"), ("gate1", "DENIED"), ("zoneA", "NORMAL")):

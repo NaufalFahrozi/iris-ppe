@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from compliance import Box
-from features import (FEATURES, MISSING_VALUE, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls)
+from features import (FEATURES, MISSING_VALUE, DarkGuard, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls)
 from ppe_classifier import DatasetLogger, ProbSmoother, node_prediction
 
 W, H = 640, 480
@@ -60,6 +60,16 @@ def test_frame_brightness_is_whole_frame_not_a_feature():
     assert abs(frame_brightness(gray) - 0.5) < 1e-3
     assert frame_brightness(None) is None
     assert "frame_brightness" not in FEATURES  # kondisi cahaya dicatat, bukan input model
+
+
+def test_dark_guard_holds_and_can_be_switched_off():
+    g = DarkGuard(0.08)
+    assert g.update(0.05, 0.0), "gambar pertama gelap: langsung ditahan"
+    assert g.update(0.09, 1.0) and g.update(0.09, 9.0), "sedikit di atas batas belum cukup terang"
+    assert g.update(0.12, 10.0) and not g.update(0.12, 11.0), "terang harus bertahan 1 detik"
+    assert not g.update(0.02, 12.0) and not g.update(0.12, 12.5) and not g.update(0.02, 13.4), "gelap sekejap tidak dihitung"
+    assert g.update(0.02, 14.4)
+    assert not any(DarkGuard(0).update(0.0, t) for t in range(5)), "0 = mati"
 
 
 def test_logger_writes_only_with_label_and_one_person():

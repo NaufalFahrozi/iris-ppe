@@ -61,6 +61,7 @@ const char* parseDetection(const JsonDocument& doc, Snapshot& out) {
   s.personCount = doc["person_count"] | (persons.isNull() ? -1 : (int)persons.size());
   if (s.personCount < 0) return "jumlah orang tidak ada atau tidak sah";
   s.pending = max(0, doc["pending"] | 0);
+  s.dark = doc["dark"] | false;
   JsonVariantConst pred = doc["prediction"];
   const char* error = pred.isNull() ? readPersons(persons, s) : readPrediction(pred, s);
   if (error) return error;

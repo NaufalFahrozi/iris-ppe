@@ -47,7 +47,8 @@ static void updateLeds() {
   switch (app.state) {
     case State::FAULT: setLeds(false, blink, false); break;
     case State::IDLE: setLeds(false, false, false); break;
-    case State::GRANTED: case State::NORMAL: setLeds(true, false, false); break;
+    case State::GRANTED: setLeds(true, false, false); break;
+    case State::NORMAL: setLeds(!app.snap.dark, false, false); break;  // hijau hanya kalau kameranya bisa melihat
     case State::WARNING: setLeds(false, true, false); break;
     case State::DENIED: case State::ALARM: setLeds(false, false, true); break;
   }

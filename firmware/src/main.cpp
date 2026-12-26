@@ -27,23 +27,25 @@ void setup() {
 
 void loop() {
   static String lastCls;
-  static bool lastHeld = false;
+  static Hold lastHold = Hold::NONE;
+  static bool lastDark = false;
   static unsigned long lastDisplayMs = 0;
 
   networkLoop();
   readInputs();
 
   State next = evaluate();
-  bool held = next == State::IDLE && grantHeld();
+  Hold hold = next == State::IDLE ? grantHold() : Hold::NONE;
   if (next != app.state || ackExpired()) {
     enterState(next);
-  } else if (app.snap.cls != lastCls || held != lastHeld) {
+  } else if (app.snap.cls != lastCls || hold != lastHold || app.snap.dark != lastDark) {
     Serial.printf("[STATE] %s cls=%s missing=%s\n", stateName(app.state), app.snap.cls.c_str(), missingList().c_str());
     drawDisplay();
     publishStatus();
   }
   lastCls = app.snap.cls;
-  lastHeld = held;
+  lastHold = hold;
+  lastDark = app.snap.dark;
   traceFlush();
 
   updateIndicators();

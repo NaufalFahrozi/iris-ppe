@@ -175,7 +175,8 @@ class Simulator:
             self.store.ingest(node, "detection", {
                 "ts": now, "person_count": len(persons), "persons": persons,
                 "violators": [p["id"] for p in persons if not (p["helmet"] and p["vest"])],
-                "prediction": prediction, "frame_brightness": self._brightness(node, now)}, now=now)
+                "prediction": prediction, "frame_brightness": self._brightness(node, now),
+                **({"dark": True} if self.scene == DARK else {})}, now=now)
             if people:
                 self.store.ingest(node, "explain", example_explain(node, classes.index(label) + 1, label, probs, now),
                                   now=now)
@@ -195,7 +196,8 @@ class Simulator:
             "ts": now, "node": node, "mode": "gate" if node.startswith("gate") else "zone", "source": "sim",
             "state": new, "gate": "open" if new == "GRANTED" else "closed", "missing": miss,
             "person_count": len(people), "violation_s": violation_s, "cls": label.lower(), "conf": conf,
-            "driver": "ml"}, now=now)
+            "driver": "ml", **({"dark": True} if self.scene == DARK else {}),
+            **({"held": "dark"} if self.scene == DARK and new == "IDLE" else {})}, now=now)
 
     def _next_state(self, node, now, anyone, label, violation_s):
         """State machine sederhana, versi Python dari evaluateGate/evaluateZone di firmware."""
@@ -208,7 +210,7 @@ class Simulator:
                 return "DENIED"
             if self.state[node] == "GRANTED":
                 return "GRANTED" if now - self.state_since[node] < OPEN_WINDOW_S else "IDLE"
-            return "GRANTED" if now >= self.rearm_until[node] else "IDLE"
+            return "GRANTED" if now >= self.rearm_until[node] and self.scene != DARK else "IDLE"  # gelap: izin ditahan
         if label == "TANPA_APD" or violation_s >= ZONE_ALARM_S:
             return "ALARM"
         return "WARNING" if violation_s >= ZONE_WARN_S else "NORMAL"
@@ -233,7 +235,7 @@ class Simulator:
     def _brightness(self, node, now):
         """Kecerahan frame kamera contoh (0..1): zona sedikit lebih redup, naik-turun pelan seperti awan/lampu."""
         if self.scene == DARK:
-            return round(0.08 + random.uniform(-0.01, 0.01), 3)
+            return round(0.05 + random.uniform(-0.01, 0.01), 3)
         base = 0.55 if node.startswith("gate") else 0.40
         drift = 0.05 * math.sin(now / 310) + 0.03 * math.sin(now / 83) + 0.02 * math.sin(now / 19)
         return round(max(0.0, min(1.0, base + drift + random.uniform(-0.01, 0.01))), 3)

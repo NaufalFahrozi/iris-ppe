@@ -43,7 +43,11 @@ bool dataTrusted() {
   return isTest() || (flow.holdLeftMs == 0 && mqttConnected() && millis() - app.snap.receivedMs <= GRANT_FRESH_MS);
 }
 
-bool grantHeld() { return !dataTrusted() || app.snap.pending > 0; }
+Hold grantHold() {
+  if (!dataTrusted()) return Hold::DATA;
+  if (app.snap.dark) return Hold::DARK;
+  return app.snap.pending > 0 ? Hold::PEOPLE : Hold::NONE;
+}
 
 void forgetData() {
   app.snap = Snapshot();

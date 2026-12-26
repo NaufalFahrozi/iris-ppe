@@ -110,7 +110,8 @@ def violation_seconds(state, status, pred) -> float:
 
 def is_dark(snap, node, now) -> bool:
     light = snap["latest_brightness"].get(node)
-    return bool(light and now - light[0] <= DETECTION_STALE_S and light[1] < DARK)
+    held = (snap["nodes"].get(node) or {}).get("dark") is True  # batas di server bisa diatur sendiri (--min-light)
+    return bool(light and now - light[0] <= DETECTION_STALE_S and (light[1] < DARK or held))
 
 
 def vision_on(snap: dict, now: float) -> bool:
@@ -221,6 +222,8 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
                      f"{_everyone(count)} memakai helm dan rompi", closing)
     if state == "DENIED":
+        if dark and where:
+            return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Sudah dipakai? Gambarnya gelap, jadi nyalakan lampu dulu.")
         if held >= DOUBT_S and where:  # kamera bisa salah, jadi petugas diberi langkah berikutnya
             return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Sudah dipakai? Hadapkan ke kamera. Masih ditolak? Hubungi pengawas K3.")
         if where:
@@ -230,6 +233,9 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
                      f"{bad} dari {len(persons)} orang belum lengkap. Palang menunggu semuanya lengkap."
                      if len(persons) > 1 and bad else "Palang terbuka setelah helm dan rompi dipakai.")
     if state == "IDLE":
+        if status.get("held") == "dark":
+            return board("Palang ditahan", "Terlalu gelap, kamera bisa tidak melihat orang",
+                         "Nyalakan lampu gerbang. Palang baru bisa terbuka setelah gambarnya cukup terang.", tone="warn")
         if status.get("held"):
             return board("Tunggu sebentar", "Data kamera tersendat" if status["held"] == "data" else
                          "Memeriksa orang yang baru datang", "Palang belum dibuka sampai hasilnya pasti.")
@@ -487,7 +493,7 @@ def _device(zone, node, state, status, now, sim=False, pred=None):
     buzzer = {"GRANTED": "Satu bip", "DENIED": "Bip berulang", "ALARM": "Bip berulang"}
     conf = status.get("conf")
     received = class_label(str(status.get("cls") or "").upper())
-    return {"known": True, "state": state, "led": leds.get(state), "blink": state == "FAULT",
+    return {"known": True, "state": state, "led": None if state == "NORMAL" and status.get("dark") is True else leds.get(state), "blink": state == "FAULT",
             "buzzer": buzzer.get(state, "Diam"),
             "servo": None if zone else ("Terbuka 90°" if status.get("gate") == "open" else "Tertutup 0°"),
             "oled": oled_lines(node, state, _on_device(status, pred), sim), "test": status.get("source") == "test",
@@ -511,11 +517,12 @@ def oled_lines(node, state, status, sim=False) -> list[str]:
     title, line1, line2 = {
         "FAULT": ("OFFLINE", "Vision tidak aktif",
                   "Gerbang terkunci" if node.startswith("gate") else "Monitoring berhenti"),
-        "IDLE": ("TUNGGU", "Data tersendat" if status.get("held") == "data" else "Memeriksa orang", "")
-        if status.get("held") else ("SIAP", "Silakan mendekat", ""),
+        "IDLE": ("TUNGGU", *{"data": ("Data tersendat", ""), "dark": ("Gambar gelap", "Nyalakan lampu")}.get(
+            status.get("held"), ("Memeriksa orang", ""))) if status.get("held") else ("SIAP", "Silakan mendekat", ""),
         "GRANTED": ("MASUK", "APD lengkap", pred),
         "DENIED": ("DITOLAK", f"Kurang: {item}", pred),
-        "NORMAL": ("AMAN", f"Orang: {status.get('person_count', 0)}", pred),
+        "NORMAL": ("GELAP", "Nyalakan lampu", pred) if status.get("dark") is True else
+        ("AMAN", f"Orang: {status.get('person_count', 0)}", pred),
         "WARNING": ("AWAS", held, pred),
         "ALARM": ("ALARM!", held, pred),
     }.get(state, (state, "", ""))

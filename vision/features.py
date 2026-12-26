@@ -103,6 +103,35 @@ def helmet_is_bright(gray, b: Box, min_ratio: float) -> bool:
     return min_ratio <= 0 or crop.size == 0 or crop.mean() >= min_ratio * gray.mean()
 
 
+# Di bawah ini palang ditahan (run_vision.py --min-light). Pada foto uji yang digelapkan, orang yang tidak terbaca naik dari
+# 11% ke sekitar 35% di titik ini, dan rekaman kami sendiri tidak ada yang segelap ini. Rinciannya di docs/testing-log.md
+MIN_LIGHT = 0.08
+
+
+class DarkGuard:
+    """Apakah gambar terlalu gelap untuk membuka palang. Batas terangnya sedikit lebih tinggi dan perubahan harus bertahan
+    `hold_s`, supaya lampu yang berkedip atau orang yang lewat dekat lensa tidak membuat palang ditahan dan dilepas terus."""
+
+    def __init__(self, min_light: float = MIN_LIGHT, hold_s: float = 1.0):
+        self.min_light, self.hold_s = min_light, hold_s
+        self.dark: bool | None = None  # None = belum ada gambar; gambar pertama langsung menentukan
+        self.since: float | None = None
+
+    def update(self, light: float | None, now: float) -> bool:
+        if light is None or self.min_light <= 0:
+            return False
+        seen = light < self.min_light * (1.25 if self.dark else 1)
+        if self.dark is None:
+            self.dark = seen
+        elif seen == self.dark:
+            self.since = None
+        else:
+            self.since = now if self.since is None else self.since
+            if now - self.since >= self.hold_s:
+                self.dark, self.since = seen, None
+        return self.dark
+
+
 def frame_brightness(gray) -> float | None:
     """Rata-rata kecerahan SELURUH frame kamera (0..1), pengganti sensor cahaya.
 

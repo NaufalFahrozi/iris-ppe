@@ -521,6 +521,42 @@ def test_review_v3(exe):
     ])
 
 
+def test_dark(exe):
+    """Server bilang gambarnya terlalu gelap (`dark`): izin baru ditahan, pelanggar tetap ditolak, zona tidak bilang aman."""
+    def go(rows, end, role=GATE):
+        s = Scenario(role)
+        for a, b, cls, dark in rows:
+            for t in range(a, b, 200):
+                s.det(t, {"person_count": int(cls != "KOSONG"), "persons": [], "prediction": {"cls": cls, "conf": 0.9}, **dark}, role)
+        return run(exe, s.text(end))
+
+    def near(got, want):
+        return len(got) == len(want) and all(d == e and 0 <= t - w <= 60 for (t, d), (w, e) in zip(got, want))
+
+    gelap, terang = {"dark": True}, {}
+    moves = lambda tr: [(t, d) for t, d in servo_moves(tr) if t > 3000]
+    tr = go([(3000, 5000, "KOSONG", terang), (5000, 9000, "PATUH", gelap), (9000, 13000, "PATUH", terang)], 13000)
+    status = [(int(m[1]), json.loads(m[2])) for x in tr if (m := re.match(r"(\d+) PUB \S+/status [R-] (.*)", x))]
+    held = [t for t, d in status if d.get("held") == "dark"]
+    freed = [t for t, d in status if d["state"] == "GRANTED"]
+    open_then_dark = moves(go([(3000, 5000, "KOSONG", terang), (5000, 6000, "PATUH", terang), (6000, 15000, "PATUH", gelap)], 15000))
+    deny = go([(3000, 5000, "KOSONG", terang), (5000, 7000, "TANPA_HELM", gelap)], 7000)
+    odd = [moves(go([(3000, 5000, "KOSONG", terang), (5000, 7000, "PATUH", {"dark": v})], 7000)) for v in (False, None, "ya", 1, [])]
+    zone = go([(3000, 6000, "KOSONG", terang), (6000, 9000, "KOSONG", gelap), (9000, 19000, "TANPA_HELM", gelap)], 19000, ZONE)
+    green = [(int(m[1]), int(m[2])) for x in zone if (m := re.match(r"(\d+) GPIO 18=(\d)$", x))]
+    return report("gambar gelap", [
+        ("patuh saat gelap: tidak terbuka, begitu terang terbuka", near(moves(tr), [(9000, 90)]), moves(tr)),
+        ("status langsung menyebut sebabnya", bool(held and freed) and held[0] <= 5060 and freed[0] <= 9060, (held[:1], freed[:1])),
+        ("OLED menulis TUNGGU", oled_titles(tr, 5200, 8900) == {"TUNGGU"}, oled_titles(tr, 5200, 8900)),
+        ("lampu mati selagi terbuka: menutup di waktu biasa, tidak terbuka lagi", near(open_then_dark, [(5000, 90), (10000, 0)]), open_then_dark),
+        ("tanpa helm saat gelap tetap ditolak", state_at(deny, 7000) == "DENIED", state_at(deny, 7000)),
+        ("isian `dark` yang bukan true dianggap tidak gelap", all(near(m, [(5000, 90)]) for m in odd), odd),
+        ("zona gelap: hijau padam, OLED menulis GELAP", bool(green) and green[-1][1] == 0 and oled_titles(zone, 6200, 8900) == {"GELAP"},
+         (green[-2:], oled_titles(zone, 6200, 8900))),
+        ("zona gelap: alarm tetap jalan", any(k == "alarm" for _, k in events(zone)), events(zone)[-2:]),
+    ])
+
+
 # ---------- Firmware rakitan fisik: layar pekerja, tanpa mode TEST ----------
 def matrix_word(columns) -> dict:
     """Kata -> gambar 32x8, dihitung terpisah dari firmware dari tabel huruf yang sama."""
@@ -532,7 +568,7 @@ def matrix_word(columns) -> dict:
         cols = [0] * ((32 - len(cols)) // 2) + cols
         cols += [0] * (32 - len(cols))
         return "/".join("".join("#" if c >> row & 1 else "." for c in cols) for row in range(8))
-    words = ["", "SIAP", "MASUK", "PAKAI", "HELM", "ROMPI", "tunggu", "TUTUP", "PUTUS", "AMAN"]
+    words = ["", "SIAP", "MASUK", "PAKAI", "HELM", "ROMPI", "tunggu", "TUTUP", "PUTUS", "AMAN", "LAMPU"]
     return {draw(w): w for w in words}
 
 
@@ -552,6 +588,10 @@ def test_board_build(exe):
     words = [w for _, w in gate]
     denied = next(t for t, w in gate if w == "PAKAI")
     zone, _ = shown(Scenario(ZONE).cls(4000, 6000, "PATUH").cls(6000, 16000, "TANPA_ROMPI", violation0=0), 30000)
+    dim = Scenario().cls(4000, 6000, "KOSONG")
+    for t in range(6000, 9000, 200):
+        dim.det(t, {"person_count": 1, "persons": [], "dark": True, "prediction": {"cls": "PATUH", "conf": 0.9}})
+    dim, _ = shown(dim, 8900)
     # Rakitan fisik: D33 lepas dan pin bekas tombol ditekan-tekan tidak boleh mengubah apa pun
     loose = Scenario(GATE, "test").cls(4000, 8000, "KOSONG")
     for i, b in enumerate(("person", "helmet", "vest")):
@@ -564,6 +604,7 @@ def test_board_build(exe):
         ("tiap kata tampil 0,8 s", 790 <= gate[words.index("HELM")][0] - denied <= 850, gate[words.index("HELM")][0] - denied),
         ("data putus: TUTUP", words[-1] == "TUTUP", words[-3:]),
         ("kata zona", [w for _, w in zone][1:6] == ["PUTUS", "AMAN", "PAKAI", "ROMPI", "PAKAI"] and zone[-1][1] == "PUTUS", zone),
+        ("gelap: layar menulis LAMPU", [w for _, w in dim][-2:] == ["SIAP", "LAMPU"], dim),
         ("semua gambar dikenali", set(words) | {w for _, w in zone} <= set(names.values()), None),
         ("huruf HELM tegak dan tidak terbalik", all(a in b for a, b in zip([HELM[0], HELM[3]], [art[0], art[3]])), art),
         ("tanpa mode TEST: D33 lepas tetap LIVE", state_at(quiet, 8000) == "IDLE" and not servo_opened(quiet)
@@ -576,7 +617,7 @@ def main(exe, local_exe=None, board_exe=None) -> int:
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
-    bad += test_people_unsure(exe) + test_review_v2(exe) + test_review_v3(exe)
+    bad += test_people_unsure(exe) + test_review_v2(exe) + test_review_v3(exe) + test_dark(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     if board_exe:

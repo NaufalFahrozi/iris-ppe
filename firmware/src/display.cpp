@@ -47,14 +47,19 @@ void drawDisplay() {
   switch (app.state) {
     case State::FAULT: title = "OFFLINE"; line1 = "Vision tidak aktif"; line2 = isGate() ? "Gerbang terkunci" : "Monitoring berhenti"; break;
     case State::IDLE:
-      title = grantHeld() ? "TUNGGU" : "SIAP";
-      line1 = !dataTrusted() ? "Data tersendat" : app.snap.pending ? "Memeriksa orang" : "Silakan mendekat";
+      title = grantHold() == Hold::NONE ? "SIAP" : "TUNGGU";
+      switch (grantHold()) {
+        case Hold::NONE: line1 = "Silakan mendekat"; break;
+        case Hold::DATA: line1 = "Data tersendat"; break;
+        case Hold::DARK: line1 = "Gambar gelap"; line2 = "Nyalakan lampu"; break;
+        case Hold::PEOPLE: line1 = "Memeriksa orang"; break;
+      }
       break;
     case State::GRANTED: title = "MASUK"; line1 = "APD lengkap"; line2 = predictionText(); break;
     case State::DENIED: title = "DITOLAK"; line1 = "Kurang: " + missingText(); line2 = predictionText(); break;
     case State::NORMAL:
-      title = "AMAN";
-      line1 = "Orang: " + String(app.snap.personCount);
+      title = app.snap.dark ? "GELAP" : "AMAN";  // tidak terlihat bukan berarti aman
+      line1 = app.snap.dark ? String("Nyalakan lampu") : "Orang: " + String(app.snap.personCount);
       line2 = predictionText();
       break;
     case State::WARNING:
@@ -92,9 +97,9 @@ void drawDisplay() {
 static const char* workerWord() {
   switch (app.state) {
     case State::FAULT: return isGate() ? "TUTUP" : "PUTUS";
-    case State::IDLE: return grantHeld() ? "tunggu" : "SIAP";
+    case State::IDLE: return grantHold() == Hold::NONE ? "SIAP" : grantHold() == Hold::DARK ? "LAMPU" : "tunggu";
     case State::GRANTED: return "MASUK";
-    case State::NORMAL: return "AMAN";
+    case State::NORMAL: return app.snap.dark ? "LAMPU" : "AMAN";
     case State::DENIED: case State::WARNING: case State::ALARM: break;
   }
   const ClassRule& r = currentRule();

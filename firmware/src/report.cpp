@@ -43,7 +43,9 @@ void publishStatus() {
   doc["person_count"] = app.snap.personCount;
   doc["violation_s"] = serialized(String(violationSeconds(), 1));
   addPrediction(doc);
-  if (app.state == State::IDLE && grantHeld()) doc["held"] = dataTrusted() ? "people" : "data";  // izin ditahan
+  Hold hold = app.state == State::IDLE ? grantHold() : Hold::NONE;
+  if (hold != Hold::NONE) doc["held"] = hold == Hold::DATA ? "data" : hold == Hold::DARK ? "dark" : "people";
+  if (app.snap.dark) doc["dark"] = true;
   doc["driver"] = driverName(app.snap.driver);
   String line;
   serializeJson(doc, line);

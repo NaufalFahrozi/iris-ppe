@@ -47,6 +47,6 @@ String topicFor(const char* leaf);   // <prefix>/<node>/<leaf>
 String heartbeatTopic();
 bool dataStale();                    // deteksi (atau heartbeat server, mode LIVE) berhenti melewati batas
 bool dataTrusted();                  // data cukup segar untuk membuka palang
-bool grantHeld();                    // izin sedang ditahan: datanya belum tepercaya, atau ada orang yang belum dinilai
+Hold grantHold();                    // kenapa izin baru ditahan; NONE = boleh dibuka
 void forgetData();                   // buang data deteksi dan hitungan waktunya; node FAULT sampai data baru masuk
 float violationSeconds();            // durasi pelanggaran zona

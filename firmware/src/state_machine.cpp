@@ -66,7 +66,7 @@ static State evaluateGate() {
     bool present = !gone || (app.snap.pending == 0 && heldFor(app.emptySinceMs) < GATE_EMPTY_HOLD_MS);
     return present && millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;
   }
-  return act == GateAct::GRANT && !app.rearming && !grantHeld() ? State::GRANTED : State::IDLE;
+  return act == GateAct::GRANT && !app.rearming && grantHold() == Hold::NONE ? State::GRANTED : State::IDLE;
 }
 
 // Pelanggaran yang sudah pantas membunyikan alarm: lewat ZONE_ALARM_S, atau tanpa helm dan rompi sekaligus

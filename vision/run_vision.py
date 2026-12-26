@@ -26,10 +26,10 @@ import numpy as np
 from ultralytics import YOLO
 
 import iris_mqtt
-from camera import LatestFrame, shown_source
+from camera import LatestFrame, shown_source, webcam_opener
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, LostViolators, assign_ppe, in_roi
 from explain import ExplainPublisher
-from features import CLASSES, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls
+from features import CLASSES, MIN_LIGHT, DarkGuard, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls
 from latency import TraceLog
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 from preview_server import open_preview
@@ -101,6 +101,10 @@ def main() -> None:
     # karena helm gelap di video uji keyakinannya 0,3-0,4 dan voting 1 s meredam deteksi palsu
     ap.add_argument("--conf-vest", type=float, default=0.4)
     ap.add_argument("--helmet-bright", type=float, default=0.7, help="helm harus seterang ini dibanding rata-rata gambar; 0 = mati")
+    ap.add_argument("--min-light", type=float, default=MIN_LIGHT,
+                    help="palang ditahan selama kecerahan gambar (0..1) di bawah ini; 0 = mati, palang mengikuti hasil kamera saja")
+    ap.add_argument("--exposure", type=float, default=None,
+                    help="kunci eksposur webcam, mis. -5; bawaan otomatis (lebih terang, tapi bisa turun ke 15 FPS di ruangan redup)")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--rate", type=float, default=5.0,
                     help="publish detection per detik selama kelas tidak berubah; perubahan kelas dikirim langsung")
@@ -147,7 +151,7 @@ def main() -> None:
     explain = ExplainPublisher(clf, args.node)
     if logger and args.persons:
         logger.set_persons(args.persons.split(","))
-    tracker, lost = ComplianceTracker(), LostViolators()
+    tracker, lost, guard = ComplianceTracker(), LostViolators(), DarkGuard(args.min_light)
     preview = open_preview(args.node, args.preview_port)
     source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={shown_source(args.source)} node={args.node} roi={roi} "
@@ -161,7 +165,7 @@ def main() -> None:
     min_conf = {PERSON: args.conf, HELMET: args.conf_helmet, VEST: args.conf_vest}
     track_args = dict(persist=True, tracker="bytetrack.yaml", conf=min(min_conf.values()), imgsz=args.imgsz, verbose=False)
     live = isinstance(source, int) or "://" in source
-    camera = LatestFrame(source) if live else None
+    camera = LatestFrame(source, webcam_opener(args.exposure) if isinstance(source, int) else None) if live else None
 
     def frames_from_source():  # (hasil YOLO, waktu frame diambil)
         while live:
@@ -229,13 +233,15 @@ def main() -> None:
         payload["prediction"] = prediction
         payload["pending"] = sum(ok and not st["settled"] for st, ok in zip(states, inside))  # palang menunggu mereka dinilai
         payload["frame_brightness"] = light
+        if guard.update(light, now):
+            payload["dark"] = True  # orang bisa tidak terbaca sama sekali, jadi ESP32 menahan izin baru
         if logger:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])
                              for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok], light)
             logger.save_frame(now, res.orig_img)
 
         ready, seq = time.perf_counter(), None
-        change = prediction["cls"], payload["pending"] > 0  # yang mengubah keputusan palang dikirim segera
+        change = prediction["cls"], payload["pending"] > 0, "dark" in payload  # yang mengubah keputusan palang dikirim segera
         gap = MIN_PUBLISH_GAP_S if change != last_change else 1 / args.rate
         if client and now - last_pub >= gap:
             if trace:
@@ -254,7 +260,7 @@ def main() -> None:
         if now - last_log >= 2:
             pred = payload["prediction"]
             print(f"[VISION] fps={fps:.1f} persons_roi={payload['person_count']} violators={payload['violators']} "
-                  f"pred={pred['cls']} conf={pred['conf']:.2f} ({model_name}) cahaya={light:.2f}", flush=True)
+                  f"pred={pred['cls']} conf={pred['conf']:.2f} ({model_name}) cahaya={light:.2f}{' GELAP' if guard.dark else ''}", flush=True)
             last_log = now
 
         for (tid, _), st, ok in zip(persons, states, inside):
