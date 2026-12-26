@@ -266,7 +266,9 @@ def main() -> None:
             current_source(tmp / "new")
         flags = args.flags.split()
         if args.base:
-            flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # beda yang disengaja sejak Stage 4
+            export_rev(args.base, tmp / "base")
+            if "IRIS_GATE_EMPTY_HOLD_MS" not in (tmp / "base" / "config.h").read_text(encoding="utf-8"):
+                flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # firmware Stage 3 belum punya jeda ini
         jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
             shutil.copytree(tmp / "new", tmp / "lokal")
@@ -275,7 +277,6 @@ def main() -> None:
             if (tmp / "new" / "matrix.cpp").exists():
                 jobs.append((tmp / "new", tmp / "alat.exe", flags))  # persis firmware rakitan fisik
         if args.base:
-            export_rev(args.base, tmp / "base")
             jobs.append((tmp / "base", tmp / "base.exe"))
         with ThreadPoolExecutor(3) as pool:
             new, *other = pool.map(lambda j: build(*j), jobs)
