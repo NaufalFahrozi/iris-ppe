@@ -119,7 +119,7 @@ servo.
 | OLED, satu LED, buzzer | ±60 mA | Perkiraan |
 
 Jumlahnya ±440 mA saat diam, ±680 mA saat palang bergerak, dan ±1,1 A kalau servo macet. Port USB 2.0 laptop hanya
-menjamin 500 mA, jadi untuk demo dipakai charger 5 V 2 A; ESP32 memakai WiFi, sehingga tidak perlu tersambung ke laptop.
+menjamin 500 mA, jadi untuk demo dipakai charger atau power bank 5 V minimal 2 A; ESP32 memakai WiFi, sehingga tidak perlu tersambung ke laptop.
 Kalau ESP32 masih restart saat palang bergerak, servo dan layar diberi 5 V terpisah dengan GND disambung.
 
 Pin yang **dihindari**: 0, 2, 5, 12, 15 (strapping), 6–11 (flash), 1/3 (UART Serial Monitor), 34–39 (input-only tanpa
@@ -185,7 +185,7 @@ stateDiagram-v2
 | State | Palang | LED | Buzzer | OLED |
 |---|---|---|---|---|
 | `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
-| `IDLE` | tertutup | — | — | "SIAP", atau "TUNGGU" selama izin ditahan |
+| `IDLE` | tertutup | — | — | "SIAP", "TUNGGU" selama izin ditahan, atau "TUNGGU / Gambar gelap / Nyalakan lampu" (layar pekerja: LAMPU) |
 | `GRANTED` | **terbuka** maks `OPEN_WINDOW_MS` | hijau | 1 bip pendek | "MASUK" |
 | `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
 
@@ -229,7 +229,7 @@ stateDiagram-v2
 
 | State | LED | Buzzer | OLED | Event MQTT |
 |---|---|---|---|---|
-| `NORMAL` | hijau | — | "AMAN" + jumlah orang (juga selama pelanggaran < `WARN_S`) | — |
+| `NORMAL` | hijau; padam selama gambar terlalu gelap | — | "AMAN" + jumlah orang (juga selama pelanggaran < `WARN_S`), atau "GELAP / Nyalakan lampu" | — |
 | `WARNING` | kuning | — | "AWAS" + APD yang kurang + durasi | `warning` |
 | `ALARM` | merah | bip berulang (bisa di-ack `RESET`) | "ALARM!" + APD yang kurang + durasi | `alarm` |
 | `FAULT` | kuning berkedip | — | "OFFLINE" | `fault` |
@@ -366,10 +366,15 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 - `pending` (Stage 4): jumlah orang di area yang belum 1 detik terlihat, yang nomor pelacakannya baru berganti, atau
   yang belum 1 detik bertahan patuh. ESP32
   tidak mulai membuka palang selama angkanya di atas nol. Kalau field ini tidak ada, dianggap nol.
-- `status.held` (Stage 4): `"people"` atau `"data"`, ada hanya selama izin ditahan. `status` langsung dikirim begitu penahanan mulai atau
+- `status.held` (Stage 4): `"people"`, `"data"`, atau `"dark"`, ada hanya selama izin ditahan. `status` langsung dikirim begitu penahanan mulai atau
   selesai, tidak menunggu jadwal 5 detik.
-- `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Hanya untuk dashboard
-  dan analisis akurasi vs cahaya; **bukan** fitur model dan tidak dibaca ESP32.
+- `frame_brightness`: rata-rata kecerahan seluruh frame kamera (0..1), pengganti sensor cahaya. Untuk dashboard,
+  analisis akurasi vs cahaya, dan aturan gelap di bawah; **bukan** fitur model dan tidak dibaca ESP32.
+- `dark` (Stage 4): `true` setelah `frame_brightness` di bawah 0,08 selama 1 detik, dan hilang lagi setelah di atas 0,10
+  selama 1 detik (`DarkGuard` di `vision/features.py`). Selama itu ESP32 tidak mulai membuka palang, OLED menulis "Gambar
+  gelap", dan layar pekerja menulis LAMPU. Palang yang sudah terbuka tidak ditutup paksa, dan penolakan serta alarm
+  tetap jalan. Di zona, LED hijau padam karena AMAN tidak bisa dijamin. Kalau field ini tidak ada, dianggap `false`.
+  Mematikannya: `run_vision.py --min-light 0`. Alasan angkanya ada di log pengujian, L1 sampai L3.
 
 **Pesan `detection` yang ditolak ESP32 (Stage 4).** JSON rusak, `person_count` hilang/negatif/bukan angka, `prediction`
 tanpa `cls`, `PATUH` dengan nol orang, serta fallback tanpa `prediction` yang jumlah `persons`-nya kurang dari
@@ -443,8 +448,9 @@ Aturan tampilannya:
   bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.
   Broker yang terputus diperlakukan sama: status terakhir langsung dianggap tidak diketahui.
 - Broker publik bisa ditulisi siapa pun, jadi isi pesan yang jenisnya salah dibuang dan tidak menghentikan layar.
-- Kalau kecerahan gambar di bawah 0,15, papan memberi peringatan dan minta petugas memeriksa langsung. Palangnya tetap
-  mengikuti hasil kamera; dashboard tidak pernah ikut memutuskan. Dasar angkanya ada di log pengujian.
+- Kalau kecerahan gambar di bawah 0,15, papan memberi peringatan dan minta petugas memeriksa langsung, tetapi palang
+  masih mengikuti hasil kamera. Di bawah 0,08 palang ditahan oleh server vision dan ESP32 (`dark`, bagian 5), dan papan
+  menulis "Palang ditahan". Dashboard sendiri tidak pernah ikut memutuskan. Dasar angkanya ada di log pengujian.
 - Hijau, kuning, dan merah hanya untuk status, selalu bersama kata dan bentuk. Rak dan grafik memakai biru dan hitam.
 - Rekap menggambar jam 07 sampai 16 dan jam lain yang ada kejadiannya. Tiga jam kosong berturut-turut di luar itu dilewati.
 - Batas 3 s, 8 s, 5 s, dan fail-safe dibaca dari `firmware/src/config.h`, jadi tidak ada dua sumber angka.

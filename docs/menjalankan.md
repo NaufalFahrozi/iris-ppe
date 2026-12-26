@@ -71,6 +71,8 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
 | Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
 | Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Bawaannya 0,7, supaya rambut gelap tidak dikira helm |
+| Palang tertahan dan layar menulis LAMPU | Gambar terlalu gelap (di bawah 0,08). Nyalakan lampu. Kalau memang mau dimatikan, tambahkan `--min-light 0` |
+| Webcam cuma memberi 15 gambar baru per detik | Biasanya karena ruangan kurang terang. Tambah lampu. `--exposure -5` mengunci eksposur supaya kembali ±30, tetapi gambarnya jauh lebih gelap, jadi hanya untuk tempat yang terang sekali |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
 
 Panduan uji dan demo langkah demi langkah ada di [docs/demo-runbook.md](demo-runbook.md).

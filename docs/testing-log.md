@@ -479,6 +479,25 @@ laptop dengan simulasi dan video stok. **Webcam, board, HP asli, dan layar di lu
 | E8 | Penilai yang belum pernah melihat layar ini diminta mencari alasan menolak (model AI, bukan petugas K3) | Lima penilai. Dua yang pertama menolak, terutama karena angka pembanding yang tampak tidak cocok. Setelah diperbaiki, yang ketiga menerima dengan syarat dan yang keempat menolak; keduanya melihat gambar dari sebelum perbaikan berikutnya. Setelah diperbaiki lagi, yang kelima menerima tanpa cacat berat. Sisa temuannya yang berdasar dikerjakan, dan perbaikan terakhir ini tidak dinilai ulang | Perlu diulang dengan orang |
 | E9 | Pencarian bug khusus: broker diputus, pesan MQTT rusak, CSV rusak, pindah halaman cepat, dibuka dari perangkat lain | Ditemukan 18 bug, 4 di antaranya berat: broker putus masih tampil hijau sampai 15 detik, satu pesan rusak bisa mematikan layar (dua jalur), dan perangkat lain bisa mengganti sumber data. Semuanya diperbaiki; yang di sisi server diberi tes, yang di sisi browser sebagian dicek langsung | Lulus setelah diperbaiki (simulasi) |
 
+## Stage 4 — Gambar terlalu gelap dan webcam asli (L1–L8, 26 Desember 2026)
+
+Palang sekarang ditahan kalau gambar kamera terlalu gelap, karena kamera bisa tidak melihat orang kedua di samping orang yang
+patuh. Batasnya 0,08 (kecerahan rata-rata gambar, 0 sampai 1) dan bisa dimatikan dengan `--min-light 0`. **Belum diuji di board.**
+
+| ID | Test Case | Hasil | Status |
+|---|---|---|---|
+| L1 | Dataset Stage 3 (rekaman sendiri) dipilah menurut kecerahan | Sampai 0,15: 782 baris dari 8 segmen, pelanggar yang terbaca patuh 10,2%, orang patuh yang ditolak 5,0%. Di atas 0,15: 5,1% dan 18,5%. Baris paling gelap 0,093, jadi di bawah itu tim belum punya rekaman sama sekali | Dasar batas |
+| L2 | 268 foto publik digelapkan dengan perangkat lunak, lalu dibaca YOLO | Orang yang terbaca: 88,9% di 0,55, 85,2% di 0,15, 77,3% di 0,10, 65,5% di 0,08, 41,1% di 0,06, 24,3% di 0,05. Helm: 81,2%, 61,3%, 44,7%, 29,4% di empat kecerahan pertama. Gelap buatan tidak sama dengan gelap asli di kamera | Dasar batas |
+| L3 | Memilih batas | 0,15 tidak dipakai untuk menahan palang: sesi rekaman 9 Desember berada di 0,09 sampai 0,11 dan sistem masih bekerja di sana, jadi gerbang akan terkunci tanpa perlu. 0,08 dipakai karena di sana orang yang terlewat sudah naik dari 11% ke sekitar 35% dan tidak ada rekaman yang membuktikan sistem aman | Keputusan |
+| L4 | `test_features.py`, `test_view.py`, dan `test_behavior.py` untuk kondisi gelap | 14/14, 46/46, dan 9/9 di firmware rakitan fisik | Lulus di laptop |
+| L5 | Selama gambar tidak gelap, perilaku firmware dibanding sebelum perubahan ini, dan gerbangnya dibanding Stage 3 | 308 dan 282 skenario sama persis | Lulus di laptop |
+| L6 | Video stok digelapkan 5 detik di tengah, dibaca `run_vision.py` | Tanda gelap menyala lalu padam lagi setelah gambar terang | Lulus (video) |
+| L7 | Webcam JETE W7 asli, ruangan dalam rumah, tanpa menyimpan gambar | Eksposur otomatis: 15 gambar baru per detik di 640x480, 1280x720, dan 1920x1080. OpenCV lewat MSMF melaporkan 30 karena setiap gambar diberikan dua kali; pembaca kamera IRIS sudah membuang gandanya. Angka 28 FPS di E7 dan D7 berasal dari aliran video 30 FPS, jadi **bukan** hasil webcam ini | Perlu lampu lebih terang |
+| L8 | Eksposur webcam dikunci (`--exposure -5`) di ruangan yang sama | 27 gambar baru per detik, tetapi kecerahan turun dari 0,42 ke 0,08, tepat di batas gelap. Setelan ini menempel di webcam setelah program ditutup, jadi mode otomatis sekarang dipasang ulang setiap kali kamera dibuka | Bawaan tetap otomatis |
+
+Ukuran firmware setelah perubahan ini: `esp32dev` flash 63,2% (1.241.865 B) dan RAM 16,0% (52.316 B); `wokwi` flash 91,9%
+(1.205.113 B) dan RAM 15,3% (50.220 B).
+
 ## Stage 4 — Dashboard 25 Desember (D1–D10)
 
 > Layarnya sudah diganti; lihat E1–E9 di atas. Bagian ini disimpan sebagai pembanding.
