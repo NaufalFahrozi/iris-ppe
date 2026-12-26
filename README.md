@@ -195,9 +195,9 @@ Komponen yang bertambah di Stage 4 cuma satu, layar besar untuk pekerja. Selebih
 |---|---|---|---|
 | Pesan rusak yang bisa membuka palang | 8 dari 32 jenis | 0 dari 32 | firmware di laptop |
 | Palang terbuka lagi setelah data kamera berhenti | 5 dari 5 cara putus | 0 dari 6 | firmware di laptop |
-| Alarm zona yang padam dalam 2 detik | 21 kali | 2 kali | putar ulang rekaman uji 10 Desember |
+| Peringatan atau alarm zona yang padam dalam 2 detik | 21 kali | 2 kali | putar ulang rekaman uji 10 Desember |
 | Pesan dari laptop sampai diterima (median) | 502 ms, broker publik | 0,6 ms, broker lokal | laptop ke laptop, belum termasuk WiFi |
-| Umur gambar kamera saat diproses (median) | 38 ms | 19 ms | webcam tiruan 30 FPS |
+| Umur gambar saat deteksi YOLO selesai (median) | 38 ms | 19 ms | webcam tiruan 30 FPS |
 | Flash firmware, fitur sama | 1.228.825 byte | 1.197.021 byte | hasil build |
 
 Selain itu, dashboard dibuat ulang supaya petugas langsung tahu apa yang terjadi dan apa yang harus dilakukan, dan

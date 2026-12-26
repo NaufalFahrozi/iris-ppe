@@ -268,7 +268,7 @@ Tanpa `local_broker.h`, seperti di CI, hasilnya 1.200.341 byte. Versi platform d
 Sebelum itu CI memakai versi yang lebih baru dari laptop, jadi ukurannya berbeda.
 
 **Umur frame kamera** (`vision/bench_camera.py`, webcam tiruan 30 FPS, GPU RTX 4050). Umur frame = jarak dari frame
-keluar kamera sampai mulai diproses YOLO. FPS tidak berubah, sekitar 30.
+keluar kamera sampai YOLO dan tracking selesai. FPS tidak berubah, sekitar 30.
 
 | | Median | p90 |
 |---|---|---|
