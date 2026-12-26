@@ -32,6 +32,23 @@ def same_picture(a, b) -> bool:
     return a.shape == b.shape and np.array_equal(a[::16, ::16], b[::16, ::16]) and np.array_equal(a, b)
 
 
+def webcam_opener(exposure=None, open_capture=cv2.VideoCapture):
+    """Pembuka webcam yang memasang eksposur, juga saat kamera dibuka ulang. None = otomatis, -5 = terkunci di 1/32 detik.
+
+    Webcam JETE W7 di ruangan redup memilih eksposur panjang dan turun ke 15 frame baru per detik. Terkunci di -5 ia
+    memberi 30, tetapi gambarnya lebih gelap. Mode otomatis dipasang terang-terangan karena webcam mengingat setelan
+    terakhirnya, juga setelah program ditutup.
+    """
+    def opened(source):
+        cap = open_capture(source)
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.75 if exposure is None else 0.25)  # nilai OpenCV: otomatis / manual
+            if exposure is not None and not cap.set(cv2.CAP_PROP_EXPOSURE, exposure):
+                print("[VISION] kamera ini menolak eksposur manual", flush=True)
+        return cap
+    return opened
+
+
 class LatestFrame:
     def __init__(self, source, open_capture=None):
         self.source = source

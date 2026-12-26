@@ -148,6 +148,26 @@ def test_frozen_picture_is_a_lost_camera():
     cam.close()
 
 
+def test_exposure_is_set_again_after_reopen():
+    camera.RETRY_S, FakeCapture.opened = 0.1, 0
+    calls = []
+
+    class Settable(FakeCapture):
+        def set(self, prop, value):
+            calls.append((prop, value))
+            return True
+    cam = LatestFrame(0, camera.webcam_opener(-5, Settable))
+    end = time.perf_counter() + 3
+    while len(calls) < 4 and time.perf_counter() < end:
+        cam.get(timeout=0.05)
+    cam.close()
+    assert calls[:2] == calls[2:4] == [(camera.cv2.CAP_PROP_AUTO_EXPOSURE, 0.25), (camera.cv2.CAP_PROP_EXPOSURE, -5)], calls
+
+    calls.clear()  # webcam mengingat setelan lama, jadi otomatis pun harus dipasang
+    camera.webcam_opener(None, Settable)(0)
+    assert calls == [(camera.cv2.CAP_PROP_AUTO_EXPOSURE, 0.75)], calls
+
+
 class StillCapture(FakeCapture):
     """Gambar yang tidak pernah berubah, juga setelah dibuka ulang."""
     opened_at = []
