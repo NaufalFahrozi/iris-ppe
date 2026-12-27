@@ -17,7 +17,7 @@ Tugas Akhir *Selection Phase 2 – IoT: Device and Hardware Discovery*, Samsung 
 
 Tim **Montblanc** — Universitas Mulawarman
 
-- Muhammad Naufal Fahrozi (Ketua · Project Lead & System Integrator)
+- Naufal Fahrozi (Ketua · Project Lead & System Integrator)
 - Christian Mahatma Bima Alpindo (Hardware & Embedded Engineer)
 - Tua Delima Sitompul (AI & Backend Engineer)
 - Kalingga Dwindra Putraka (Product & Visual Designer)
@@ -259,7 +259,7 @@ Temuan penting selama pengujian dan perbaikannya:
 
 | Anggota | Peran | Tanggung jawab utama |
 |---|---|---|
-| Muhammad Naufal Fahrozi | Project Lead & System Integrator | Perencanaan, arsitektur, integrasi end-to-end, koordinasi uji, laporan final |
+| Naufal Fahrozi | Project Lead & System Integrator | Perencanaan, arsitektur, integrasi end-to-end, koordinasi uji, laporan final |
 | Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | Komponen, wiring & GPIO Wokwi, firmware ESP32, uji perangkat |
 | Tua Delima Sitompul | AI & Backend Engineer | Dataset, training & evaluasi YOLO, pipeline vision, MQTT, data dashboard |
 | Kalingga Dwindra Putraka | Product & Visual Designer | Logo, diagram, desain dashboard, cover & tata letak laporan, video demo |
@@ -271,7 +271,7 @@ dan keputusan teknis ditentukan tim. Seluruh anggota meninjau, menguji, dan mamp
 
 | Anggota | Peran | Kontribusi |
 |---|---|---|
-| Muhammad Naufal Fahrozi | Project Lead & System Integrator | |
+| Naufal Fahrozi | Project Lead & System Integrator | |
 | Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | |
 | Tua Delima Sitompul | AI & Backend Engineer | |
 | Kalingga Dwindra Putraka | Product & Visual Designer | |
