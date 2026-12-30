@@ -178,10 +178,13 @@ def main() -> None:
         while live and not (boss and boss.stop.is_set()):
             item = camera.get()
             quiet = time.monotonic() - fed > QUIET_S  # driver bisa menggantung tanpa memberi galat
-            if boss and (item or camera.problem or quiet):
-                boss.report("nyala" if item else camera.problem or "hilang")
+            if boss and not item and (camera.problem or quiet):
+                boss.report(camera.problem or "hilang")
             if item:  # tanpa frame baru: tidak ada heartbeat, ESP32 masuk FAULT sendiri
-                yield model.track(item[0], **track_args)[0], item[1]
+                result = model.track(item[0], **track_args)[0]
+                if boss:  # sesudah dinilai: gambar pertama butuh beberapa detik, dan sebelum itu dashboard belum menerima data
+                    boss.report("nyala")
+                yield result, item[1]
                 fed = time.monotonic()
             elif args.show:  # jendela jangan berhenti di gambar terakhir, dan q harus tetap bisa dipakai
                 cv2.imshow("IRIS vision", cv2.putText(np.zeros((240, 640, 3), np.uint8), "Kamera tidak memberi gambar",

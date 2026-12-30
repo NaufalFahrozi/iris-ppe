@@ -172,7 +172,7 @@ export function createLive(actions) {
     const input = d.inputs?.find((i) => i.node === d.node);
     const shown = previewOn && !d.sim && input?.state !== "menyiapkan";  // sedang berganti: gambar kamera lama jangan memakai nama yang baru
 
-    $(".kam").hidden = !shown || !input?.camera || actions.rekam;
+    $(".kam").hidden = !shown || !input?.camera || input.state === "gagal" || actions.rekam;  // gagal: gambarnya dari vision lain
     text($(".kam span"), input?.camera);
     $(".mati-aksi").hidden = true;
 
@@ -194,7 +194,7 @@ export function createLive(actions) {
       return;
     }
 
-    if (disruption) {
+    if (disruption || input?.state === "menyiapkan") {
       contohWrap.hidden = true;
       label.hidden = true;
       mati.hidden = false;
@@ -233,12 +233,15 @@ export function createLive(actions) {
     text(say, input.state === "mati" ? `Kamera ${place} belum dinyalakan`
       : input.state === "menyiapkan" ? `${input.camera}: ${input.text.charAt(0).toLowerCase()}${input.text.slice(1)}`
       : input.state === "nyala" ? "Menunggu gambar" : `${input.camera}: ${input.text}`);
-    if (!["mati", "gagal"].includes(input.state)) return undefined;
+    if (input.state === "nyala" || (input.state === "menyiapkan" && !/pilih kamera lain/.test(input.text))) return undefined;
     $(".mati-aksi").hidden = false;
     const btn = $("[data-nyala]");
-    btn.dataset.camera = input.last ?? "";
-    text(btn, input.last ? `Nyalakan ${input.last}` : "Pilih kamera");
-    $("[data-pilih]").hidden = !input.last;
+    const off = ["mati", "gagal"].includes(input.state);  // selain ini kameranya masih dicoba terus, jadi cukup tawarkan gantinya
+    const last = d.inputs.some((i) => i.node !== d.node && i.camera === input.last) ? null : input.last;  // sudah dipakai titik lain
+    btn.hidden = !off;
+    btn.dataset.camera = last ?? "";
+    text(btn, last ? `Nyalakan ${last}` : "Pilih kamera");
+    $("[data-pilih]").hidden = off && !last;
     return undefined;
   }
 
@@ -495,7 +498,8 @@ export function createLive(actions) {
 
     const dev = d.device;
     addRow("Alat", dev.known ? "Tersambung" : (dev.age || "Tidak diketahui"));
-    const cam = d.inputs?.find((i) => i.node === d.node)?.camera;
+    const own = d.inputs?.find((i) => i.node === d.node);
+    const cam = own?.state === "gagal" ? null : own?.camera;
     addRow("Kamera", [cam, d.camera.live ? (d.fps !== null ? `${d.fps} gambar per detik` : "Aktif") : "tidak ada gambar"].filter(Boolean).join(", "));
     addRow("Cahaya gambar", d.camera.light ?? "Tidak diketahui");
     addRow("Lampu", dev.known ? `${LED_NAME[dev.led] ?? "Mati"}${dev.blink ? ", berkedip" : ""}` : "Tidak diketahui");

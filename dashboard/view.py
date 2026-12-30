@@ -403,12 +403,12 @@ def health(snap, node, now, broker=None, camera_input=None) -> dict:
     camera = vision_chip(snap, node, now)[1] == "ok"
     state = node_state(snap, node, now)
     board = state not in (None, "OFFLINE")
+    if board and (camera_input or {}).get("state") == "menyiapkan":  # data kamera lama masih segar beberapa detik
+        return {"tone": "wait", "text": "Kamera sedang disiapkan"}
     if camera and board:
         if state == "FAULT":
             return {"tone": "bad", "text": f"Data kamera tidak sampai ke {box}"}
         return {"tone": "ok", "text": "Kamera dan alat tersambung"}
-    if board and (camera_input or {}).get("state") == "menyiapkan":
-        return {"tone": "wait", "text": "Kamera sedang disiapkan"}
     if waiting and state is None:
         return {"tone": "wait", "text": f"Menunggu kamera dan {box}"}
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]

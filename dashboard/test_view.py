@@ -128,6 +128,9 @@ def test_fault_says_what_to_do_with_the_chosen_camera():
     assert "Nyalakan kameranya" in say("mati", "Mati")["detail"]
     assert say("menyiapkan", "Siap dalam sekitar 10 detik")["title"] == "Kamera disiapkan"
     assert view.health(s.latest(), "gate1", T, True, {"state": "menyiapkan"}) == {"tone": "wait", "text": "Kamera sedang disiapkan"}
+    fresh = store()
+    heartbeat(fresh), detect(fresh, [(True, True, 0.0)]), status(fresh, "DENIED")
+    assert view.health(fresh.latest(), "gate1", T, True, {"state": "menyiapkan"})["tone"] == "wait", "data kamera lama yang masih segar"
     assert "Gambarnya diam." in say("diam", "Gambarnya diam. Nyalakan kameranya di HP.")["detail"]
     assert all(say(k, "x.")["reason"] == "Tahan antrean, palang tertutup" for k in ("mati", "menyiapkan", "diam", "gagal"))
 

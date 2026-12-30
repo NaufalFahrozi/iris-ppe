@@ -69,6 +69,7 @@ class Point:
     def __init__(self, port):
         self.port, self.last = port, None
         self.camera = self.proc = self.why = None
+        self.opened = None  # kamera yang dipegang `proc`; saat berganti, belum tentu sama dengan `camera`
         self.state, self.since, self.turn = "mati", 0.0, 0
 
     @property
@@ -129,10 +130,12 @@ class Inputs:
             point.state = "menyiapkan" if camera else "mati"
             if camera:
                 point.last = camera
-            turn, saved = point.turn, {**self._saved, **{n: p.last for n, p in self.points.items() if p.last}}
+                for p in self.points.values():  # yang gagal menyala melepas kamera ini; jangan terus menawarkan "Coba lagi"
+                    if p is not point and p.camera == camera:
+                        p.camera, p.state, p.why = None, "mati", None
+                self._save({**self._saved, **{n: p.last for n, p in self.points.items() if p.last}})
+            turn = point.turn
         threading.Thread(target=self._switch, args=(node, point, camera, turn), daemon=True, name=f"kamera-{node}").start()
-        if camera:
-            self._save(saved)
         return None
 
     def close(self):
@@ -145,7 +148,13 @@ class Inputs:
     # ---- Di latar ----
     def _switch(self, node, point, camera, turn):
         with self._busy:
+            # Antrean _busy tidak urut: perintah lama yang baru dapat giliran jangan mematikan kamera pilihan terakhir
+            if turn != point.turn:
+                return
             self._stop(point)
+            for other in self.points.values():  # pemakai lama kamera ini, kalau perintah berhentinya sendiri masih mengantre
+                if camera and other.opened == camera:
+                    self._stop(other)
             with self.lock:
                 if turn != point.turn or not camera:  # sudah diganti lagi selama menunggu
                     return
@@ -157,12 +166,12 @@ class Inputs:
                     if turn == point.turn:
                         point.state = "gagal"
                 return
-            point.proc = proc
+            point.proc, point.opened = proc, camera
             threading.Thread(target=self._follow, args=(node, point, proc, turn), daemon=True, name=f"log-{node}").start()
 
     @staticmethod
     def _stop(point):
-        proc, point.proc = point.proc, None
+        proc, point.proc, point.opened = point.proc, None, None
         if proc is None or proc.poll() is not None:
             return
         try:

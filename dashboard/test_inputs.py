@@ -106,6 +106,53 @@ def test_fast_changes_keep_only_the_last(b):
     assert b.alive() == [("gate1", "Kamera HP")] and not b.overlap
 
 
+def late_first(b, act):
+    """Jalankan `act` selagi antrean pergantian tertahan, lalu lepaskan perintah yang lebih baru lebih dulu."""
+    real, waiting = inputs_module.threading.Thread, []
+
+    class Held:
+        def __init__(self, target, args, **_):
+            self.run = lambda: target(*args)
+
+        def start(self):
+            waiting.append(self.run)
+
+    inputs_module.threading.Thread = Held
+    try:
+        act()
+    finally:
+        inputs_module.threading.Thread = real
+    for run in reversed(waiting):
+        run()
+
+
+def test_old_command_never_stops_the_new_camera(b):
+    b.inputs.choose("gate1", "Lepas")
+    b.wait("gate1", "hilang")
+    late_first(b, lambda: (b.inputs.choose("gate1", "Webcam"), b.inputs.choose("gate1", "Kamera HP")))
+    b.wait("gate1", "nyala")
+    time.sleep(0.3)
+    assert b.alive() == [("gate1", "Kamera HP")] and b.inputs.status("gate1")["state"] == "nyala" and not b.overlap
+
+
+def test_moved_camera_is_released_first(b):
+    for leave in (None, "Kamera HP"):  # dimatikan di gerbang, atau gerbang pindah ke kamera lain
+        b.inputs.choose("gate1", "Webcam")
+        b.wait("gate1", "nyala")
+        late_first(b, lambda: (b.inputs.choose("gate1", leave), b.inputs.choose("zoneA", "Webcam")))
+        b.wait("zoneA", "nyala")
+        b.wait("gate1", "nyala" if leave else "mati")
+        assert sorted(b.alive()) == [("gate1", leave)] * bool(leave) + [("zoneA", "Webcam")] and not b.overlap
+        b.inputs.choose("zoneA", None)
+
+
+def test_failed_point_gives_up_a_camera_used_elsewhere(b):
+    b.inputs.choose("gate1", "Dipakai")
+    b.wait("gate1", "gagal")
+    b.inputs.choose("zoneA", "Dipakai")
+    assert b.inputs.status("gate1")["state"] == "mati" and b.inputs.status("gate1")["camera"] is None
+
+
 def test_stuck_program_is_killed(b):
     keep, inputs_module.STOP_S = inputs_module.STOP_S, 0.3
     try:
