@@ -516,6 +516,7 @@ brokernya lokal, jadi bagian ini belum menguji rakitan.
 | K9 | Proses macet, gagal, dan ganti kamera beruntun (`dashboard/test_inputs.py`) | 7/7 | Lulus (vision tiruan) |
 | K10 | Tampilan dengan dua kamera menyala: 13 judul papan di layar 1280, 1536, dan 1920; label orang yang kotaknya keluar bingkai; kepala halaman di lebar HP 390 | Semua judul muat, label selalu di dalam bingkai, kepala satu baris. Sebelumnya "Alarm 6 menit 23 detik" dan "Peringatan" terpotong | Lulus setelah diperbaiki |
 | K11 | Perintah kamera yang datang hampir bersamaan (review kode, 30 Des) | Tiga tes baru di `dashboard/test_inputs.py` gagal di kode lama dan lulus di kode baru: perintah lama tidak lagi mematikan kamera pilihan terakhir, kamera yang pindah titik selalu dilepas dulu, dan titik yang gagal melepas kameranya. Dengan webcam asli, ganti cepat JETE-W7 → PC Camera → JETE-W7 berakhir di JETE-W7. "Menyala" baru dilaporkan setelah gambar pertama selesai dinilai. Belum ditangani: kamera kembar yang dicolok belakangan lalu kamera pertamanya dicabut | Lulus |
+| K12 | Sorotan di daftar kamera meloncat sendiri (rekaman layar 30 Des) | Penyebabnya daftar bawaan browser yang digambar ulang. Diganti daftar di dalam halaman: sorotan diam 11 detik selama data terus masuk, dan memilih lewat klik mematikan lalu menyalakan kamera zona. Diuji di Chrome 152 | Lulus |
 
 Belum diuji: kabel kamera dicabut sungguhan selama jalan, dua kamera kembar yang asli, dan rakitan asli.
 

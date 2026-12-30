@@ -90,7 +90,21 @@
   cursor: pointer; transition: border-color .15s;
 }
 .iris input[type=date] { background-image: none; padding-right: calc(12 * var(--u)); }
-.iris select:hover, .iris input[type=date]:hover { border-color: var(--tinta); }
+.iris input[type=date]:hover { border-color: var(--tinta); }
+/* Daftar bawaan browser menggambar ulang dirinya setiap kali gaya kotaknya berubah, dan sorotannya meloncat kembali ke
+   pilihan semula. Karena itu select biasa tidak punya efek hover, dan menu kamera (diperbarui terus) memakai daftar yang
+   menjadi bagian halaman. */
+@supports (appearance: base-select) {
+  .menu .titik select, .menu .titik select::picker(select) { appearance: base-select; }
+  .menu .titik select { align-items: center; }
+  .menu .titik select:hover, .menu .titik select:open { border-color: var(--tinta); }
+  .menu .titik select::picker-icon { display: none; }
+  .menu .titik select::picker(select) { margin-block: 4px; padding: 6px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; color: var(--tinta); box-shadow: 0 12px 32px rgb(19 36 44 / .18); }
+  .menu .titik option { min-height: 36px; padding: 7px 10px; border-radius: 5px; cursor: pointer; }
+  .menu .titik option:checked { font-weight: 600; }
+  .menu .titik option:not(:disabled):is(:hover, :focus-visible) { background: #e6ecee; outline: none; }
+  .menu .titik option:disabled { color: var(--redup); cursor: default; }
+}
 .iris .tombol {
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
   border: 0; border-radius: 6px; background: var(--tinta); color: #fff; font-weight: 600;
