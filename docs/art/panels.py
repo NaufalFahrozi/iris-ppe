@@ -1,0 +1,94 @@
+"""Still-life pieces for the README: reactions to try, the board with measured numbers, and the name plates of each folder."""
+from hero import stripes
+from kit import BOARD, BOARD_2, GREEN, INK, INK_2, INK_3, LED_BED, QUIET, RED, WHITE, YELLOW, Drawing, logo, worker
+
+WORD_S = .8  # MATRIX_WORD_MS
+
+
+def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=False):
+    """What the gate answers. Loops the display only, so it is right at any moment you open it."""
+    seconds = WORD_S * max(len(words), 2)
+    c = Drawing(1280, 330, title, f"Layar menulis {', '.join(words)}. Palang {'naik' if is_open else 'tetap turun'}.", seconds)
+    stripes(c)
+    wall, ground = (INK_2, INK) if dark else (BOARD, BOARD_2)
+    c.defs.append('<clipPath id="b"><rect width="1280" height="330" rx="18"/></clipPath>')
+    c.add(f'<g clip-path="url(#b)"><rect width="1280" height="330" fill="{wall}"/><rect y="286" width="1280" height="44" fill="{ground}"/>')
+    left = 236 - (len(people) - 1) * 74
+    for i, person in enumerate(people):
+        c.add(f'<g transform="translate({left + i * 148} 304) scale(.86)"{" opacity=\'.32\'" if dark else ""}>{worker(**person)}</g>')
+    pitch, mx, my = 15, 468, 78
+    c.add(f'<rect x="{mx - 30}" y="{my - 30}" width="{32 * pitch + 60}" height="{8 * pitch + 60}" rx="14" fill="{INK}"/>', c.bed(mx, my, pitch, pad=12))
+    for i, word in enumerate(words):
+        cls = c.windows([(i * WORD_S, (i + 1) * WORD_S)], .02) if len(words) > 1 else ""
+        c.add(c.led(word, mx, my, pitch, cls=cls).replace("<path", f'<path opacity="{int(i == len(words) - 1)}"', 1))
+    for i, color in enumerate((GREEN, YELLOW, RED)):
+        cy = my + 14 + i * 46
+        on = lamp == color
+        cls = f' class="{c.windows([(0, seconds / 2)], .02)}"' if on and blink else ""
+        c.add(f'<circle cx="1008" cy="{cy}" r="19" fill="{INK}"/><circle{cls} cx="1008" cy="{cy}" r="{14 if on else 12}" fill="{color}" opacity="{1 if on else .25}"/>')
+    turn = ' transform="rotate(84 1206 236)"' if is_open else ""
+    c.add(f'<rect x="1192" y="236" width="28" height="70" fill="#0c1a20"/><g{turn}><g transform="translate(1066 219)"><rect width="172" height="34" rx="5" fill="url(#belang)"/></g></g>'
+          f'<circle cx="1206" cy="236" r="21" fill="{INK}"/><circle cx="1206" cy="236" r="8" fill="{YELLOW}"/></g>')
+    c.save(f"antre-{name}")
+
+
+def board():
+    """A site safety board with slot-in number plates. Every figure is sourced under the picture in README.md."""
+    rows = [("Peringkat Stage 2", "88 tim, skor rata-rata 91", "2", "dari 88"),
+            ("Skenario uji rakitan yang lulus penuh", "4 lainnya lulus sebagian, tidak ada yang gagal", "7", "dari 11"),
+            ("Laptop sampai ESP32 bereaksi", "median, bolak-balik lewat broker publik", "0,42", "detik"),
+            ("Mengenali orang, helm, rompi", "mAP50 di gambar yang belum pernah dilihat", "0,846", "dari 1"),
+            ("Kecepatan saat semuanya menyala", "kamera, classifier, rekam layar, dashboard", "21", "FPS"),
+            ("Menilai APD-nya dipakai", "F1 classifier; aturan buatan tangan 0,82", "0,79", "dari 1"),
+            ("Firmware Stage 4 di alat asli", "baru lulus di simulasi", "BELUM", "diuji")]
+    top, step = 128, 88
+    height = top + step * len(rows) + 22
+    c = Drawing(1280, height, "Papan angka IRIS", "; ".join(f"{a}: {n} {u} ({b})" for a, b, n, u in rows))
+    c.add(f'<rect width="1280" height="{height}" rx="20" fill="#0f5c3b"/><rect x="12" y="12" width="1256" height="{height - 24}" rx="12" fill="none" stroke="{WHITE}" stroke-width="3"/>',
+          logo(48, 42, 50, WHITE), c.text(1232, 78, "Tiap angka ada sumbernya", 26, 600, WHITE, "end"))
+    for i, (label, detail, number, unit) in enumerate(rows):
+        y = top + i * step
+        c.add(f'<path d="M36 {y}H1244" stroke="{WHITE}" stroke-opacity=".35" stroke-width="2"/>', c.text(48, y + 40, label, 30, 600, WHITE), c.text(48, y + 69, detail, 21, 450, "#bfe0cf"))
+        waiting = number == "BELUM"
+        cells = list(number)
+        widths = [20 if ch == "," else 48 for ch in cells]
+        x = 1096 - sum(widths) - 5 * (len(cells) - 1)
+        for ch, w in zip(cells, widths):
+            if ch != ",":
+                c.add(f'<rect x="{x}" y="{y + 13}" width="{w}" height="62" rx="5" fill="{YELLOW if waiting else WHITE}"/>')
+            c.add(c.text(x + w / 2, y + 60, ch, 44, 700, WHITE if ch == "," else INK, "middle"))
+            x += w + 5
+        c.add(c.text(1112, y + 53, unit, 25, 550, WHITE))
+    c.save("papan-angka")
+
+
+PLATES = [("firmware", "Firmware ESP32", "Yang memutuskan palang naik atau tidak", "MASUK"),
+          ("vision", "Vision", "Kamera, YOLO26m, dan classifier di laptop", "HELM"),
+          ("dashboard", "Dashboard", "Layar untuk petugas dan rekap K3", "AMAN"),
+          ("broker", "Broker lokal", "Supaya gerbang tetap jalan tanpa internet", "tunggu"),
+          ("training", "Training", "Dataset, YOLO26m, dan classifier", "ROMPI"),
+          ("hardware", "Rakitan Stage 3", "Tes komponen dan data uji zona", "SIAP"),
+          ("docs", "Dokumen", "Rancangan, hasil uji, dan panduan", "LAMPU")]
+
+
+def plate(name, title, subtitle, word):
+    c = Drawing(1280, 190, f"IRIS: {title}", subtitle)
+    stripes(c)
+    c.defs.append('<clipPath id="b"><rect width="1280" height="190" rx="18"/></clipPath>')
+    c.add(f'<g clip-path="url(#b)"><rect width="1280" height="190" fill="{BOARD}"/><rect y="166" width="1280" height="24" fill="url(#belang)"/></g>',
+          logo(48, 46, 74, INK), c.text(240, 84, title, 48, 650, INK, extra=' letter-spacing="-.6"'), c.text(240, 122, subtitle, 25, 500, "#27505f"))
+    c.add(f'<rect x="902" y="28" width="338" height="112" rx="12" fill="{INK}"/>', c.bed(927, 44, 9, pad=9), c.led(word, 927, 44, 9))
+    c.save(f"plat-{name}")
+
+
+if __name__ == "__main__":
+    full, bare = dict(), dict(helmet_on=False, vest=False)
+    reaction("ditenteng", "Helm cuma ditenteng", [dict(helmet_on=False, carried=True)], ["PAKAI", "HELM"], RED)
+    reaction("dipegang", "Rompi cuma dipegang", [dict(vest=False, held=True)], ["PAKAI", "ROMPI"], RED)
+    reaction("lengkap", "Helm dan rompi dipakai", [full], ["MASUK"], GREEN, is_open=True)
+    reaction("berdua", "Berdua, yang satu tanpa APD", [full, bare], ["PAKAI", "HELM", "ROMPI"], RED)
+    reaction("gelap", "Lampunya dimatikan", [full], ["LAMPU"], None, dark=True)
+    reaction("laptop-mati", "Laptopnya dimatikan", [full], ["TUTUP"], YELLOW, blink=True)
+    board()
+    for row in PLATES:
+        plate(*row)

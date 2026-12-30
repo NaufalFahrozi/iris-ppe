@@ -1,7 +1,7 @@
 # Yang kami pelajari dengan cara susah
 
-Bagian seperti ini jarang masuk README. Padahal, dari sinilah sebagian besar keputusan desain IRIS datang. Semuanya
-tercatat di [log pengujian](testing-log.md).
+Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuanya tercatat di
+[log pengujian](testing-log.md).
 
 - **Palang buka-tutup enam kali.** Waktu diuji dengan video, keyakinan model untuk helm hitam naik-turun di antara
   0,16 dan 0,36, pas di sekitar ambang. Hasilnya, palang buka-tutup enam kali untuk satu orang yang sebenarnya patuh.

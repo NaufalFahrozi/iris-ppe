@@ -20,7 +20,7 @@ Data mentah dan ringkasannya ada di [`hasil/`](hasil/):
 | FPS server vision | rata-rata 21,2, median 19,8, 5% terendah 16,6 (863 heartbeat). Classifier, jendela anotasi, OBS, dan dashboard jalan bersamaan di laptop yang sama |
 | Server → ESP32 | median 423 ms, 90% di bawah 592 ms, terlama 1,27 s (65 perubahan state). Sudah termasuk perjalanan bolak-balik lewat broker publik |
 | `WARNING` (LED kuning) | 14 kali muncul di 3,0–3,2 s untuk pelanggaran yang baru mulai (ambang 3 s) |
-| `ALARM` (LED merah + buzzer) | 10 kali muncul di 8,0–8,1 s setelah `WARNING` (ambang 8 s) |
+| `ALARM` (LED merah + buzzer) | 10 kali muncul di 8,0–8,1 s sejak pelanggaran mulai (ambang 8 s) |
 | Pelanggaran di bawah 3 s | 10 kali helm atau rompi kurang sebentar (0,2–2,7 s): tidak ada peringatan |
 | Event dari ESP32 | 103: 20 warning, 38 alarm, 43 cleared, 2 recovered |
 | Pesan `detection` | ±4,3 per detik (`--rate 5`) |

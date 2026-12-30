@@ -1,4 +1,6 @@
-# Training — IRIS
+<img src="../docs/assets/readme/plat-training.svg" width="100%" alt="IRIS, training">
+
+# Training
 
 Dataset tidak disimpan di repo. Semua perintah dijalankan dari root repo.
 
