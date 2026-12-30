@@ -5,41 +5,48 @@ from kit import BOARD, BOARD_2, GREEN, INK, INK_2, INK_3, LED_BED, QUIET, RED, W
 WORD_S = .8  # MATRIX_WORD_MS
 
 
-def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=False):
+def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=False, night=False, tall=False):
     """What the gate answers. Loops the display only, so it is right at any moment you open it."""
     seconds = WORD_S * max(len(words), 2)
-    c = Drawing(1280, 330, title, f"Layar menulis {', '.join(words)}. Palang {'naik' if is_open else 'tetap turun'}.", seconds)
+    W, H = (680, 400) if tall else (1280, 330)
+    c = Drawing(W, H, title, f"Layar menulis {', '.join(words)}. Palang {'naik' if is_open else 'tetap turun'}.", seconds)
     stripes(c)
-    wall, ground = (INK_2, INK) if dark else (BOARD, BOARD_2)
-    c.defs.append('<clipPath id="b"><rect width="1280" height="330" rx="18"/></clipPath>')
-    c.add(f'<g clip-path="url(#b)"><rect width="1280" height="330" fill="{wall}"/><rect y="286" width="1280" height="44" fill="{ground}"/>')
-    left = 236 - (len(people) - 1) * 74
+    wall, ground = ("#182d37", INK) if dark or night else (BOARD, BOARD_2)
+    c.defs.append(f'<clipPath id="b"><rect width="{W}" height="{H}" rx="18"/></clipPath>')
+    c.add(f'<g clip-path="url(#b)"><rect width="{W}" height="{H}" fill="{wall}"/><rect y="{H - 44}" width="{W}" height="44" fill="{ground}"/>')
+    left = (140 if tall else 236) - (len(people) - 1) * (66 if tall else 74)
     for i, person in enumerate(people):
-        c.add(f'<g transform="translate({left + i * 148} 304) scale(.86)"{" opacity=\'.32\'" if dark else ""}>{worker(**person)}</g>')
-    pitch, mx, my = 15, 468, 78
-    c.add(f'<rect x="{mx - 30}" y="{my - 30}" width="{32 * pitch + 60}" height="{8 * pitch + 60}" rx="14" fill="{INK}"/>', c.bed(mx, my, pitch, pad=12))
+        c.add(f'<g transform="translate({left + i * (132 if tall else 148)} {H - 26}) scale(.86)"{" opacity=\'.32\'" if dark else ""}>{worker(**person)}</g>')
+    # The barrier stands behind the display, so an open arm never hides the word.
+    vx, vy = (640, 296) if tall else (1206, 236)
+    arm = 330 if tall else 226
+    turn = f' transform="rotate(84 {vx} {vy})"' if is_open else ""
+    c.add(f'<rect x="{vx - 14}" y="{vy}" width="28" height="{H - 24 - vy}" fill="#0c1a20"/>'
+          f'<g{turn}><g transform="translate({vx - arm} {vy - 17})"><rect width="{arm + 30}" height="34" rx="5" fill="url(#belang)"/></g></g>'
+          f'<circle cx="{vx}" cy="{vy}" r="21" fill="{INK}"/><circle cx="{vx}" cy="{vy}" r="8" fill="{YELLOW}"/>')
+    pitch, mx, my = (10.5, 306, 58) if tall else (15, 468, 78)
+    ledge = 22 if tall else 30
+    c.add(f'<rect x="{mx - ledge}" y="{my - ledge}" width="{32 * pitch + 2 * ledge:g}" height="{8 * pitch + 2 * ledge:g}" rx="14" fill="{"#0c1a20" if dark or night else INK}"/>', c.bed(mx, my, pitch, pad=12))
     for i, word in enumerate(words):
         cls = c.windows([(i * WORD_S, (i + 1) * WORD_S)], .02) if len(words) > 1 else ""
         c.add(c.led(word, mx, my, pitch, cls=cls).replace("<path", f'<path opacity="{int(i == len(words) - 1)}"', 1))
     for i, color in enumerate((GREEN, YELLOW, RED)):
-        cy = my + 14 + i * 46
+        cx, cy = (428 + i * 46, 194) if tall else (1008, my + 14 + i * 46)
         on = lamp == color
-        cls = f' class="{c.windows([(0, seconds / 2)], .02)}"' if on and blink else ""
-        c.add(f'<circle cx="1008" cy="{cy}" r="19" fill="{INK}"/><circle{cls} cx="1008" cy="{cy}" r="{14 if on else 12}" fill="{color}" opacity="{1 if on else .25}"/>')
-    turn = ' transform="rotate(84 1206 236)"' if is_open else ""
-    c.add(f'<rect x="1192" y="236" width="28" height="70" fill="#0c1a20"/><g{turn}><g transform="translate(1066 219)"><rect width="172" height="34" rx="5" fill="url(#belang)"/></g></g>'
-          f'<circle cx="1206" cy="236" r="21" fill="{INK}"/><circle cx="1206" cy="236" r="8" fill="{YELLOW}"/></g>')
-    c.save(f"antre-{name}")
+        cls = f' class="{c.windows([(k * .8, k * .8 + .4) for k in range(round(seconds / .8))], .02)}"' if on and blink else ""
+        c.add(f'<circle cx="{cx}" cy="{cy}" r="19" fill="{"#0c1a20" if dark or night else INK}"/><circle{cls} cx="{cx}" cy="{cy}" r="{14 if on else 12}" fill="{color}" opacity="{1 if on else .25}"/>')
+    c.add("</g>")
+    c.save(f"antre-{name}{'-tall' if tall else ''}{'-dark' if night else '-light'}")
 
 
 def board(tall=False):
     """A site safety board with slot-in number plates. Every figure is sourced under the picture in README.md."""
-    rows = [("Peringkat Stage 2", "88 tim, skor rata-rata 91", "2", "dari 88"),
+    rows = [("Peringkat Stage 2", "skor rata-rata 91; sekarang di tahap akhir", "2", "dari 88"),
             ("Skenario uji rakitan yang lulus penuh", "4 lainnya lulus sebagian, tidak ada yang gagal", "7", "dari 11"),
             ("Laptop sampai ESP32 bereaksi", "median, bolak-balik lewat broker publik", "0,42", "detik"),
-            ("Mengenali orang, helm, rompi", "mAP50 di gambar yang belum pernah dilihat", "0,846", "dari 1"),
+            ("Mengenali orang, kepala, helm, rompi", "mAP50 di gambar yang belum pernah dilihat", "0,846", "dari 1"),
             ("Kecepatan saat semuanya menyala", "kamera, classifier, rekam layar, dashboard", "21", "FPS"),
-            ("Menilai APD-nya dipakai", "F1 classifier; aturan buatan tangan 0,82", "0,79", "dari 1"),
+            ("Menilai APD-nya dipakai", "F1 classifier; aturan manual 0,82", "0,79", "dari 1"),
             ("Firmware Stage 4 di alat asli", "baru lulus di simulasi", "BELUM", "diuji")]
     top, step = (120, 170) if tall else (128, 88)
     width, height = 640 if tall else 1280, top + step * len(rows) + 22
@@ -85,12 +92,16 @@ def plate(name, title, subtitle, word):
 
 if __name__ == "__main__":
     full, bare = dict(), dict(helmet_on=False, vest=False)
-    reaction("ditenteng", "Helm cuma ditenteng", [dict(helmet_on=False, carried=True)], ["PAKAI", "HELM"], RED)
-    reaction("dipegang", "Rompi cuma dipegang", [dict(vest=False, held=True)], ["PAKAI", "ROMPI"], RED)
-    reaction("lengkap", "Helm dan rompi dipakai", [full], ["MASUK"], GREEN, is_open=True)
-    reaction("berdua", "Berdua, yang satu tanpa APD", [full, bare], ["PAKAI", "HELM", "ROMPI"], RED)
-    reaction("gelap", "Lampunya dimatikan", [full], ["LAMPU"], None, dark=True)
-    reaction("laptop-mati", "Laptopnya dimatikan", [full], ["TUTUP"], YELLOW, blink=True)
+    scenes = [("ditenteng", "Helm cuma ditenteng", [dict(helmet_on=False, carried=True)], ["PAKAI", "HELM"], RED, {}),
+              ("dipegang", "Rompi cuma dipegang", [dict(vest=False, held=True)], ["PAKAI", "ROMPI"], RED, {}),
+              ("lengkap", "Helm dan rompi dipakai", [full], ["MASUK"], GREEN, dict(is_open=True)),
+              ("berdua", "Berdua, yang satu tanpa APD", [full, bare], ["PAKAI", "HELM", "ROMPI"], RED, {}),
+              ("gelap", "Lampunya mati", [full], ["LAMPU"], None, dict(dark=True)),
+              ("laptop-mati", "Laptopnya mati", [full], ["TUTUP"], YELLOW, dict(blink=True))]
+    for *scene, options in scenes:
+        for night in (False, True):
+            for tall in (False, True):
+                reaction(*scene, **options, night=night, tall=tall)
     board()
     board(tall=True)
     for row in PLATES:

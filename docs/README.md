@@ -18,7 +18,7 @@
 |---|---|
 | [`assets/flowchart/`](assets/flowchart/) | tiga flowchart versi cetak, sama aturannya dengan yang bergerak di README |
 | [`assets/model/`](assets/model/) | metrik dan grafik YOLO |
-| [`assets/classifier/`](assets/classifier/), [`assets/classifier-stage4/`](assets/classifier-stage4/) | metrik classifier, lalu 22 calon penggantinya di Stage 4 |
+| [`assets/classifier/`](assets/classifier/), [`assets/classifier-stage4/`](assets/classifier-stage4/) | metrik classifier, lalu perbandingan 22 calon di Stage 4 |
 | [`assets/stage3/`](assets/stage3/) | log Serial dan event dari rakitan |
 | [`assets/step0/`](assets/step0/), `irisan1` sampai `irisan4` | bukti uji Stage 2: uji kelayakan, simulasi, MQTT, vision, dan dashboard |
 | [`art/`](art/) | kode yang menggambar semua ilustrasi README |

@@ -118,7 +118,7 @@ class Flow(Drawing):
                 idle.append((last, begin))
                 last = end
             idle.append((last, self.seconds))
-            self.over.append(self.led(words[-1], left, top, pitch, cls=self.windows(idle, .03), color="#8a3a33").replace("<path", '<path opacity="0"', 1))
+            self.over.append(self.led(words[-1], left, top, pitch, cls=self.windows(idle, .03), color="#b04a40").replace("<path", '<path opacity="0"', 1))
         for word in dict.fromkeys([*words, *shown]):
             cls = self.windows(shown[word], .03) if word in shown else ""
             self.over.append(self.led(word, left, top, pitch, cls=cls).replace("<path", f'<path opacity="{int(word == words[-1])}"', 1))
@@ -129,12 +129,13 @@ class Flow(Drawing):
     def header(self, title, x=36, y=30):
         """Who is standing in front of the camera, one story at a time."""
         self.under.append(f'<rect x="{x}" y="{y}" width="{self.w - 2 * x}" height="118" rx="12" fill="{self.c["bar"]}"/>')
-        self.under.append(self.text(x + 116, y + 44, title, 20, 600, self.c["bar_text"]))
         for i, story in enumerate(self.stories):
             cls = self.windows([(self.starts[i], self.end(i) + .1)])
             person = story.get("person")
             figure = f'<g transform="translate({x + 60} {y + 112}) scale(.355)">{worker(**person)}</g>' if person is not None else ""
-            self.over.append(f'<g class="{cls}" opacity="{0 if i else 1}">{figure}' + self.text(x + 116, y + 82, story["say"], 31, 650, INK) + "</g>")
+            self.over.append(f'<g class="{cls}" opacity="{0 if i else 1}">{figure}'
+                             + self.text(x + (116 if person else 28), y + 44, title, 20, 600, self.c["bar_text"])
+                             + self.text(x + (116 if person else 28), y + 82, story["say"], 31, 650, INK) + "</g>")
         n = len(self.stories)
         dots = y + (59 if self.w > 900 else 36)
         for i in range(n):
@@ -342,7 +343,7 @@ def gate_tall(c):
     c.node("open", "ask", x, 540, 340, 116, "Palang sedang", "terbuka?")
     c.node("still", "ask", r, 540, 250, 210, "Belum 5 detik,", "orangnya tidak", "hilang lebih dari", "1 detik?", size=20)
     c.node("shut", "do", r, 862, 218, 66, "Tutup palang,", "mulai jeda 2 detik", size=20)
-    c.node("sure", "ask", x, 1000, 370, 170, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=20)
+    c.node("sure", "ask", x, 1000, 356, 170, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=20)
     c.node("who", "ask", x, 1186, 340, 116, "Ada orang dan", "semuanya patuh?", size=21)
     c.node("rest", "ask", x, 1348, 340, 116, "Jeda 2 detik", "sudah lewat?")
     c.edge("a", (x, 230), (x, 268))
@@ -353,13 +354,13 @@ def gate_tall(c):
     c.edge("f-yes", (r, 645), (r, 682), label="Ya", at=(r + 14, 670))
     c.edge("f-no", (715, 540), (738, 540), (738, 862), (699, 862), label="Tidak", at=(731, 616), anchor="end")
     c.edge("g", (481, 862), (x, 862))
-    c.edge("c-no", (405, 1000), (left, 1000), label="Tidak", at=(410, 988))
+    c.edge("c-no", (398, 1000), (left, 1000), label="Tidak", at=(400, 980))
     c.edge("c-yes", (x, 1085), (x, 1128), label="Ya", at=(x + 14, 1114))
     c.edge("d-no", (390, 1186), (left, 1186), label="Tidak", at=(400, 1174))
     c.edge("d-yes", (x, 1244), (x, 1290), label="Ya", at=(x + 14, 1274))
     c.edge("e-no", (390, 1348), (452, 1348), (452, 1210), (left, 1210), label="Tidak", at=(394, 1374))
     c.edge("e-yes", (x, 1406), (x, 1459), label="Ya", at=(x + 14, 1440))
-    c.screen("denied", r, 326, ["PAKAI", "HELM"], "red", "DITOLAK", "palang tutup, buzzer bunyi", pitch=6.8)
+    c.screen("denied", r, 326, ["PAKAI", "HELM"], "red", "DITOLAK", "tutup, buzzer bunyi", pitch=6.8)
     c.screen("stay", r, 721, ["MASUK"], "green", "MASUK", "palang tetap terbuka", pitch=6.8)
     c.screen("wait", r, 1000, ["LAMPU"], None, "TUNGGU", "layar menyebut alasannya", pitch=6.8)
     c.screen("ready", r, 1186, ["SIAP"], None, "SIAP", "palang tutup", pitch=6.8)
@@ -382,7 +383,7 @@ def zone_tall(c):
     c.edge("a-no", (380, 326), (416, 326), (416, 336), (450, 336), label="Tidak", at=(388, 312))
     c.edge("a-yes", (x, 384), (x, 570), label="Ya", at=(x + 14, 424))
     c.edge("b-no", (r, 428), (r, 472), label="Tidak", at=(r + 14, 458))
-    c.edge("b-yes", (730, 336), (742, 336), (742, 690), (710, 690), label="Ya", at=(738, 322), anchor="end")
+    c.edge("b-yes", (730, 336), (742, 336), (742, 690), (710, 690), label="Ya", at=(742, 314), anchor="end")
     c.edge("c-yes", (400, 640), (438, 640), (438, 822), (left, 822), label="Ya", at=(406, 628))
     c.edge("c-no", (x, 710), (x, 773), label="Tidak", at=(x + 14, 748))
     c.edge("d-yes", (400, 848), (left, 848), label="Ya", at=(408, 874))
@@ -390,7 +391,7 @@ def zone_tall(c):
     c.edge("e-yes", (400, 1036), (left, 1036), label="Ya", at=(408, 1024))
     c.edge("e-no", (x, 1111), (x, 1163), label="Tidak", at=(x + 14, 1144))
     c.screen("safe", r, 511, ["AMAN"], "green", "AMAN", "kalau gelap, layar", "menulis LAMPU", pitch=6.8)
-    c.screen("alarm", r, 836, ["PAKAI", "HELM"], "red", "ALARM", "buzzer bunyi, kejadian dicatat", pitch=6.8)
+    c.screen("alarm", r, 836, ["PAKAI", "HELM"], "red", "ALARM", "buzzer bunyi,", "kejadian dicatat", pitch=6.8)
     c.screen("warn", r, 1036, ["PAKAI", "HELM"], "yellow", "PERINGATAN", "kejadian dicatat", pitch=6.8)
     c.screen("brief", x, 1202, ["AMAN"], "green", "AMAN: belum 3 detik", pitch=6.8)
     c.note(380, 1318, "Setelah tiap hasil, kembali ke Flowchart 1.")

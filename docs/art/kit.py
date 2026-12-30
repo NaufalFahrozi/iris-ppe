@@ -20,7 +20,7 @@ INK, INK_2, INK_3 = "#13242c", "#1d3641", "#4a6875"
 BOARD, BOARD_2, MIST = "#7db4c6", "#5d99ad", "#dbe7eb"
 WHITE, QUIET = "#ffffff", "#9db6c0"
 RED, YELLOW, GREEN, ORANGE = "#d0342a", "#f2b90c", "#2fa36b", "#f0642d"
-LED_ON, LED_OFF, LED_BED = "#ff5a48", "#3a1f22", "#0b1418"
+LED_ON, LED_OFF, LED_BED = "#ff5a48", "#2b191c", "#0b1418"
 
 
 # ---------------------------------------------------------------- font

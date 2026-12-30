@@ -1,6 +1,6 @@
 <img src="../docs/assets/readme/plat-firmware.svg" width="100%" alt="IRIS, firmware">
 
-Bagian yang bertindak: palang, lampu, buzzer, OLED, dan layar LED. ESP32 tidak mengenali helm. Ia menerima kelas dari
+Program di ESP32 yang menggerakkan palang, lampu, buzzer, OLED, dan layar LED. ESP32 tidak mengenali helm. Ia menerima kelas dari
 laptop, lalu mencarinya di [`CLASS_TABLE`](src/ppe_class.cpp). Kalau pesannya rusak, terlambat, atau berhenti, palang tidak
 dibuka.
 
@@ -8,6 +8,7 @@ dibuka.
 > Versi di branch `stage4` belum diuji di board asli, baru di ESP32 tiruan. Yang sudah teruji di rakitan adalah versi Stage 3.
 
 ```powershell
+uv tool install platformio                                    # sekali saja
 copy firmware\src\secrets.example.h firmware\src\secrets.h    # isi nama dan password WiFi 2,4 GHz
 pio run -d firmware -e esp32dev -t upload
 ```
@@ -16,7 +17,7 @@ pio run -d firmware -e esp32dev -t upload
 |---|---|
 | `esp32dev` | dipasang di rakitan |
 | `esp32cek` | cek kabel: semua keluaran menyala bergiliran, tanpa WiFi dan kamera |
-| `esp32uji` | sama dengan `esp32dev`, ditambah catatan waktu untuk mengukur latensi |
+| `esp32uji` | untuk mengukur latensi: ditambah catatan waktu dan memakai topic `sic8-montblanc/uji`, jadi samakan `MQTT_TOPIC_PREFIX` di laptop |
 | `wokwi` | simulasi, dengan tombol pengganti kamera |
 
 ## Isi `src/`
@@ -34,9 +35,10 @@ pio run -d firmware -e esp32dev -t upload
 ## Uji tanpa board
 
 ```powershell
+pio pkg install -d firmware                             # sekali, mengambil ArduinoJson
 .venv\Scripts\python firmware/test/host/run_host.py    # butuh g++
 ```
 
-Source yang sama dikompilasi di laptop dengan Arduino tiruan dan jam simulasi, lalu dikirimi pesan rusak, data lama, dan
+Source yang sama dikompilasi di laptop dengan simulasi API Arduino (mock) dan jam buatan, lalu dikirimi pesan rusak, data lama, dan
 sambungan yang putus. CI menjalankannya di setiap *push*. Pin dan daya ada di
 [dokumen desain](../docs/design.md#3-pemetaan-gpio).

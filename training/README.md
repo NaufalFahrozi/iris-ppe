@@ -115,5 +115,5 @@ kelas: `docs/design.md` bagian 7.
 
 ## Atribusi
 
-SH17 Dataset, CC BY-NC-SA 4.0 — H. M. Ahmad and A. Rahimi, arXiv:2407.04590, 2024.
-Ultralytics Construction-PPE Dataset, AGPL-3.0 — https://docs.ultralytics.com/datasets/detect/construction-ppe/
+SH17 Dataset, CC BY-NC-SA 4.0. H. M. Ahmad and A. Rahimi, arXiv:2407.04590, 2024.
+Ultralytics Construction-PPE Dataset, AGPL-3.0. https://docs.ultralytics.com/datasets/detect/construction-ppe/

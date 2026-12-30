@@ -1,6 +1,6 @@
 <img src="../docs/assets/readme/plat-vision.svg" width="100%" alt="IRIS, vision">
 
-Bagian yang melihat. Berjalan di laptop: kamera masuk, keputusan keluar lewat MQTT.
+Program di laptop yang membaca kamera, menilai tiap orang, lalu mengirim hasilnya lewat MQTT.
 
 ```
 camera.py → YOLO26m + ByteTrack → features.py → ppe_classifier.py → run_vision.py → MQTT
@@ -9,7 +9,7 @@ camera.py → YOLO26m + ByteTrack → features.py → ppe_classifier.py → run_
 ```
 
 ```powershell
-# gerbang dengan webcam nomor 1 (dari root repo)
+# gerbang dengan webcam nomor 1 (dari root repo); webcam bawaan laptop biasanya nomor 0
 .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
 
 # tidak punya kamera? kirim data contoh ke ESP32 dan dashboard
@@ -25,7 +25,7 @@ dan eksposur webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
 | [`camera.py`](camera.py) | selalu memberi gambar terbaru, supaya keputusan tidak dibuat dari gambar lama |
 | [`features.py`](features.py) | mengubah kotak YOLO jadi 17 angka per orang |
 | [`ppe_classifier.py`](ppe_classifier.py) | menjalankan classifier dan merekam CSV untuk melatihnya |
-| [`compliance.py`](compliance.py) | aturan buatan tangan dari Stage 2, dipakai kalau modelnya tidak ada |
+| [`compliance.py`](compliance.py) | merata-rata keputusan selama 1 detik dan menghitung lama pelanggaran tiap orang; aturan manual Stage 2 juga di sini, untuk cadangan kalau modelnya tidak ada |
 | [`explain.py`](explain.py) | angka mana yang paling mendorong keputusan, tampil di dashboard |
 | [`preview_server.py`](preview_server.py) | gambar kamera untuk dashboard, hanya bisa dibuka di laptop ini |
 | [`latency.py`](latency.py), [`bench_camera.py`](bench_camera.py) | alat ukur latensi dan kamera |

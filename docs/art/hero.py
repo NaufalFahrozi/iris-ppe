@@ -19,7 +19,7 @@ def stripes(c, name="belang"):
 
 def scene(layout, theme):
     night = theme == "dark"
-    late = 3.2 if night else 0.0  # the dark-mode prologue
+    late = 2.7 if night else 0.0  # the dark-mode prologue
     T = 14.6 + late
     c = Drawing(layout["w"], layout["h"], "IRIS: gerbang yang memeriksa helm dan rompi",
                 "Ilustrasi bergerak. Seorang pekerja datang sambil menenteng helm, layar LED menulis PAKAI lalu HELM dan palang tetap turun. "
@@ -30,26 +30,19 @@ def scene(layout, theme):
     arrive, judged, refused, puts_on, worn, granted, leaves, gone = map(at, (1.3, 1.5, 2.5, 5.7, 7.1, 8.1, 9.3, 11.2))
     closes = gone + 1.0
 
-    wall, ground, ink, quiet = ((INK_2, INK, WHITE, QUIET) if night else (BOARD, BOARD_2, INK, "#27505f"))
+    wall, ground, ink, quiet = ((INK_2, INK, WHITE, "#c3d6dd") if night else (BOARD, BOARD_2, INK, "#1d3f4c"))
     stripes(c)
     c.defs.append(f'<clipPath id="bingkai"><rect width="{W}" height="{H}" rx="22"/></clipPath>')
     c.add(f'<g clip-path="url(#bingkai)"><rect width="{W}" height="{H}" fill="{wall}"/><rect y="{floor - 26}" width="{W}" height="{H - floor + 26}" fill="{ground}"/>')
 
     px, scale = layout["person"]
-    lit = c.windows([(2.2, T - .7)], .06) if night else ""
+    dawn = 1.8  # the light comes on
+    lit = c.windows([(dawn, T - .7)], .06) if night else ""
     if night:  # flood light over the waiting line
         c.add(f'<g class="{lit}"><path d="M{px - 46} 0H{px + 46}L{px + 210} {floor + 10}H{px - 210}Z" fill="#3f6b7a"/>'
               f'<ellipse cx="{px}" cy="{floor + 8}" rx="212" ry="26" fill="#5f8d9c"/></g>'
               f'<path d="M{px - 58} 0h116l-14 24h-88z" fill="{INK_3}"/><rect class="{lit}" x="{px - 42}" y="20" width="84" height="8" rx="4" fill="#fff3b0"/>')
     c.add(f'<rect x="{px - 118}" y="{floor + 12}" width="236" height="13" fill="{YELLOW}"/>')
-
-    # ------------------------------------------------ words on the left
-    lx, ly, lh = layout["logo"]
-    tx, ty, size = layout["title"]
-    c.add(logo(lx, ly, lh, ink))
-    for i, line in enumerate(layout["lines"]):
-        c.add(c.text(tx, ty + i * size * 1.14, line, size, 650, ink, extra=' letter-spacing="-.8"'))
-    c.add(c.text(tx, ty + 3 * size * 1.14 - 8, "Tim Montblanc, Universitas Mulawarman", 21, 500, quiet))
 
     # ------------------------------------------------ the worker
     walk = [(0, "transform:translate(0,-46px) scale(.8);opacity:0"), (at(.05), "transform:translate(0,-46px) scale(.8);opacity:0"),
@@ -127,8 +120,8 @@ def scene(layout, theme):
         t, k = t + .8, k + 1
     words = {"SIAP": [(at(0) if night else 0, judged), (closes, T)], "tunggu": [(judged, refused), (worn, granted)], "MASUK": [(granted, closes)], **turns}
     if night:
-        words["LAMPU"] = [(0, 2.5), (T - .5, T)]
-        words["SIAP"] = [(2.5, judged), (closes, T - .5)]
+        words["LAMPU"] = [(0, dawn + .3), (T - .5, T)]
+        words["SIAP"] = [(dawn + .3, judged), (closes, T - .5)]
         c.words |= set("LAMPU")
     for word, spans in words.items():
         c.add(c.led(word, mx, my, pitch, cls=c.windows(spans, .03)).replace("<path", f'<path opacity="{int(word == "HELM")}"', 1))
@@ -151,13 +144,21 @@ def scene(layout, theme):
     vx, vy = layout["pivot"]
     lift = c.animate([(0, "transform:rotate(0)"), (granted, "transform:rotate(0)"), (granted + .7, "transform:rotate(86deg)"), (closes, "transform:rotate(86deg)"),
                       (closes + .7, "transform:rotate(0)"), (T, "transform:rotate(0)")], "cubic-bezier(.4,0,.3,1)", f"{vx}px {vy}px")
-    if night:  # everything but the display goes dark
-        c.add(f'<rect class="{c.windows([(0, 2.2), (T - .7, T)], .06)}" opacity="0" width="{W}" height="{H}" fill="#070d10" fill-opacity=".72"/>')
-        c.add(c.bed(mx, my, pitch, pad=8).replace("<rect", f'<g class="{c.windows([(0, 2.2), (T - .7, T)], .06)}" opacity="0"><rect', 1)
-              + c.led("LAMPU", mx, my, pitch, cls=c.windows([(0, 2.5), (T - .5, T)], .03)) + "</g>")
     c.add(f'<rect x="{vx - 17}" y="{vy - 8}" width="34" height="{floor - vy + 8}" fill="#0c1a20"/>'
           f'<g class="{lift}"><g transform="translate({vx - layout["arm"]} {vy - 18})"><rect width="{layout["arm"] + 40}" height="36" rx="5" fill="url(#belang)"/></g></g>'
-          f'<circle cx="{vx}" cy="{vy}" r="24" fill="{INK}"/><circle cx="{vx}" cy="{vy}" r="9" fill="{YELLOW}"/></g>')
+          f'<circle cx="{vx}" cy="{vy}" r="24" fill="{INK}"/><circle cx="{vx}" cy="{vy}" r="9" fill="{YELLOW}"/>')
+    if night:  # everything but the display and the title goes dark
+        c.add(f'<rect class="{c.windows([(0, dawn), (T - .7, T)], .06)}" opacity="0" width="{W}" height="{H}" fill="#070d10" fill-opacity=".72"/>')
+        c.add(c.bed(mx, my, pitch, pad=8).replace("<rect", f'<g class="{c.windows([(0, dawn), (T - .7, T)], .06)}" opacity="0"><rect', 1)
+              + c.led("LAMPU", mx, my, pitch, cls=c.windows([(0, dawn + .3), (T - .5, T)], .03)) + "</g>")
+    # ------------------------------------------------ words on the left
+    lx, ly, lh = layout["logo"]
+    tx, ty, size = layout["title"]
+    c.add(logo(lx, ly, lh, ink))
+    for i, line in enumerate(layout["lines"]):
+        c.add(c.text(tx, ty + i * size * 1.14, line, size, 650, ink, extra=' letter-spacing="-.8"'))
+    c.add(c.text(tx, ty + 3 * size * 1.14 - 8, "IRIS, Tim Montblanc, Universitas Mulawarman", 21, 550, quiet))
+    c.add("</g>")
     return c
 
 

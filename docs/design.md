@@ -176,6 +176,10 @@ stage 2), bukan klasifikasi: jenis pelanggaran dan keputusan patuh/tidak tetap d
 
 ![Flowchart 2: aturan gerbang di ESP32](assets/flowchart/2-aturan-gerbang.png)
 
+Dua kejadian langka sengaja tidak digambar: palang langsung menutup kalau orang yang diizinkan hilang sementara masih ada
+orang lain yang belum dinilai, dan data kamera yang tersendat lebih dari 16 detik berujung `OFFLINE` walaupun heartbeat
+masih datang.
+
 Diagram state-nya:
 
 ```mermaid

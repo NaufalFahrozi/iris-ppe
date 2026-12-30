@@ -1,6 +1,6 @@
 <img src="../docs/assets/readme/plat-broker.svg" width="100%" alt="IRIS, broker lokal">
 
-Bawaannya, laptop dan ESP32 bertukar pesan lewat broker publik HiveMQ. Praktis, tetapi gerbang ikut berhenti saat internet
+Bawaannya, laptop dan ESP32 bertukar pesan lewat broker publik HiveMQ. Praktis, tapi gerbang ikut berhenti saat internet
 putus, dan siapa pun yang tahu topic-nya bisa mengirim pesan. Folder ini memindahkan brokernya ke laptop, dengan TLS dan
 password.
 
@@ -10,7 +10,7 @@ ESP32 ──► Mosquitto di laptop ──► bridge.py ──► broker publik 
        vision dan dashboard
 ```
 
-Kalau internet mati, yang terputus cuma bagian kanan.
+Kalau internet mati, yang terputus cuma bagian kanan. Kalau broker di laptop yang mati, ESP32 kembali ke broker publik.
 
 ```powershell
 .venv\Scripts\python broker/local_broker.py setup    # sekali: buat sertifikat dan password, lalu flash ulang ESP32
@@ -22,7 +22,8 @@ Butuh Mosquitto dan OpenSSL, cara memasangnya di [docs/menjalankan.md](../docs/m
 Sertifikat dan password tersimpan di `broker/local/` dan tidak ikut ke git.
 
 > [!NOTE]
-> Baru diuji di laptop dengan ESP32 tiruan. Median waktu kirim 0,6 ms, dibanding 502 ms lewat broker publik, tanpa WiFi.
+> Baru diuji di laptop dengan ESP32 tiruan. Di laptop tanpa WiFi, median waktu kirimnya 0,6 ms, dibanding 502 ms lewat
+> broker publik.
 
 | Berkas | Tugasnya |
 |---|---|

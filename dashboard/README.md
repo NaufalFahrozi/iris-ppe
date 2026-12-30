@@ -1,14 +1,14 @@
 <img src="../docs/assets/readme/plat-dashboard.svg" width="100%" alt="IRIS, dashboard">
 
-Layar untuk petugas gerbang dan pengawas K3. Bisa dicoba sekarang juga, tanpa kamera, ESP32, atau internet:
+Layar untuk petugas gerbang dan pengawas K3. Bisa dicoba tanpa kamera dan ESP32:
 
 ```powershell
-.venv\Scripts\streamlit run dashboard/app.py -- --sim    # http://localhost:8501
+uv run --python 3.12 --with-requirements requirements-sim.txt streamlit run dashboard/app.py -- --sim
 ```
 
-Hapus `-- --sim` untuk memakai data asli dari MQTT.
+Dashboard terbuka di http://localhost:8501. Hapus `-- --sim` untuk memakai data asli dari MQTT.
 
-<img src="../docs/assets/readme/dashboard-zona.png" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan garis waktu menuju alarm di detik 8">
+<img src="../docs/assets/readme/dashboard-zona.webp" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan garis waktu menuju alarm di detik 8">
 
 <sub>Mode simulasi. Orangnya foto stok (<a href="ui/contoh/SUMBER.md">sumber</a>).</sub>
 
@@ -18,8 +18,8 @@ Hapus `-- --sim` untuk memakai data asli dari MQTT.
 | Rekap K3 | Jam berapa dan di mana APD paling sering tidak dipakai? |
 | Model | Seberapa sering kameranya keliru? |
 
-Panel putusannya mengikuti laporan ESP32, bukan tebakan model. Kalau datanya basi atau alatnya putus, layar bilang begitu
-dan tidak menampilkan hasil lama.
+Panel keputusannya mengikuti laporan ESP32, bukan tebakan model. Kalau datanya basi atau alatnya putus, layar langsung
+menandainya dan tidak menampilkan hasil lama.
 
 | Berkas | Tugasnya |
 |---|---|

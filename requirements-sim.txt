@@ -1,0 +1,6 @@
+# Cukup untuk dashboard mode simulasi (dashboard/app.py -- --sim), tanpa PyTorch dan YOLO.
+# Versinya sama dengan requirements.txt.
+paho-mqtt==2.1.0
+python-dotenv==1.2.4
+streamlit==1.68.0
+pandas==3.0.5

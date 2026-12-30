@@ -1,7 +1,7 @@
 <img src="../docs/assets/readme/plat-hardware.svg" width="100%" alt="IRIS, rakitan Stage 3">
 
 Sebelum palangnya boleh digerakkan AI, tiap komponen dites sendiri-sendiri. Folder ini berisi alat tesnya dan data mentah dari
-uji lapangan pertama.
+uji zona 10 Desember 2026.
 
 <img src="../docs/assets/readme/uji-zona.jpg" width="100%" alt="Uji mode zona di rakitan fisik">
 
