@@ -6,7 +6,9 @@ import asyncio
 import csv
 import io
 import json
+import os
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from starlette.requests import Request
 from starlette.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+os.environ["IRIS_DATA_DIR"] = tempfile.mkdtemp(prefix="iris-test-")  # data asli jangan tersentuh
 import api as api_module  # noqa: E402
 from api import Api  # noqa: E402
 from hub import Hub, NODE_TITLE, options  # noqa: E402
@@ -220,6 +223,48 @@ def test_post_origin_host_and_client_guard(app, _api, hub):
     c_restore = make_client(app)
     assert c_restore.post("/iris/scene", json={"scene": "auto"}, headers={"Origin": "http://127.0.0.1:8501"}).status_code == 200
     assert source.scene == "auto"
+
+
+def test_camera_routes(app, _api, hub):
+    asked = []
+
+    class Fake:
+        def cameras(self):
+            return [{"name": "Webcam", "used_by": None}]
+
+        def choose(self, node, camera):
+            asked.append((node, camera))
+            return None if camera in ("Webcam", None) else "Kamera itu sudah tidak tercolok."
+
+        def status(self, node):
+            return {"node": node, "camera": None, "last": None, "state": "mati", "tone": "idle", "text": "Mati", "port": None}
+
+        def close(self):
+            pass
+
+    real, hub.inputs = hub.inputs, Fake()
+    try:
+        c, hdr = make_client(app), {"Origin": "http://127.0.0.1:8501"}
+        assert c.get("/iris/cameras").json() == {"cameras": [{"name": "Webcam", "used_by": None}]}
+        assert make_client(app, client=("192.168.1.9", 5)).get("/iris/cameras").status_code == 403
+        evil = make_client(app, base_url="http://evil.example:8501")
+        assert evil.get("/iris/cameras").status_code == 403 and evil.get("/iris/config").json()["control"] is False
+        assert c.post("/iris/camera", json={"node": "gate1", "camera": "Webcam"}, headers=hdr).json()["ok"]
+        assert c.post("/iris/camera", json={"node": "gate1", "camera": None}, headers=hdr).json()["ok"]
+        gone = c.post("/iris/camera", json={"node": "gate1", "camera": "rtsp://x"}, headers=hdr).json()
+        assert not gone["ok"] and gone["why"]
+        count = len(asked)
+        for body in ({"node": "gate9", "camera": "Webcam"}, {"node": ["gate1"]}, {"node": "gate1", "camera": 1}, {}):
+            assert c.post("/iris/camera", json=body, headers=hdr).status_code == 400, body
+        assert c.post("/iris/camera", json={"node": "gate1", "camera": "Webcam"}).status_code == 403  # tanpa Origin
+        assert len(asked) == count, "permintaan yang ditolak tidak boleh menyentuh kamera"
+        # Nama kamera hanya untuk laptop ini, dan tidak ada di mode simulasi
+        store, source = hub.get("sim")
+        assert [i["node"] for i in _api.live(store, source, "live", "gate1", 1.0, local=True)["inputs"]] == hub.opt.nodes
+        assert _api.live(store, source, "live", "gate1", 1.0)["inputs"] == []
+        assert _api.live(store, source, "sim", "gate1", 1.0, local=True)["inputs"] == []
+    finally:
+        hub.inputs = real
 
 
 def test_malformed_and_non_object_post_bodies_do_not_500(app, _api, _hub):

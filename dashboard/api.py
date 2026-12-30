@@ -5,11 +5,13 @@
     GET  /iris/recap?span=30&where=semua     isi halaman Rekap K3
     GET  /iris/csv/event | /iris/csv/jam     unduhan CSV dengan saringan yang sama
     GET  /iris/model                         isi halaman Model; /iris/model/laporan = metrics.md
+    GET  /iris/cameras                       kamera yang tercolok di laptop ini
+    POST /iris/camera {"node","camera"}      menyalakan, mengganti, atau mematikan (null) kamera satu titik
     POST /iris/reset  {"node","mode"}        mendiamkan buzzer
     POST /iris/scene  {"scene"}              menahan satu keadaan di mode simulasi
     GET  /iris/ui/...                        berkas tampilan (dashboard/ui)
 
-Dari perangkat lain semuanya hanya bisa dilihat. Kedua POST hanya diterima dari browser di laptop ini.
+Dari perangkat lain semuanya hanya bisa dilihat, dan daftar kameranya tidak dikirim. Semua POST hanya diterima dari browser di laptop ini.
 """
 
 import asyncio
@@ -46,11 +48,15 @@ def is_local(request) -> bool:
     return request.client is not None and request.client.host in LOOPBACK
 
 
+def own_page(request) -> bool:
+    """Dibuka di laptop ini dengan alamat laptop ini, bukan lewat nama situs lain yang diarahkan ke sini."""
+    return (is_local(request) and urlsplit(f"//{request.headers.get('host', '')}").hostname in LOOPBACK
+            and request.headers.get("sec-fetch-site") != "cross-site")
+
+
 def may_control(request) -> bool:
     """Perintah hanya dari halaman dashboard yang dibuka di laptop ini, bukan dari perangkat atau situs lain."""
-    host = request.headers.get("host", "")
-    origin = request.headers.get("origin", "")
-    return is_local(request) and urlsplit(f"//{host}").hostname in LOOPBACK and urlsplit(origin).netloc == host
+    return own_page(request) and urlsplit(request.headers.get("origin", "")).netloc == request.headers.get("host", "")
 
 
 class Api:
@@ -87,7 +93,7 @@ class Api:
     async def config(self, request):
         opt = self.hub.opt
         return JSONResponse({"nodes": [{"id": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n]} for n in opt.nodes], "mode": self._mode(request, None),
-                             "control": is_local(request), "scenes": {k: v[0] for k, v in SCENES.items()},
+                             "control": own_page(request), "scenes": {k: v[0] for k, v in SCENES.items()},
                              "ranges": {k: v[0] for k, v in recap.RANGES.items()}})
 
     # ---- Tampilan langsung ----
@@ -101,12 +107,15 @@ class Api:
             pred = None
         return max(0, int(view.violation_seconds(state, status, pred)))  # ke bawah, sama dengan judul halamannya
 
-    def live(self, store, source, mode, node, now) -> dict:
+    def live(self, store, source, mode, node, now, local=False) -> dict:
         broker = self.hub.broker_up(source)
         snap = {**store.latest(), "broker": broker}
-        data = view.build(snap, node, now, preview_ports=[] if mode == "sim" else self.hub.opt.preview_port,
-                          metrics=view.load_metrics())
-        fps = view.number((snap["heartbeat"] or {}).get("fps")) if view.vision_on(snap, now) else None
+        inputs = [self.hub.inputs.status(n) for n in self.hub.opt.nodes] if local and mode == "live" else []
+        chosen = next((i for i in inputs if i["node"] == node), None)
+        # Kamera yang dinyalakan dari sini portnya diketahui; vision dari terminal bisa memakai yang mana saja
+        ports = [] if mode == "sim" else [chosen["port"]] if chosen and chosen["port"] else self.hub.opt.preview_port
+        data = view.build(snap, node, now, preview_ports=ports, metrics=view.load_metrics(), camera_input=chosen)
+        fps = view.fps(snap, node, now)
         on = sum(view.node_state(snap, n, now) not in (None, "OFFLINE") for n in self.hub.opt.nodes)
         points = []
         for n in self.hub.opt.nodes:
@@ -120,12 +129,13 @@ class Api:
             })
         return {**data, "online": f"Kamera dan {on} alat tersambung", "sim": data["sim"] or mode == "sim",
                 "clock": time.strftime("%H.%M.%S", time.localtime(now)),
-                "health": view.health(snap, node, now, broker), "fps": None if fps is None else round(fps),
-                "scene": getattr(source, "scene", None), "log_error": bool(store.log_error), "points": points}
+                "health": view.health(snap, node, now, broker, chosen), "fps": None if fps is None else round(fps),
+                "scene": getattr(source, "scene", None), "log_error": bool(store.log_error), "points": points,
+                "inputs": inputs}
 
     async def stream(self, request):
         mode = self._mode(request, request.query_params.get("mode"))
-        node = self._nodes(request.query_params.get("node"))[0]
+        node, local = self._nodes(request.query_params.get("node"))[0], own_page(request)
         store, source = await self._source(mode)
         self._watch_stop()
 
@@ -136,7 +146,7 @@ class Api:
                 now = time.time()
                 if (store.version != seen and now - sent >= MIN_GAP_S) or now - sent >= IDLE_S:
                     seen, sent = store.version, now
-                    yield f"data: {json.dumps(self.live(store, source, mode, node, now), allow_nan=False)}\n\n"
+                    yield f"data: {json.dumps(self.live(store, source, mode, node, now, local), allow_nan=False)}\n\n"
                 await asyncio.sleep(POLL_S)
         return StreamingResponse(messages(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -195,6 +205,21 @@ class Api:
         _, source = await self._source(self._mode(request, body.get("mode")))
         return JSONResponse({"ok": await run_in_threadpool(source.send_reset, body["node"])})
 
+    async def cameras(self, request):
+        if not own_page(request):
+            return JSONResponse({"cameras": []}, status_code=403)
+        return JSONResponse({"cameras": await run_in_threadpool(self.hub.inputs.cameras)}, headers={"Cache-Control": "no-store"})
+
+    async def camera(self, request):
+        body = await self._command(request)
+        if body is None:
+            return JSONResponse({"ok": False}, status_code=403)
+        node, name = body.get("node"), body.get("camera")
+        if node not in self.hub.opt.nodes or not (name is None or isinstance(name, str)):
+            return JSONResponse({"ok": False}, status_code=400)
+        why = await run_in_threadpool(self.hub.inputs.choose, node, name)
+        return JSONResponse({"ok": why is None, "why": why})
+
     async def scene(self, request):
         body = await self._command(request)
         if body is None or body.get("scene") not in list(SCENES):
@@ -217,6 +242,7 @@ class Api:
         return [Route("/iris/config", self.config), Route("/iris/stream", self.stream), Route("/iris/recap", self.recap),
                 Route("/iris/csv/{what:str}", self.csv), Route("/iris/model", self.model),
                 Route("/iris/model/laporan", self.report), Route("/iris/reset", self.reset, methods=["POST"]),
+                Route("/iris/cameras", self.cameras), Route("/iris/camera", self.camera, methods=["POST"]),
                 Route("/iris/scene", self.scene, methods=["POST"]), Mount("/iris/ui", UiFiles(directory=UI))]
 
 

@@ -16,7 +16,8 @@ const MARKUP = `
       <div class="contoh-wrap" hidden><img class="contoh-img" alt=""><div class="contoh-boxes"></div></div>
       <p class="dim" hidden>Gambar gelap, hasil kurang pasti</p>
       <span class="label" hidden></span>
-      <div class="mati" hidden><span></span></div>
+      <div class="mati" hidden><div><span></span><div class="mati-aksi" hidden><button type="button" class="tombol" data-nyala></button><button type="button" class="taut" data-pilih>Pilih kamera lain</button></div></div></div>
+      <button type="button" class="kam" data-ganti hidden><span></span> <u>Ganti</u></button>
     </div>
     <section class="panel" aria-live="polite">
       <h1><span class="judul-teks"></span> <span class="judul-detik" hidden></span></h1>
@@ -55,7 +56,7 @@ export function createLive(actions) {
       if (lastData) renderCamera(lastData);
     },
     onFrame(marks, w, h) {
-      $(".shot").style.aspectRatio = `${w} / ${h}`;
+      $(".shot").style.setProperty("--rasio", String(w / h));
       renderLiveBoxes(marks);
     },
   });
@@ -77,6 +78,13 @@ export function createLive(actions) {
       syncHush();
     }
   });
+
+  $("[data-nyala]").addEventListener("click", (e) => {
+    const { camera } = e.currentTarget.dataset;
+    if (camera) actions.chooseCamera(node, camera);
+    else actions.openCameras(node);
+  });
+  for (const sel of ["[data-pilih]", "[data-ganti]"]) $(sel).addEventListener("click", () => actions.openCameras(node));
 
   $("[data-rinci]").addEventListener("click", () => {
     if (lastData) showDetails(lastData);
@@ -160,7 +168,13 @@ export function createLive(actions) {
     const contohWrap = $(".contoh-wrap");
     const label = $(".gambar .label");
     const dim = $(".dim");
-    const disruption = !d.camera.live || ["fault", "off", "none"].includes(d.board.tone);
+    const disruption = isDisrupted(d);
+    const input = d.inputs?.find((i) => i.node === d.node);
+    const shown = previewOn && !d.sim && input?.state !== "menyiapkan";  // sedang berganti: gambar kamera lama jangan memakai nama yang baru
+
+    $(".kam").hidden = !shown || !input?.camera || actions.rekam;
+    text($(".kam span"), input?.camera);
+    $(".mati-aksi").hidden = true;
 
     dim.hidden = !d.dark || disruption || /gelap/i.test(`${d.board.title} ${d.board.reason}`);
 
@@ -172,18 +186,19 @@ export function createLive(actions) {
       return;
     }
 
+    // Gambar yang sampai ke sini selalu baru (paling tua 2 detik), jadi tetap tampil walau alatnya terputus.
+    if (shown) {
+      contohWrap.hidden = true;
+      label.hidden = true;
+      mati.hidden = true;
+      return;
+    }
+
     if (disruption) {
       contohWrap.hidden = true;
       label.hidden = true;
       mati.hidden = false;
-      text(mati.querySelector("span"), "Tidak ada gambar");
-      return;
-    }
-
-    if (previewOn && !d.sim) {
-      contohWrap.hidden = true;
-      label.hidden = true;
-      mati.hidden = true;
+      offerCamera(d, input);
       return;
     }
 
@@ -208,6 +223,23 @@ export function createLive(actions) {
     label.hidden = true;
     mati.hidden = false;
     text(mati.querySelector("span"), "Gambar kamera belum dikirim");
+  }
+
+  // Kotak gambar yang kosong menyebut sebabnya dan tombol untuk membetulkannya.
+  function offerCamera(d, input) {
+    const say = $(".mati span");
+    if (!input || (input.state === "mati" && d.camera.live)) return text(say, "Tidak ada gambar");
+    const place = d.mode === "zone" ? "zona" : "gerbang";
+    text(say, input.state === "mati" ? `Kamera ${place} belum dinyalakan`
+      : input.state === "menyiapkan" ? `${input.camera}: ${input.text.charAt(0).toLowerCase()}${input.text.slice(1)}`
+      : input.state === "nyala" ? "Menunggu gambar" : `${input.camera}: ${input.text}`);
+    if (!["mati", "gagal"].includes(input.state)) return undefined;
+    $(".mati-aksi").hidden = false;
+    const btn = $("[data-nyala]");
+    btn.dataset.camera = input.last ?? "";
+    text(btn, input.last ? `Nyalakan ${input.last}` : "Pilih kamera");
+    $("[data-pilih]").hidden = !input.last;
+    return undefined;
   }
 
   function renderBoxes(container, items, doubt) {
@@ -453,7 +485,8 @@ export function createLive(actions) {
 
     const dev = d.device;
     addRow("Alat", dev.known ? "Tersambung" : (dev.age || "Tidak diketahui"));
-    addRow("Kamera", d.camera.live ? (d.fps !== null ? `${d.fps} gambar per detik` : "Aktif") : "Tidak terhubung");
+    const cam = d.inputs?.find((i) => i.node === d.node)?.camera;
+    addRow("Kamera", [cam, d.camera.live ? (d.fps !== null ? `${d.fps} gambar per detik` : "Aktif") : "tidak ada gambar"].filter(Boolean).join(", "));
     addRow("Cahaya gambar", d.camera.light ?? "Tidak diketahui");
     addRow("Lampu", dev.known ? `${LED_NAME[dev.led] ?? "Mati"}${dev.blink ? ", berkedip" : ""}` : "Tidak diketahui");
     if (d.mode === "gate") addRow("Palang", dev.known ? (dev.servo ?? "Tidak diketahui") : "Tidak diketahui");

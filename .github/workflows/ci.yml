@@ -29,6 +29,7 @@ jobs:
           grep -vE '^(#|ultralytics|lap|kaggle)' requirements.txt > ci-requirements.txt
           pip install -r ci-requirements.txt opencv-python-headless httpx
       - run: python vision/test_compliance.py
+      - run: python vision/test_cameras.py
       - run: python vision/test_features.py
       - run: python vision/test_explain.py
       - run: python vision/test_ppe_models.py
@@ -38,6 +39,7 @@ jobs:
       - run: python dashboard/test_view.py
       - run: python dashboard/test_recap.py
       - run: python dashboard/test_api.py
+      - run: python dashboard/test_inputs.py
       - name: Broker bridge between two Mosquitto brokers
         run: |
           sudo apt-get install -y -q mosquitto && sudo systemctl stop mosquitto || true

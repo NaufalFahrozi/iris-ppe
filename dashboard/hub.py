@@ -8,8 +8,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from store import HISTORY_S, MqttSource, Store  # noqa: E402  (menambahkan vision/ ke sys.path)
+from store import DATA_DIR, HISTORY_S, MqttSource, Store  # noqa: E402  (menambahkan vision/ ke sys.path)
 
+from inputs import Inputs  # noqa: E402
 from sim import Simulator  # noqa: E402
 
 NODE_TITLE = {"gate1": "Gerbang masuk", "zoneA": "Zona kerja A"}  # sama dengan firmware/src/config.h
@@ -34,6 +35,7 @@ class Hub:
 
     def __init__(self, opt):
         self.opt, self._lock, self._made = opt, threading.Lock(), {}
+        self.inputs = Inputs(opt.nodes, opt.preview_port, DATA_DIR)  # tidak menyalakan apa pun sampai dipilih
 
     def get(self, mode: str) -> tuple:
         with self._lock:
@@ -52,5 +54,6 @@ class Hub:
         return source.connected if isinstance(source, MqttSource) else None
 
     def close(self):
+        self.inputs.close()
         for _, source in self._made.values():
             source.close() if isinstance(source, MqttSource) else source.stop()

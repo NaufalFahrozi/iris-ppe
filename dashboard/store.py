@@ -123,6 +123,7 @@ class Store:
             atexit.register(self.flush)
         self.nodes: dict[str, dict] = {}         # node -> status terakhir (+ "_rx")
         self.heartbeat: dict | None = None       # heartbeat server terakhir (+ "_rx")
+        self.latest_fps: dict[str, tuple] = {}   # node -> (waktu terima, FPS); tiap titik punya proses vision sendiri
         self.detections: deque = deque()         # (t, node, person_count, compliant_count)
         self.events: deque = deque()             # event dict (+ "_rx", "node")
         self.brightness: deque = deque()         # (t, node, kecerahan frame kamera 0..1)
@@ -140,6 +141,8 @@ class Store:
         with self.lock:
             if leaf == "heartbeat":
                 self.heartbeat = {**data, "_rx": now}
+                if isinstance(data.get("node"), str):
+                    self.latest_fps[data["node"]] = (now, number(data.get("fps")))
             elif leaf == "status":
                 data = normalize_status(data)
                 # status retained lama tetap ditampilkan, ditandai sebagai data lama
@@ -244,6 +247,7 @@ class Store:
             return {
                 "nodes": {k: dict(v) for k, v in self.nodes.items()},
                 "heartbeat": dict(self.heartbeat) if self.heartbeat else None,
+                "latest_fps": dict(self.latest_fps),
                 "latest_brightness": dict(self.latest_brightness),
                 "latest_prediction": {k: dict(v) for k, v in self.latest_prediction.items()},
                 "latest_persons": dict(self.latest_persons),

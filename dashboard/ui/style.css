@@ -73,6 +73,12 @@
 .menu legend { font-weight: 600; margin-bottom: 8px; color: var(--tinta); }
 .menu label { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
 .menu input[type=radio] { accent-color: var(--tinta); width: 16px; height: 16px; flex: none; }
+.menu .titik + .titik { margin-top: 14px; }
+.menu .titik label { display: grid; gap: 4px; padding: 0; }
+.menu .titik select { width: 100%; height: 40px; padding: 0 36px 0 12px; background-position: right 12px center; text-overflow: ellipsis; }
+.menu .titik p { margin-top: 6px; color: var(--redup); }
+.menu .titik p.bad { color: var(--merah); }
+.menu .titik .ulang { margin-top: 4px; }
 .menu-note { margin-top: 12px; color: var(--redup); font-size: var(--s1); white-space: normal; }
 .menu-note:empty { display: none; }
 
@@ -108,8 +114,10 @@
 .live-wrap[data-nada="gangguan"] { --nada: var(--tinta); --diatas: #fff; --bayang: #0b161c; }
 
 .pantau { display: grid; grid-template-columns: min(calc(var(--tk) * 16 / 9), calc(100vw - 440px)) 1fr; min-height: 0; }
-.gambar { position: relative; background: #1a3039; overflow: hidden; }
-.shot, .contoh-wrap { position: absolute; inset: 0; }
+.gambar { position: relative; background: #1a3039; overflow: hidden; container-type: size; }
+.contoh-wrap { position: absolute; inset: 0; }
+/* Memenuhi bidangnya untuk kamera 16:9 maupun 4:3; yang terpotong sisi bawah atau kiri-kanan, kotak orangnya tetap pas */
+.shot { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100cqw, calc(100cqh * var(--rasio, 1.7778))); aspect-ratio: var(--rasio, 1.7778); }
 .shot { visibility: hidden; }
 .previewing .shot { visibility: visible; }
 .shot canvas, .contoh-img { width: 100%; height: 100%; display: block; object-fit: cover; }
@@ -119,6 +127,12 @@
 .gambar .label { position: absolute; left: var(--tepi); bottom: calc(24 * var(--u)); background: var(--tinta); color: #fff; padding: calc(6 * var(--u)) calc(12 * var(--u)); border-radius: 4px; font-size: var(--s1); }
 .gambar .dim { position: absolute; inset: 0 0 auto; background: var(--kuning); color: var(--tinta); padding: calc(8 * var(--u)) var(--tepi); font-size: var(--s1); font-weight: 600; z-index: 2; }
 .mati { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #fff; font-size: var(--s2); background: repeating-linear-gradient(-45deg, #13242c 0 calc(40 * var(--u)), #1c323c calc(40 * var(--u)) calc(80 * var(--u))); }
+.mati-aksi { display: flex; flex-wrap: wrap; gap: 8px calc(24 * var(--u)); align-items: center; justify-content: center; margin-top: calc(24 * var(--u)); font-size: var(--s1); }
+.iris .mati .tombol { background: #fff; color: var(--tinta); }
+.iris .mati .tombol:hover { background: var(--teduh); }
+.mati :focus-visible, .kam:focus-visible { outline-color: #fff; }
+.kam { position: absolute; left: var(--tepi); bottom: calc(24 * var(--u)); z-index: 1; border: 0; border-radius: 4px; padding: calc(6 * var(--u)) calc(12 * var(--u)); background: var(--tinta); color: #fff; font-size: var(--s1); cursor: pointer; }
+.kam u { margin-left: 6px; text-underline-offset: .25em; }
 .kotak { position: absolute; border: max(2px, calc(3 * var(--u))) solid #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgb(19 36 44 / .55); }
 .kotak.kurang { border-color: var(--merah); box-shadow: 0 0 0 max(1px, calc(2 * var(--u))) #fff; }
 .kotak .nama { position: absolute; left: -2px; bottom: calc(100% + 6px); background: #fff; color: var(--tinta); font-weight: 600; font-size: var(--s1); padding: 3px 9px; border-radius: 4px; white-space: nowrap; }

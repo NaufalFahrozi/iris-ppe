@@ -29,10 +29,11 @@ const MARKUP = `
     <div class="kanan">
       <label class="tinjau" hidden><span class="sr">Keadaan simulasi</span><select id="pilih-adegan"></select></label>
       <span class="status"><span class="lebar"></span><span class="sempit"></span></span>
-      <button type="button" class="simulasi" popovertarget="iris-menu" aria-label="Buka menu sumber data"></button>
+      <button type="button" class="simulasi" popovertarget="iris-menu"></button>
     </div>
     <div id="iris-menu" class="menu" popover>
       <fieldset class="modes"><legend>Sumber data</legend></fieldset>
+      <fieldset class="kameras" hidden><legend>Kamera</legend><div class="kamera-titik"></div><p class="kamera-kosong" hidden></p></fieldset>
       <fieldset class="scenes"><legend>Keadaan simulasi</legend></fieldset>
       <p class="menu-note"></p>
     </div>
@@ -78,6 +79,9 @@ function start(root, config, host) {
   let last = Date.now();
   let toastTimer = 0;
   let latest = null;
+  let cameras = null;  // kamera yang tercolok; null = belum pernah ditanyakan
+  let camerasTimer = 0;
+  let camerasFocus = null;  // titik yang pilihannya langsung disorot begitu daftarnya tampil
   page ??= node;
 
   // Mode rekam video: ?rekam=1 menyembunyikan logo di semua halaman sampai dibuka dengan ?rekam=0.
@@ -96,12 +100,29 @@ function start(root, config, host) {
     return res ? (await res.json().catch(() => ({}))).ok === true : false;
   };
 
+  const chooseCamera = async (target, camera) => {
+    const res = await fetch("/iris/camera", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ node: target, camera }) }).catch(() => null);
+    const answer = res ? await res.json().catch(() => ({})) : {};
+    if (!answer.ok) {
+      toast(answer.why ?? "Kameranya belum bisa diganti. Coba lagi.");
+      for (const sel of root.querySelectorAll(".kamera-titik select")) delete sel.dataset.now;  // kembalikan ke keadaan server
+    }
+    loadCameras();
+    return answer.ok === true;
+  };
+
   const actions = {
     host,
     control: config.control,
     ranges: config.ranges,
     nodes: config.nodes,
+    rekam,
     mode: () => mode,
+    chooseCamera,
+    openCameras(target) {
+      camerasFocus = target;
+      $("#iris-menu").showPopover();
+    },
     go: (p) => { chosen = true; show(p); },
     async reset(target) {
       const ok = await send("/iris/reset", { node: target, mode });
@@ -134,6 +155,14 @@ function start(root, config, host) {
   });
 
   buildControls();
+  $("#iris-menu").addEventListener("toggle", (e) => {
+    clearInterval(camerasTimer);
+    if (e.newState !== "open") camerasFocus = null;
+    if (e.newState !== "open" || !config.control) return;
+    if (cameras) renderCameras();
+    loadCameras();
+    camerasTimer = setInterval(loadCameras, 2500);
+  });
 
   const scene = query.get("adegan");
   if (scene && mode === "sim" && config.control) send("/iris/scene", { scene });
@@ -142,6 +171,7 @@ function start(root, config, host) {
 
   return () => {
     clearInterval(watchdog);
+    clearInterval(camerasTimer);
     stream?.close();
     live.stop();
     recap.stop();
@@ -197,7 +227,7 @@ function start(root, config, host) {
   function updateHeader(d) {
     const simBtn = $(".simulasi");
     // Di halaman Model angkanya hasil uji asli; yang simulasi cuma keadaan gerbang dan zona di tab.
-    text(simBtn, d.sim ? (page === "model" ? "Status simulasi" : "Data simulasi") : "Sumber data");
+    text(simBtn, d.sim ? (page === "model" ? "Status simulasi" : "Data simulasi") : "Kamera dan data");
     simBtn.hidden = !d.sim && !config.control;
 
     const h = d.log_error ? { tone: "bad", text: "events.csv terkunci, tutup Excel" } : d.health;
@@ -220,6 +250,8 @@ function start(root, config, host) {
       ket.hidden = here;
       if (!here) text(ket, p.seen ? stateText : "belum ada data");
     }
+
+    renderCameras();
 
     const sel = $("#pilih-adegan");
     if (d.scene && sel.value !== d.scene) sel.value = d.scene;
@@ -265,6 +297,58 @@ function start(root, config, host) {
     syncControls();
   }
 
+  // Kamera tiap titik. Daftarnya ditanyakan hanya selama menunya terbuka, supaya kamera yang baru dicolok langsung muncul.
+  async function loadCameras() {
+    const res = await fetch("/iris/cameras").catch(() => null);
+    if (res?.ok) cameras = (await res.json()).cameras;
+    renderCameras();
+  }
+
+  function renderCameras() {
+    const inputs = latest?.inputs ?? [];
+    $(".kameras").hidden = mode !== "live" || !config.control || !inputs.length;
+    if ($(".kameras").hidden || !cameras) return;
+    const title = (id) => config.nodes.find((n) => n.id === id)?.title ?? id;
+    sync($(".kamera-titik"), inputs, () => {
+      const el = html(`<div class="titik"><label><span></span><select></select></label><p></p><button type="button" class="taut ulang" hidden>Coba lagi</button></div>`);
+      const sel = el.querySelector("select");
+      sel.addEventListener("change", () => chooseCamera(sel.dataset.node, sel.value || null));
+      el.querySelector(".ulang").addEventListener("click", () => chooseCamera(sel.dataset.node, sel.value || null));
+      return el;
+    }, (el, input) => {
+      const sel = el.querySelector("select");
+      sel.dataset.node = input.node;
+      text(el.querySelector("label span"), title(input.node));
+      const items = [{ name: "", label: "Mati" }, ...cameras.map((c) => {
+        const other = c.used_by && c.used_by !== input.node ? c.used_by : null;
+        return { name: c.name, label: other ? `${c.name} (dipakai ${title(other)})` : c.name, off: !!other };
+      })];
+      if (input.camera && !items.some((i) => i.name === input.camera)) items.push({ name: input.camera, label: `${input.camera} (tidak tercolok)` });
+      // Pilihan yang sedang dibuka jangan dibangun ulang kalau isinya sama: daftarnya akan tertutup sendiri
+      sync(sel, items, () => document.createElement("option"), (opt, i) => {
+        text(opt, i.label);
+        if (opt.value !== i.name || !opt.hasAttribute("value")) opt.value = i.name;
+        if (opt.disabled !== !!i.off) opt.disabled = !!i.off;
+      });
+      // Nilainya disamakan lagi hanya kalau server atau daftarnya berubah, supaya pilihan yang baru diklik tidak meloncat
+      const now = input.camera ?? "";
+      const key = JSON.stringify([now, items.map((i) => i.name)]);
+      if (sel.dataset.now !== key) { sel.dataset.now = key; sel.value = now; }
+      const say = el.querySelector("p");
+      say.className = input.tone;
+      say.hidden = input.state === "mati";
+      text(say, input.text);
+      el.querySelector(".ulang").hidden = input.tone !== "bad";
+    });
+    if (camerasFocus) {
+      root.querySelector(`.kamera-titik select[data-node="${camerasFocus}"]`)?.focus();
+      camerasFocus = null;
+    }
+    const none = $(".kamera-kosong");
+    none.hidden = cameras.length > 0;
+    text(none, "Tidak ada kamera yang terbaca di laptop ini. Colokkan webcam, atau sambungkan HP sebagai webcam.");
+  }
+
   function syncControls() {
     $(".tinjau").hidden = !(mode === "sim" && config.control && isNode(page));
     $(".modes").hidden = !config.control;
@@ -274,7 +358,7 @@ function start(root, config, host) {
       mode === "sim"
         ? "Semua angka di layar dibuat oleh laptop ini, bukan dari kamera."
         : config.control
-          ? ""
+          ? "Menutup halaman ini tidak mematikan kamera. Pilih Mati untuk mematikannya."
           : "Dibuka dari perangkat lain: hanya bisa dilihat.",
     );
   }

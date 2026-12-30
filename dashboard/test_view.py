@@ -102,7 +102,9 @@ def test_fault_and_offline():
     v = build(s)
     assert v["board"]["tone"] == "fault" and v["board"]["title"] == "Kamera mati"
     assert v["board"]["reason"] == "Tahan antrean, palang tertutup" and "hilang sejak" in v["board"]["detail"] and v["device"]["blink"]
-    heartbeat(s)
+    heartbeat(s)  # heartbeat dipakai bersama: bisa dari kamera titik lain, jadi kamera ini tetap mati
+    assert build(s)["board"]["title"] == "Kamera mati"
+    detect(s, [])
     assert build(s)["board"]["title"] == "Data terputus"
     v = build(s, now=T + 20)
     assert v["board"]["title"] == "Palang tidak terpantau" and v["gate"]["position"] is None
@@ -117,6 +119,26 @@ def test_fault_and_offline():
     old = store()
     old.ingest("gate1", "status", {"state": "GRANTED", "gate": "open"}, retained=True, now=T)
     assert build(old)["gate"]["position"] is None, "status retained lama bukan keadaan sekarang"
+
+
+def test_fault_says_what_to_do_with_the_chosen_camera():
+    s = store()
+    status(s, "FAULT")
+    say = lambda state, text="": build(s, camera_input={"state": state, "text": text})["board"]  # noqa: E731
+    assert "Nyalakan kameranya" in say("mati", "Mati")["detail"]
+    assert say("menyiapkan", "Siap dalam sekitar 10 detik")["title"] == "Kamera disiapkan"
+    assert view.health(s.latest(), "gate1", T, True, {"state": "menyiapkan"}) == {"tone": "wait", "text": "Kamera sedang disiapkan"}
+    assert "Gambarnya diam." in say("diam", "Gambarnya diam. Nyalakan kameranya di HP.")["detail"]
+    assert all(say(k, "x.")["reason"] == "Tahan antrean, palang tertutup" for k in ("mati", "menyiapkan", "diam", "gagal"))
+
+
+def test_fps_belongs_to_its_own_camera():
+    s = store()
+    heartbeat(s)
+    assert view.fps(s.latest(), "gate1", T) == 21.0  # vision lama tidak menyebut titiknya
+    s.ingest("server", "heartbeat", {"fps": 12.0, "node": "gate1"}, now=T)
+    s.ingest("server", "heartbeat", {"fps": 29.0, "node": "zoneA"}, now=T + 6)
+    assert view.fps(s.latest(), "zoneA", T + 6) == 29.0 and view.fps(s.latest(), "gate1", T + 6) is None
 
 
 def test_zone_escalation():

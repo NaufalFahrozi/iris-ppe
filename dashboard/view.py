@@ -119,6 +119,17 @@ def vision_on(snap: dict, now: float) -> bool:
     return hb is not None and now - hb["_rx"] <= HEARTBEAT_STALE_S
 
 
+def fps(snap: dict, node: str, now: float) -> float | None:
+    """Gambar per detik kamera titik ini. Vision versi lama tidak menyebut titiknya, jadi dipakai heartbeat terakhir."""
+    if not vision_on(snap, now):
+        return None
+    known = snap.get("latest_fps") or {}
+    if not known:
+        return number(snap["heartbeat"].get("fps"))
+    at, value = known.get(node, (0, None))
+    return value if now - at <= HEARTBEAT_STALE_S else None
+
+
 def vision_chip(snap: dict, node: str | None, now: float) -> tuple[str, str, str]:
     """(tulisan, jenis, keterangan). Heartbeat dipakai bersama semua proses vision, jadi di halaman sebuah node yang
     menentukan adalah detection node itu."""
@@ -130,7 +141,9 @@ def vision_chip(snap: dict, node: str | None, now: float) -> tuple[str, str, str
     return "Vision" if fps is None else f"Vision {fps:.0f} FPS", "ok", "Heartbeat server vision masuk"
 
 
-def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict | None = None) -> dict:
+def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict | None = None,
+          camera_input: dict | None = None) -> dict:
+    """`camera_input`: keadaan kamera yang dinyalakan dari dashboard ini (inputs.py), None kalau tidak diketahui."""
     zone = not node.startswith("gate")
     status = snap["nodes"].get(node) or {}
     state = node_state(snap, node, now)
@@ -152,8 +165,8 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
     held = max(0.0, now - since) if since else 0.0
     return {
         "tick": now, "node": node, "mode": "zone" if zone else "gate", "sim": is_sim(snap, node),
-        "board": _board(zone, state, status, persons, violation, vision_on(snap, now), spots,
-                        since, now, dark, camera_trusted(snap, node, now), snap.get("broker") is not False),
+        "board": _board(zone, state, status, persons, violation, vision_chip(snap, node, now)[1] == "ok", spots,
+                        since, now, dark, camera_trusted(snap, node, now), snap.get("broker") is not False, camera_input),
         "people": spots, "recent": recent(snap["recent"], node, state),
         "since": time.strftime("%H.%M", time.localtime(snap["started"])),
         "dark": dark, "timer": _timer(state, violation, held),
@@ -169,7 +182,8 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
 
 
 # ---------- Papan putusan ----------
-def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False, camera_live=True, broker=True):
+def _board(zone, state, status, persons, violation, vision, spots=(), since=None, now=0.0, dark=False, camera_live=True, broker=True,
+           camera_input=None):
     missing = status.get("missing") or []
     item = missing_text(missing)
     count = status.get("person_count") or 0
@@ -198,8 +212,13 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         effect = "Alarm zona tidak bekerja" if zone else "Palang tertutup"
         if vision:
             return board("Data terputus", f"{effect}{from_when}", f"Kamera hidup, tapi datanya tidak sampai ke {box.lower()}. Cek internet.")
-        return board("Kamera mati", "Awasi zona, alarmnya tidak bekerja" if zone else "Tahan antrean, palang tertutup",
-                     f"{cut}Cek kabel webcam dan program IRIS vision di laptop. Belum kembali? Hubungi pengawas K3.")
+        effect = "Awasi zona, alarmnya tidak bekerja" if zone else "Tahan antrean, palang tertutup"
+        source = camera_input or {}
+        if source.get("state") == "menyiapkan":
+            return board("Kamera disiapkan", effect, source["text"] if source["text"].endswith(".") else f"{source['text']}.")
+        todo = {None: "Cek kabel webcam dan program IRIS vision di laptop.", "nyala": "Cek kabel webcam.",
+                "mati": "Nyalakan kameranya lewat Kamera dan data di kanan atas."}.get(source.get("state")) or source["text"]
+        return board("Kamera mati", effect, f"{cut}{todo} Belum kembali? Hubungi pengawas K3.")
 
     blind = "Gambar kamera terhenti"  # beberapa detik sebelum ESP32 menyatakan FAULT
     if not camera_live and state == "IDLE":
@@ -372,7 +391,7 @@ def recent(events, node, state=None, limit=MAX_RECENT) -> list[dict]:
     return out
 
 
-def health(snap, node, now, broker=None) -> dict:
+def health(snap, node, now, broker=None, camera_input=None) -> dict:
     """Satu kalimat: bisa dipercaya atau tidak layar ini. `broker` None berarti simulasi, tanpa broker.
 
     Sebab yang paling hulu disebut lebih dulu: tanpa broker, kabar kamera dan ESP32 juga tidak sampai."""
@@ -388,6 +407,8 @@ def health(snap, node, now, broker=None) -> dict:
         if state == "FAULT":
             return {"tone": "bad", "text": f"Data kamera tidak sampai ke {box}"}
         return {"tone": "ok", "text": "Kamera dan alat tersambung"}
+    if board and (camera_input or {}).get("state") == "menyiapkan":
+        return {"tone": "wait", "text": "Kamera sedang disiapkan"}
     if waiting and state is None:
         return {"tone": "wait", "text": f"Menunggu kamera dan {box}"}
     lost = [n for n in snap["nodes"] if node_state(snap, n, now) == "OFFLINE"]
