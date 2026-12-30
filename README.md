@@ -154,7 +154,8 @@ data contoh dari mode simulasi, bukan hasil lapangan. Foto orangnya foto stok
 <img src="docs/assets/readme/architecture.svg" alt="Arsitektur IRIS: webcam ke server vision (YOLO26m, ByteTrack, 17 fitur, classifier scikit-learn), lewat broker MQTT HiveMQ TLS ke ESP32 gerbang, ESP32 zona, dan dashboard Streamlit" width="100%">
 </div>
 
-Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya:
+Dari kamera menangkap gambar sampai palang bergerak, kira-kira begini urutannya
+([flowchart lengkapnya](docs/design.md#flowchart)):
 
 1. **Kamera melihat.** YOLO26m mencari empat hal di setiap frame: orang, kepala, helm, dan rompi. Modelnya kami
    *fine-tune* dari bobot COCO memakai lima dataset publik. ByteTrack lalu memberi nomor ke setiap orang, supaya kami

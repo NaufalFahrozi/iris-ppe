@@ -43,6 +43,13 @@ Hasil deteksi YOLO, yang di Stage 3 diputuskan oleh classifier per orang, diperl
 masuk lewat MQTT. Wokwi tidak bisa menjalankan kamera/YOLO, jadi di simulasi hasil deteksinya bisa ditirukan dengan
 push button (mode TEST). Firmware untuk rakitan fisik tidak punya mode itu.
 
+### Flowchart
+
+Urutan kerja dari kamera sampai dashboard. Aturan gerbang dan zona dirinci di bagian 4.1 dan 4.2. Kelas terberat berarti
+urutan `TANPA_APD`, `TANPA_HELM`, `TANPA_ROMPI`, lalu `PATUH`.
+
+![Flowchart 1: alur utama IRIS di laptop, ESP32, dan dashboard](assets/flowchart/1-alur-utama.png)
+
 ## 2. Komponen dan alasan pemilihan
 
 | Komponen (part Wokwi) | Jumlah | Fungsi | Alasan teknis |
@@ -167,6 +174,10 @@ stage 2), bukan klasifikasi: jenis pelanggaran dan keputusan patuh/tidak tetap d
 
 ### 4.1 Mode gerbang
 
+![Flowchart 2: aturan gerbang di ESP32](assets/flowchart/2-aturan-gerbang.png)
+
+Diagram state-nya:
+
 ```mermaid
 stateDiagram-v2
     [*] --> FAULT
@@ -215,6 +226,10 @@ stateDiagram-v2
   mewariskan riwayat patuh ke nomor pelacakan baru. Jendela 5 detik tidak diperpanjang.
 
 ### 4.2 Mode zona (monitoring)
+
+![Flowchart 3: aturan zona di ESP32](assets/flowchart/3-aturan-zona.png)
+
+Diagram state-nya:
 
 ```mermaid
 stateDiagram-v2
