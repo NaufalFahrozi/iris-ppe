@@ -32,7 +32,7 @@ def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=
     c.save(f"antre-{name}")
 
 
-def board():
+def board(tall=False):
     """A site safety board with slot-in number plates. Every figure is sourced under the picture in README.md."""
     rows = [("Peringkat Stage 2", "88 tim, skor rata-rata 91", "2", "dari 88"),
             ("Skenario uji rakitan yang lulus penuh", "4 lainnya lulus sebagian, tidak ada yang gagal", "7", "dari 11"),
@@ -41,25 +41,27 @@ def board():
             ("Kecepatan saat semuanya menyala", "kamera, classifier, rekam layar, dashboard", "21", "FPS"),
             ("Menilai APD-nya dipakai", "F1 classifier; aturan buatan tangan 0,82", "0,79", "dari 1"),
             ("Firmware Stage 4 di alat asli", "baru lulus di simulasi", "BELUM", "diuji")]
-    top, step = 128, 88
-    height = top + step * len(rows) + 22
-    c = Drawing(1280, height, "Papan angka IRIS", "; ".join(f"{a}: {n} {u} ({b})" for a, b, n, u in rows))
-    c.add(f'<rect width="1280" height="{height}" rx="20" fill="#0f5c3b"/><rect x="12" y="12" width="1256" height="{height - 24}" rx="12" fill="none" stroke="{WHITE}" stroke-width="3"/>',
-          logo(48, 42, 50, WHITE), c.text(1232, 78, "Tiap angka ada sumbernya", 26, 600, WHITE, "end"))
+    top, step = (120, 170) if tall else (128, 88)
+    width, height = 640 if tall else 1280, top + step * len(rows) + 22
+    c = Drawing(width, height, "Papan angka IRIS", "; ".join(f"{a}: {n} {u} ({b})" for a, b, n, u in rows))
+    c.add(f'<rect width="{width}" height="{height}" rx="20" fill="#0f5c3b"/><rect x="12" y="12" width="{width - 24}" height="{height - 24}" rx="12" fill="none" stroke="{WHITE}" stroke-width="3"/>',
+          logo(48, 42, 50, WHITE), c.text(width - 48, 78, "Tiap angka ada sumbernya", 26, 600, WHITE, "end"))
     for i, (label, detail, number, unit) in enumerate(rows):
         y = top + i * step
-        c.add(f'<path d="M36 {y}H1244" stroke="{WHITE}" stroke-opacity=".35" stroke-width="2"/>', c.text(48, y + 40, label, 30, 600, WHITE), c.text(48, y + 69, detail, 21, 450, "#bfe0cf"))
+        below = 78 if tall else 0  # phones: the number first, its meaning under it
+        c.add(f'<path d="M36 {y}H{width - 36}" stroke="{WHITE}" stroke-opacity=".35" stroke-width="2"/>',
+              c.text(48, y + 40 + below, label, 30, 600, WHITE), c.text(48, y + 69 + below, detail, 22, 450, "#bfe0cf"))
         waiting = number == "BELUM"
         cells = list(number)
         widths = [20 if ch == "," else 48 for ch in cells]
-        x = 1096 - sum(widths) - 5 * (len(cells) - 1)
+        x = 48 if tall else 1096 - sum(widths) - 5 * (len(cells) - 1)
         for ch, w in zip(cells, widths):
             if ch != ",":
                 c.add(f'<rect x="{x}" y="{y + 13}" width="{w}" height="62" rx="5" fill="{YELLOW if waiting else WHITE}"/>')
             c.add(c.text(x + w / 2, y + 60, ch, 44, 700, WHITE if ch == "," else INK, "middle"))
             x += w + 5
-        c.add(c.text(1112, y + 53, unit, 25, 550, WHITE))
-    c.save("papan-angka")
+        c.add(c.text(x + 11, y + 53, unit, 25, 550, WHITE))
+    c.save("papan-angka-tall" if tall else "papan-angka")
 
 
 PLATES = [("firmware", "Firmware ESP32", "Yang memutuskan palang naik atau tidak", "MASUK"),
@@ -90,5 +92,6 @@ if __name__ == "__main__":
     reaction("gelap", "Lampunya dimatikan", [full], ["LAMPU"], None, dark=True)
     reaction("laptop-mati", "Laptopnya dimatikan", [full], ["TUTUP"], YELLOW, blink=True)
     board()
+    board(tall=True)
     for row in PLATES:
         plate(*row)

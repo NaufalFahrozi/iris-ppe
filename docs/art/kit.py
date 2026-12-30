@@ -6,7 +6,9 @@ Each drawing is readable without animation (that state is also used for prefers-
 import base64
 import io
 import re
+from html import escape
 from pathlib import Path
+from xml.dom.minidom import parseString
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -85,7 +87,7 @@ class Drawing:
     def text(self, x, y, content, size=22, weight=500, color=MIST, anchor="start", extra="") -> str:
         self.words |= set(content)
         return (f'<text x="{x:g}" y="{y:g}" font-size="{size:g}" font-weight="{weight}" fill="{color}" '
-                f'text-anchor="{anchor}"{extra}>{content}</text>')
+                f'text-anchor="{anchor}"{extra}>{escape(content, quote=False)}</text>')
 
     def animate(self, keys: list[tuple[float, str]], easing: str = "linear", origin: str = "") -> str:
         """keys = [(second, css declarations)]. Returns a class name; equal animations share one rule."""
@@ -136,13 +138,15 @@ class Drawing:
             style.append("@media (prefers-reduced-motion:no-preference){" + "".join(moving) + "}")
         defs = f"<defs>{''.join(self.defs)}</defs>" if self.defs else ""
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" '
-                f'role="img" aria-labelledby="t d"><title id="t">{self.title}</title><desc id="d">{self.description}</desc>'
+                f'role="img" aria-labelledby="t d"><title id="t">{escape(self.title)}</title><desc id="d">{escape(self.description)}</desc>'
                 f'<style>{"".join(style)}</style>{defs}{"".join(self.body)}</svg>\n')
 
     def save(self, name: str) -> None:
         OUT.mkdir(parents=True, exist_ok=True)
         path = OUT / f"{name}.svg"
-        path.write_text(self.svg(), encoding="utf-8", newline="\n")
+        svg = self.svg()
+        parseString(svg.encode())  # GitHub refuses to show a file that is not well-formed XML
+        path.write_text(svg, encoding="utf-8", newline="\n")
         print(f"{path.name:32} {path.stat().st_size / 1024:6.0f} KB")
 
 

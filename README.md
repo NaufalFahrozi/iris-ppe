@@ -57,7 +57,7 @@ IRIS tidak mengenali wajah dan tidak menyimpan video. Yang lewat jaringan cuma a
 
 Kamu mau masuk area proyek. Pilih datang dengan cara apa, lalu lihat jawaban gerbangnya.
 
-<details>
+<details open>
 <summary><b>Helmnya kutenteng. Kan sudah dibawa.</b></summary>
 <br>
 <img src="docs/assets/readme/antre-ditenteng.svg" width="100%" alt="Layar bergantian menulis PAKAI dan HELM, lampu merah, palang tetap turun">
@@ -118,6 +118,8 @@ Rute yang menyala mengikuti satu contoh kejadian, lalu berganti ke contoh beriku
 kata yang sama dengan yang dilihat pekerja.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/alur-utama-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/alur-utama-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/alur-utama-dark.svg">
   <img src="docs/assets/readme/alur-utama-light.svg" width="100%" alt="Flowchart 1, alur utama. Laptop: ambil gambar, YOLO26m dan ByteTrack, kalau ada orang hitung 17 angka lalu classifier, ambil yang paling parah, kirim lewat MQTT. ESP32: cek pesan, kalau 8 detik tanpa pesan OFFLINE, selain itu jalankan aturan gerbang atau zona, gerakkan alat, lalu lapor ke dashboard.">
 </picture>
@@ -126,6 +128,8 @@ kata yang sama dengan yang dilihat pekerja.
 <summary><b>Aturan gerbang: kapan palang naik</b></summary>
 <br>
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-gerbang-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/aturan-gerbang-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-gerbang-dark.svg">
   <img src="docs/assets/readme/aturan-gerbang-light.svg" width="100%" alt="Flowchart 2, aturan gerbang. Ada yang kurang APD: ditolak. Palang terbuka: tetap terbuka paling lama 5 detik selama orangnya tidak hilang lebih dari 1 detik. Data lama, gambar gelap, atau ada orang yang belum dinilai: tunggu. Tidak ada orang: siap. Semua patuh dan jeda 2 detik lewat: masuk.">
 </picture>
@@ -135,6 +139,8 @@ kata yang sama dengan yang dilihat pekerja.
 <summary><b>Aturan zona: kapan alarm berbunyi</b></summary>
 <br>
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-zona-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/aturan-zona-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-zona-dark.svg">
   <img src="docs/assets/readme/aturan-zona-light.svg" width="100%" alt="Flowchart 3, aturan zona. Tanpa helm dan rompi 1 detik: alarm. Kurang APD 8 detik: alarm. Kurang APD 3 detik: peringatan. Di bawah itu: aman. Status alarm atau peringatan bertahan sampai semua patuh atau area kosong 2 detik.">
 </picture>
@@ -165,7 +171,10 @@ Alasan di balik tiap ambang, format pesan MQTT, dan pin ada di [dokumen desain](
 
 ## Papan angka
 
-<img src="docs/assets/readme/papan-angka.svg" width="100%" alt="Papan angka IRIS. Peringkat 2 dari 88 tim di Stage 2. 7 dari 11 skenario rakitan lulus penuh, 4 sebagian, 0 gagal. 0,42 detik median dari laptop sampai ESP32 bereaksi. mAP50 0,846 di gambar uji publik. 21 FPS saat semuanya menyala. F1 classifier 0,79, aturan buatan tangan 0,82. Firmware Stage 4 belum diuji di alat asli.">
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/papan-angka-tall.svg">
+  <img src="docs/assets/readme/papan-angka.svg" width="100%" alt="Papan angka IRIS. Peringkat 2 dari 88 tim di Stage 2. 7 dari 11 skenario rakitan lulus penuh, 4 sebagian, 0 gagal. 0,42 detik median dari laptop sampai ESP32 bereaksi. mAP50 0,846 di gambar uji publik. 21 FPS saat semuanya menyala. F1 classifier 0,79, aturan buatan tangan 0,82. Firmware Stage 4 belum diuji di alat asli.">
+</picture>
 
 <sub>Sumber: <a href="docs/hasil-stage3.md">hasil Stage 3</a>, <a href="stage3-hardware/uji-zona/">data uji zona</a> (0,42 detik
 dan 21 FPS), <a href="docs/assets/model/metrics.md">metrik YOLO</a>, dan <a href="docs/assets/classifier/metrics.md">metrik
@@ -208,13 +217,16 @@ layar mengikuti posisi yang dilaporkan ESP32.
 
 Kami mengejar hal yang bikin sistem ini goyah waktu diuji di Stage 3.
 
-| Yang diperbaiki | Sebelum | Sesudah | Diuji di |
-|---|---|---|---|
-| Pesan rusak yang bisa membuka palang | 8 dari 32 jenis | 0 dari 32 | firmware di laptop |
-| Palang terbuka lagi setelah data kamera berhenti | 5 dari 5 cara putus | 0 dari 6 | firmware di laptop |
-| Peringatan atau alarm zona yang padam dalam 2 detik | 21 kali | 2 kali | putar ulang rekaman 10 Desember |
-| Pesan dari laptop sampai diterima (median) | 502 ms, broker publik | 0,6 ms, broker lokal | laptop ke laptop, tanpa WiFi |
-| Umur gambar saat deteksi selesai (median) | 38 ms | 19 ms | webcam tiruan 30 FPS |
+| Yang diperbaiki | Sebelum | Sesudah |
+|---|---|---|
+| Jenis pesan rusak yang bisa membuka palang | 8 dari 32 | **0 dari 32** |
+| Palang terbuka lagi setelah data kamera berhenti | 5 dari 5 cara putus | **0 dari 6** |
+| Peringatan atau alarm zona yang padam dalam 2 detik | 21 kali | **2 kali** |
+| Laptop sampai pesan diterima (median) | 502 ms, broker publik | **0,6 ms**, broker lokal |
+| Umur gambar saat deteksi selesai (median) | 38 ms | **19 ms** |
+
+<sub>Baris 1 dan 2: firmware dijalankan di laptop. Baris 3: memutar ulang rekaman uji 10 Desember. Baris 4: laptop ke laptop,
+tanpa WiFi. Baris 5: webcam tiruan 30 FPS.</sub>
 
 Dashboard-nya juga dibuat ulang, laptop bisa jadi broker sendiri saat internet putus (baru diuji di laptop), dan ada layar
 LED besar supaya pekerja bisa membaca dari jauh.
