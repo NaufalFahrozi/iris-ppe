@@ -152,7 +152,7 @@ export function createLive(actions) {
     const durEl = $(".judul-detik");
     const showDur = d.mode === "zone" && d.zone.known && seconds > 0 && ["warn", "stop"].includes(d.board.tone);
     durEl.hidden = !showDur;
-    if (showDur) text(durEl, duration(Math.max(1, seconds)));
+    if (showDur) text(durEl, duration(Math.max(1, seconds), true));  // "6 menit 23 detik" tidak muat sebesar judul
   }
 
   function syncHush() {
@@ -242,6 +242,14 @@ export function createLive(actions) {
     return undefined;
   }
 
+  // Gambar dipotong supaya memenuhi bingkai, jadi kotak orang di tepi bisa mulai di luar bingkai. Namanya digeser masuk.
+  function keepInside(nama) {
+    nama.style.translate = "";
+    const frame = $(".gambar").getBoundingClientRect(), r = nama.getBoundingClientRect(), gap = 8;
+    const dx = Math.max(frame.left + gap - r.left, Math.min(0, frame.right - gap - r.right));
+    if (dx) nama.style.translate = `${dx}px`;
+  }
+
   function renderBoxes(container, items, doubt) {
     sync(container, items, () => html(`<div class="kotak"><span class="nama"></span></div>`), (el, { person, box }, i) => {
       const [a, b, c, d] = box;
@@ -251,6 +259,7 @@ export function createLive(actions) {
       const nama = el.querySelector(".nama");
       nama.className = `nama${b < 0.07 || items.length > 3 ? " dalam" : ""}${lack.length > 1 && items.length > 1 && i === 0 ? " kekiri" : ""}`;
       text(nama, items.length > 3 ? i + 1 : lack.length ? `Tanpa ${lack.map((k) => APD_NAME[k] || k).join(" dan ")}` : doubt || "Lengkap");
+      keepInside(nama);
     });
   }
 
@@ -273,6 +282,7 @@ export function createLive(actions) {
       const nama = el.querySelector(".nama");
       nama.className = `nama${b < 0.07 ? " dalam" : ""}`;  // angka tetap di luar: kotak dari kamera bisa sangat kecil
       text(nama, item.label);
+      keepInside(nama);
     });
   }
 

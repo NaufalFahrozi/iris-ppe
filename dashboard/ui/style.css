@@ -113,7 +113,8 @@
 .live-wrap[data-nada="kuning"] { --nada: var(--kuning); --diatas: var(--tinta); --bayang: #c39300; --lubang: #3a2c02; --bibir: #241b00; }
 .live-wrap[data-nada="gangguan"] { --nada: var(--tinta); --diatas: #fff; --bayang: #0b161c; }
 
-.pantau { display: grid; grid-template-columns: min(calc(var(--tk) * 16 / 9), calc(100vw - 440px)) 1fr; min-height: 0; }
+/* Panel ikut membesar bersama hurufnya, supaya "Peringatan" tetap muat di layar penuh 1920 x 1080 */
+.pantau { display: grid; grid-template-columns: min(calc(var(--tk) * 16 / 9), calc(100vw - max(440px, 520 * var(--u)))) 1fr; min-height: 0; }
 .gambar { position: relative; background: #1a3039; overflow: hidden; container-type: size; }
 .contoh-wrap { position: absolute; inset: 0; }
 /* Memenuhi bidangnya untuk kamera 16:9 maupun 4:3; yang terpotong sisi bawah atau kiri-kanan, kotak orangnya tetap pas */
@@ -305,9 +306,9 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72p
   .iris { --u: .55px; --s1: 15px; --s2: 17px; --s3: 21px; --s4: 27px; --s5: 50px; --tepi: 20px; --kepala: auto; --lajur: 112px; overflow-y: auto; }
   .screen { height: auto; min-height: 100%; grid-template-rows: auto minmax(0, 1fr); }
   .screen[data-page="live"] { height: 100dvh; }
-  .kepala { flex-wrap: wrap; gap: 10px 12px; padding: 14px 20px 0; }
+  .kepala { flex-wrap: wrap; gap: 10px 8px; padding: 14px 20px 0; }
   .logo { height: 22px; }
-  .kepala .kanan { gap: 8px 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .kepala .kanan { gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; }
   .status .lebar { display: none; }
   .status .sempit { display: inline; }
   .kepala nav { order: 3; width: calc(100% + 40px); margin: 0 -20px; gap: 0; height: 54px; justify-content: space-between; }

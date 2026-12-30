@@ -514,6 +514,7 @@ brokernya lokal, jadi bagian ini belum menguji rakitan.
 | K7 | Program dashboard dimatikan paksa | Semua proses vision berhenti dalam 5 s | Lulus |
 | K8 | Kamera kembar, nama mirip, pindah colokan, dan nomor bergeser (`vision/test_cameras.py`) | 7/7. Kamera titik lain tidak pernah dibuka | Lulus (kamera tiruan) |
 | K9 | Proses macet, gagal, dan ganti kamera beruntun (`dashboard/test_inputs.py`) | 7/7 | Lulus (vision tiruan) |
+| K10 | Tampilan dengan dua kamera menyala: 13 judul papan di layar 1280, 1536, dan 1920; label orang yang kotaknya keluar bingkai; kepala halaman di lebar HP 390 | Semua judul muat, label selalu di dalam bingkai, kepala satu baris. Sebelumnya "Alarm 6 menit 23 detik" dan "Peringatan" terpotong | Lulus setelah diperbaiki |
 
 Belum diuji: kabel kamera dicabut sungguhan selama jalan, dua kamera kembar yang asli, dan rakitan asli.
 

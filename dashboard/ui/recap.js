@@ -192,7 +192,10 @@ export function createRecap(actions) {
       if (d.count > 0) tenang(d, "Tidak ada yang perlu dibereskan", "Semua helm dan rompi lengkap", true);
       else tenang(d, "Belum ada data", "Pilih rentang lain", false);
     } else if (!list.length) {
-      tenang(d, "Tidak ada pelanggaran yang terulang", `Hanya ${d.violations_total} kejadian terpisah, ada di Semua catatan`, true);
+      // Rentang beberapa hari mencari pola antarhari (findings di recap.py), jadi banyak kejadian dalam sehari belum jadi temuan.
+      const sehari = ["hari", "kemarin", "tanggal", "sesi"].includes(d.span);
+      if (sehari) tenang(d, "Tidak ada pelanggaran yang terulang", `Hanya ${d.violations_total} kejadian terpisah, ada di Semua catatan`, true);
+      else tenang(d, "Belum ada pola antarhari", `${d.violations_total} pelanggaran tercatat. Pola dihitung kalau terulang di hari berbeda, minimal 3 kali di jam yang sama`, true);
     } else {
       rak(d);
       papan(d);
