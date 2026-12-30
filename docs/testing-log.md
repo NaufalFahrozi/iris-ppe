@@ -163,7 +163,7 @@ membuktikan sistem bekerja di kondisi kami, belum membuktikan model bekerja untu
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
 |---|---|---|---|---|---|---|
 | S1 | Respons model: area kosong | Tidak ada orang di area | `KOSONG`, palang tertutup, OLED "SIAP" | Sesuai (9 Des). LED tidak tertangkap kamera | Lulus | Video demo |
-| S2 | Respons model: patuh | A memakai helm + rompi | `PATUH`, palang buka 5 s, LED hijau | `PATUH` 74%, palang buka lalu menutup sendiri, OLED "MASUK" | Lulus | Video demo; `docs/assets/readme/rakitan-respons.jpg` |
+| S2 | Respons model: patuh | A memakai helm + rompi | `PATUH`, palang buka 5 s, LED hijau | `PATUH` 74%, palang buka lalu menutup sendiri, OLED "MASUK" | Lulus | Video demo; `docs/assets/readme/rakitan-respons.webp` |
 | S3 | Respons model: tanpa helm | A tanpa helm; diulang dengan helm ditenteng dan topi biasa | `TANPA_HELM` di semua variasi | Helm dipegang: `TANPA_HELM`, ditolak, OLED "Kurang: HELM". Topi biasa belum diuji | Sebagian | Video demo; `docs/assets/stage3/serial-log-gerbang.txt` |
 | S4 | Respons model: tanpa rompi | A tanpa rompi; diulang dengan rompi disampirkan | `TANPA_ROMPI` | Rompi dipegang: `TANPA_ROMPI`, ditolak. Rompi disampirkan belum diuji | Sebagian | Video demo |
 | S5 | Respons model: tanpa APD | A tanpa helm dan rompi | `TANPA_APD` | `TANPA_APD`, ditolak, OLED "HELM + ROMPI" | Lulus | Video demo; `serial-log-gerbang.txt` |
@@ -172,7 +172,7 @@ membuktikan sistem bekerja di kondisi kami, belum membuktikan model bekerja untu
 | S8 | Zona: helm dilepas makin lama | A melepas helm dengan durasi berbeda, lalu memakainya lagi | < 3 s diabaikan, ≥ 3 s LED kuning, ≥ 8 s LED merah + buzzer, `NORMAL` saat patuh | `WARNING` 3,0–3,2 s, `ALARM` 8,0–8,1 s, 10 pelanggaran < 3 s diabaikan | Lulus | `stage3-hardware/uji-zona/` |
 | S9 | Perubahan cahaya | Lampu sebagian dimatikan | Angka cahaya turun, akurasi di kondisi redup tercatat | Sesi rekam 9 Des: cahaya ±0,58 → ±0,10; akurasi redup 0,731 (sedang 0,903). Belum diuji live | Sebagian | `docs/assets/classifier/metrics.md` |
 | S10 | Dashboard | Mode Live, lalu internet diputus dan pindah ke Simulasi | Data real-time; Simulasi tetap jalan | Live ±11 menit (9 Des) dan ±15 menit (10 Des); Simulasi jalan. Putus internet belum diuji | Sebagian | Video demo |
-| S11 | Fail-safe | Server vision dihentikan (Ctrl+C), lalu dinyalakan lagi | ≤ 8 s `FAULT`, palang terkunci, OLED "OFFLINE", pulih sendiri | `FAULT` ±8 s, OLED "OFFLINE", pulih sendiri; juga pulih saat ESP32 sempat putus ±20 s di uji zona. LED kuning tidak jelas di rekaman | Lulus | `events-rekaman-utama.csv` (`fault`, `recovered`); `rakitan-respons.jpg` |
+| S11 | Fail-safe | Server vision dihentikan (Ctrl+C), lalu dinyalakan lagi | ≤ 8 s `FAULT`, palang terkunci, OLED "OFFLINE", pulih sendiri | `FAULT` ±8 s, OLED "OFFLINE", pulih sendiri; juga pulih saat ESP32 sempat putus ±20 s di uji zona. LED kuning tidak jelas di rekaman | Lulus | `events-rekaman-utama.csv` (`fault`, `recovered`); `rakitan-respons.webp` |
 
 Ringkasnya 7 lulus penuh, 4 sebagian (variasi yang belum sempat diuji), dan tidak ada yang gagal.
 
