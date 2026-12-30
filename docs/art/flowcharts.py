@@ -8,8 +8,8 @@ STEP, HOLD, GAP = .42, 2.6, .35  # seconds per arrow, result on screen, pause be
 
 
 THEMES = {
-    "dark": dict(page=INK, fill=INK_2, line=INK_3, ask=BOARD, text=MIST, quiet=QUIET, label=YELLOW, bar=BOARD, bar_text="#27505f", lane="#182d37", tint="#4a3f16", tint_text="#ffe9a8"),
-    "light": dict(page="#eaf1f3", fill=WHITE, line="#8fa8b2", ask=BOARD_2, text=INK, quiet="#4d616b", label="#7a5a00", bar=BOARD, bar_text="#27505f", lane="#dde8ec", tint="#fdeeb5", tint_text=INK),
+    "dark": dict(page=INK, fill=INK_2, line=INK_3, ask=BOARD, text=MIST, quiet=QUIET, label=YELLOW, bar=BOARD, bar_text="#1d3f4c", lane="#182d37", tint="#4a3f16", tint_text="#ffe9a8"),
+    "light": dict(page="#eaf1f3", fill=WHITE, line="#8fa8b2", ask=BOARD_2, text=INK, quiet="#4d616b", label="#7a5a00", bar=BOARD, bar_text="#1d3f4c", lane="#dde8ec", tint="#fdeeb5", tint_text=INK),
 }
 
 
@@ -26,9 +26,10 @@ class Flow(Drawing):
 
     # when is a part of the chart lit?
     def spans(self, name):
+        name, _, outcome = name.partition(":")  # "bus:warn" = the way home, only in stories that end in "warn"
         spans = []
         for i, story in enumerate(self.stories):
-            if name in story["route"]:
+            if name in story["route"] and (not outcome or outcome in story["route"]):
                 at = self.starts[i] + .3 + story["route"].index(name) * STEP * .5
                 spans.append((at, self.end(i)))
         return spans
@@ -56,7 +57,11 @@ class Flow(Drawing):
         keys.append((self.seconds, "stroke-dashoffset:1;opacity:0"))
         line = self.animate(keys)
         late = self.windows([(a + STEP * .9, b) for a, b in spans])
-        self.over.append(f'<path class="{line}" opacity="0" pathLength="1" stroke-dasharray="1 1" d="{d}" stroke="{YELLOW}" stroke-width="6" fill="none" stroke-linejoin="round"/>'
+        run = f'<path class="{line}" opacity="0" pathLength="1" stroke-dasharray="1 1" d="{d}" stroke="{{}}" stroke-width="{{}}" fill="none" stroke-linejoin="round"/>'
+        if dash:  # stays dashed while it is lit: the moving line only uncovers the dashes
+            self.defs.append(f'<mask id="m-{name}" maskUnits="userSpaceOnUse" x="0" y="0" width="{self.w}" height="{self.h}">{run.format("#fff", 12)}</mask>')
+            run = f'<g mask="url(#m-{name})"><path d="{d}" stroke="{YELLOW}" stroke-width="6" stroke-dasharray="7 7" fill="none" stroke-linejoin="round"/></g>'
+        self.over.append(run.format(YELLOW, 6) +
                          f'<path class="{late}" opacity="0" d="{tip}" fill="{YELLOW}" stroke="{YELLOW}" stroke-width="5" stroke-linejoin="round"/>')
         if label:
             soon = self.windows(spans)
@@ -146,11 +151,10 @@ class Flow(Drawing):
     def note(self, x, y, content, anchor="middle"):
         self.under.append(self.text(x, y, content, 19, 450, self.c["quiet"], anchor))
 
-    def bus(self, ys, x, end_y, node_right):
-        """Every outcome ends in the same place."""
-        for y in ys:
-            self.under.append(f'<path d="M{x - 24:g} {y:g}H{x:g}" stroke="{self.c["line"]}" stroke-width="3"/>')
-        self.edge("bus", (x, ys[0]), (x, end_y), (node_right, end_y))
+    def bus(self, outcomes, x, end_y, node_right):
+        """Every outcome ends in the same place; only the way from the active one lights up."""
+        for outcome, y in outcomes.items():
+            self.edge(f"bus:{outcome}", (x - 24, y), (x, y), (x, end_y), (node_right, end_y))
 
     def finish(self, name):
         self.add(*self.under, *self.over)
@@ -193,8 +197,8 @@ def main_flow(theme, tall=False):
     for name, a, b in (("l0", 236, 278), ("l1", 334, 367), ("l2", 445, 480), ("l3", 592, 633), ("l4", 687, 730), ("l5", 838, 882), ("l6", 938, 990)):
         c.edge(name, (x, a), (x, b), label="Ya" if name == "l3" else "", at=(x + 14, 620))
     c.edge("l7", (400, 536), (490, 536), (490, 624), label="Tidak", at=(408, 524))
-    c.edge("l8", (490, 696), (490, 1030), (416, 1030))
-    c.edge("again1", (84, 1046), (58, 1046), (58, 306), (88, 306))
+    c.edge("l8", (490, 696), (490, 1030), (408, 1030))
+    c.edge("again1", (98, 1046), (58, 1046), (58, 306), (99, 306))
     x = 876 + ox
     c.node("on2", "end", x, 214 + oy, 130, 44, "*Mulai", size=20)
     c.node("lock", "do", x, 306 + oy, 330, 78, "Palang ditutup dulu,", "lalu sambung WiFi dan MQTT", size=20)
@@ -224,14 +228,14 @@ def main_flow(theme, tall=False):
     edge("e8", (876, 1044), (876, 1084))
     edge("again2", (721, 1112), (632, 1112), (632, 426), (720, 426))
     if tall:
-        c.edge("mqtt", (414, 1070), (590, 1070), (590, 414 + oy), (456, 414 + oy), dash=True)
-        c.edge("up0", (250, 1102), (250, 1197), (18, 1197), (18, 2294), (60, 2294), dash=True)
+        c.edge("mqtt", (394, 1070), (590, 1070), (590, 414 + oy), (456, 414 + oy), dash=True)
+        c.edge("up0", (250, 1102), (250, 1197), (18, 1197), (18, 2294), (69, 2294), dash=True)
         c.edge("up", (x, 1140 + oy), (x, 2252), dash=True)
         c.node("board", "io", x, 2294, 500, 84, "*Dashboard", "kelas, status alat, grafik, dan riwayat", size=22)
         c.note(x, 2370, "Garis putus-putus = pesan MQTT.")
         c.note(x, 2396, "Kedua program berulang terus sampai dimatikan.")
     else:
-        c.edge("mqtt", (414, 1070), (590, 1070), (590, 402), (728, 402), dash=True)
+        c.edge("mqtt", (394, 1070), (590, 1070), (590, 402), (730, 402), dash=True)
         c.edge("up0", (250, 1102), (250, 1206), dash=True)
         c.edge("up", (x, 1140), (x, 1206), dash=True)
         c.node("board", "io", 590, 1236, 900, 60, "*Dashboard: kelas, status alat, grafik, dan riwayat", size=22)
@@ -287,7 +291,7 @@ def gate(theme, tall=False):
     c.screen("enter", x, 1278, ["MASUK"], "green", "MASUK: palang naik, satu bip")
     c.node("end", "end", r, 1278, 300, 52, "*Kembali ke Flowchart 1", size=21)
     c.edge("last", (390, 1278), (838, 1278))
-    c.bus((326, 500, 780, 966), 1160, 1278, 1138)
+    c.bus(dict(denied=326, stay=500, wait=780, ready=966), 1160, 1278, 1138)
     c.finish("aturan-gerbang")
 
 
@@ -331,7 +335,7 @@ def zone(theme, tall=False):
     c.node("end", "end", r, 1084, 300, 52, "*Kembali ke Flowchart 1", size=21)
     c.edge("last", (388, 1084), (838, 1084))
     c.under.append(f'<path d="M745 476H1160" stroke="{c.c["line"]}" stroke-width="3" fill="none"/>')
-    c.bus((326, 652, 920), 1160, 1084, 1138)
+    c.bus(dict(safe=326, alarm=652, warn=920), 1160, 1084, 1138)
     c.finish("aturan-zona")
 
 
@@ -341,9 +345,9 @@ def gate_tall(c):
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 340, 116, "Ada yang", "kurang APD?")
     c.node("open", "ask", x, 540, 340, 116, "Palang sedang", "terbuka?")
-    c.node("still", "ask", r, 540, 250, 210, "Belum 5 detik,", "orangnya tidak", "hilang lebih dari", "1 detik?", size=20)
+    c.node("still", "ask", r, 540, 250, 214, "Belum 5 detik,", "orangnya tidak", "hilang lebih dari", "1 detik?", size=18)
     c.node("shut", "do", r, 862, 218, 66, "Tutup palang,", "mulai jeda 2 detik", size=20)
-    c.node("sure", "ask", x, 1000, 356, 170, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=20)
+    c.node("sure", "ask", x, 1000, 356, 170, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=19)
     c.node("who", "ask", x, 1186, 340, 116, "Ada orang dan", "semuanya patuh?", size=21)
     c.node("rest", "ask", x, 1348, 340, 116, "Jeda 2 detik", "sudah lewat?")
     c.edge("a", (x, 230), (x, 268))
@@ -351,8 +355,8 @@ def gate_tall(c):
     c.edge("a-no", (x, 384), (x, 482), label="Tidak", at=(x + 14, 424))
     c.edge("b-yes", (390, 540), (465, 540), label="Ya", at=(402, 528))
     c.edge("b-no", (x, 598), (x, 915), label="Tidak", at=(x + 14, 634))
-    c.edge("f-yes", (r, 645), (r, 682), label="Ya", at=(r + 14, 670))
-    c.edge("f-no", (715, 540), (738, 540), (738, 862), (699, 862), label="Tidak", at=(731, 616), anchor="end")
+    c.edge("f-yes", (r, 647), (r, 682), label="Ya", at=(r + 14, 670))
+    c.edge("f-no", (715, 540), (738, 540), (738, 862), (699, 862), label="Tidak", at=(746, 512), anchor="end")
     c.edge("g", (481, 862), (x, 862))
     c.edge("c-no", (398, 1000), (left, 1000), label="Tidak", at=(400, 980))
     c.edge("c-yes", (x, 1085), (x, 1128), label="Ya", at=(x + 14, 1114))
@@ -374,16 +378,16 @@ def zone_tall(c):
     x, r, left = 215, 590, 469
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 330, 116, "Ada yang", "kurang APD?")
-    c.node("gone", "ask", r, 336, 280, 184, "Sedang peringatan", "atau alarm, orangnya", "hilang < 2 detik?", size=20)
+    c.node("gone", "ask", r, 326, 280, 204, "Sedang alarm", "atau peringatan,", "orangnya hilang", "< 2 detik?", size=19)
     c.node("keep", "do", r, 690, 236, 56, "Pertahankan statusnya", size=20)
-    c.node("bare", "ask", x, 640, 370, 140, "Tanpa helm dan rompi", "selama 1 detik?", size=20)
-    c.node("long", "ask", x, 848, 370, 150, "Sedang alarm, atau", "kurang APD 8 detik?", size=20)
-    c.node("some", "ask", x, 1036, 370, 150, "Sedang peringatan, atau", "kurang APD 3 detik?", size=20)
+    c.node("bare", "ask", x, 640, 370, 140, "Tanpa helm dan rompi", "selama 1 detik?", size=19)
+    c.node("long", "ask", x, 848, 370, 150, "Sedang alarm, atau", "kurang APD 8 detik?", size=19)
+    c.node("some", "ask", x, 1036, 370, 150, "Sedang peringatan, atau", "kurang APD 3 detik?", size=19)
     c.edge("a", (x, 230), (x, 268))
-    c.edge("a-no", (380, 326), (416, 326), (416, 336), (450, 336), label="Tidak", at=(388, 312))
+    c.edge("a-no", (380, 326), (450, 326), label="Tidak", at=(384, 312))
     c.edge("a-yes", (x, 384), (x, 570), label="Ya", at=(x + 14, 424))
     c.edge("b-no", (r, 428), (r, 472), label="Tidak", at=(r + 14, 458))
-    c.edge("b-yes", (730, 336), (742, 336), (742, 690), (710, 690), label="Ya", at=(742, 314), anchor="end")
+    c.edge("b-yes", (730, 326), (742, 326), (742, 690), (710, 690), label="Ya", at=(746, 300), anchor="end")
     c.edge("c-yes", (400, 640), (438, 640), (438, 822), (left, 822), label="Ya", at=(406, 628))
     c.edge("c-no", (x, 710), (x, 773), label="Tidak", at=(x + 14, 748))
     c.edge("d-yes", (400, 848), (left, 848), label="Ya", at=(408, 874))

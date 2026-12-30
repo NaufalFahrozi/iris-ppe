@@ -11,7 +11,7 @@ def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=
     W, H = (680, 400) if tall else (1280, 330)
     c = Drawing(W, H, title, f"Layar menulis {', '.join(words)}. Palang {'naik' if is_open else 'tetap turun'}.", seconds)
     stripes(c)
-    wall, ground = ("#182d37", INK) if dark or night else (BOARD, BOARD_2)
+    wall, ground = ("#0a1317", "#050a0d") if dark and night else ("#182d37", INK) if dark or night else (BOARD, BOARD_2)
     c.defs.append(f'<clipPath id="b"><rect width="{W}" height="{H}" rx="18"/></clipPath>')
     c.add(f'<g clip-path="url(#b)"><rect width="{W}" height="{H}" fill="{wall}"/><rect y="{H - 44}" width="{W}" height="44" fill="{ground}"/>')
     left = (140 if tall else 236) - (len(people) - 1) * (66 if tall else 74)
@@ -20,18 +20,18 @@ def reaction(name, title, people, words, lamp, is_open=False, blink=False, dark=
     # The barrier stands behind the display, so an open arm never hides the word.
     vx, vy = (640, 296) if tall else (1206, 236)
     arm = 330 if tall else 226
-    turn = f' transform="rotate(84 {vx} {vy})"' if is_open else ""
-    c.add(f'<rect x="{vx - 14}" y="{vy}" width="28" height="{H - 24 - vy}" fill="#0c1a20"/>'
+    turn = f' transform="rotate({88 if tall else 84} {vx} {vy})"' if is_open else ""
+    c.add(f'<g opacity="{.45 if dark else 1}"><rect x="{vx - 14}" y="{vy}" width="28" height="{H - 24 - vy}" fill="#0c1a20"/>'
           f'<g{turn}><g transform="translate({vx - arm} {vy - 17})"><rect width="{arm + 30}" height="34" rx="5" fill="url(#belang)"/></g></g>'
-          f'<circle cx="{vx}" cy="{vy}" r="21" fill="{INK}"/><circle cx="{vx}" cy="{vy}" r="8" fill="{YELLOW}"/>')
-    pitch, mx, my = (10.5, 306, 58) if tall else (15, 468, 78)
-    ledge = 22 if tall else 30
+          f'<circle cx="{vx}" cy="{vy}" r="21" fill="{INK}"/><circle cx="{vx}" cy="{vy}" r="8" fill="{YELLOW}"/></g>')
+    pitch, mx, my = (9.5, 276, 54) if tall else (15, 468, 78)
+    ledge = 18 if tall else 30
     c.add(f'<rect x="{mx - ledge}" y="{my - ledge}" width="{32 * pitch + 2 * ledge:g}" height="{8 * pitch + 2 * ledge:g}" rx="14" fill="{"#0c1a20" if dark or night else INK}"/>', c.bed(mx, my, pitch, pad=12))
     for i, word in enumerate(words):
         cls = c.windows([(i * WORD_S, (i + 1) * WORD_S)], .02) if len(words) > 1 else ""
         c.add(c.led(word, mx, my, pitch, cls=cls).replace("<path", f'<path opacity="{int(i == len(words) - 1)}"', 1))
     for i, color in enumerate((GREEN, YELLOW, RED)):
-        cx, cy = (428 + i * 46, 194) if tall else (1008, my + 14 + i * 46)
+        cx, cy = (382 + i * 46, 182) if tall else (1008, my + 14 + i * 46)
         on = lamp == color
         cls = f' class="{c.windows([(k * .8, k * .8 + .4) for k in range(round(seconds / .8))], .02)}"' if on and blink else ""
         c.add(f'<circle cx="{cx}" cy="{cy}" r="19" fill="{"#0c1a20" if dark or night else INK}"/><circle{cls} cx="{cx}" cy="{cy}" r="{14 if on else 12}" fill="{color}" opacity="{1 if on else .25}"/>')
@@ -57,7 +57,7 @@ def board(tall=False):
         y = top + i * step
         below = 78 if tall else 0  # phones: the number first, its meaning under it
         c.add(f'<path d="M36 {y}H{width - 36}" stroke="{WHITE}" stroke-opacity=".35" stroke-width="2"/>',
-              c.text(48, y + 40 + below, label, 30, 600, WHITE), c.text(48, y + 69 + below, detail, 22, 450, "#bfe0cf"))
+              c.text(48, y + 40 + below, label, 27 if tall else 30, 600, WHITE), c.text(48, y + 69 + below, detail, 21 if tall else 22, 450, "#bfe0cf"))
         waiting = number == "BELUM"
         cells = list(number)
         widths = [20 if ch == "," else 48 for ch in cells]
@@ -85,7 +85,7 @@ def plate(name, title, subtitle, word):
     stripes(c)
     c.defs.append('<clipPath id="b"><rect width="1280" height="190" rx="18"/></clipPath>')
     c.add(f'<g clip-path="url(#b)"><rect width="1280" height="190" fill="{BOARD}"/><g transform="translate(0 166)"><rect width="1280" height="24" fill="url(#belang)"/></g></g>',
-          logo(48, 46, 74, INK), c.text(240, 84, title, 48, 650, INK, extra=' letter-spacing="-.6"'), c.text(240, 122, subtitle, 25, 500, "#27505f"))
+          logo(48, 46, 74, INK), c.text(240, 84, title, 48, 650, INK, extra=' letter-spacing="-.6"'), c.text(240, 122, subtitle, 25, 500, "#1d3f4c"))
     c.add(f'<rect x="902" y="28" width="338" height="112" rx="12" fill="{INK}"/>', c.bed(927, 44, 9, pad=9), c.led(word, 927, 44, 9))
     c.save(f"plat-{name}")
 

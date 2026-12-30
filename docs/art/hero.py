@@ -7,9 +7,9 @@ import math
 from kit import (BOARD, BOARD_2, GREEN, INK, INK_2, INK_3, MIST, ORANGE, QUIET, RED, WHITE, YELLOW, Drawing, helmet, logo)
 
 WIDE = dict(w=1280, h=600, floor=520, person=(690, 1.2), kiosk=(936, 78), pivot=(878, 474), logo=(72, 76, 92),
-            title=(72, 238, 47), lines=["Helm dan rompi", "dicek kamera.", "Lengkap, palang naik."], arm=930)
+            title=(72, 238, 47), lines=["Helm dan rompi", "dicek kamera.", "Lengkap, palang naik."], arm=930, lamp=0)
 TALL = dict(w=720, h=940, floor=850, person=(186, 1.2), kiosk=(376, 400), pivot=(338, 804), logo=(44, 48, 92),
-            title=(44, 214, 54), lines=["Helm dan rompi", "dicek kamera.", "Lengkap, palang naik."], arm=372)
+            title=(44, 214, 54), lines=["Helm dan rompi", "dicek kamera.", "Lengkap, palang naik."], arm=372, lamp=408)  # the lamp hangs from the box, below the title
 
 
 def stripes(c, name="belang"):
@@ -39,9 +39,12 @@ def scene(layout, theme):
     dawn = 1.8  # the light comes on
     lit = c.windows([(dawn, T - .7)], .06) if night else ""
     if night:  # flood light over the waiting line
-        c.add(f'<g class="{lit}"><path d="M{px - 46} 0H{px + 46}L{px + 210} {floor + 10}H{px - 210}Z" fill="#3f6b7a"/>'
+        ty0 = layout["lamp"]
+        if ty0:
+            c.add(f'<rect x="{px}" y="{ty0 + 4}" width="{layout["kiosk"][0] - px}" height="9" fill="{INK_3}"/>')
+        c.add(f'<g class="{lit}"><path d="M{px - 46} {ty0 + 20}H{px + 46}L{px + 210} {floor + 10}H{px - 210}Z" fill="#3f6b7a"/>'
               f'<ellipse cx="{px}" cy="{floor + 8}" rx="212" ry="26" fill="#5f8d9c"/></g>'
-              f'<path d="M{px - 58} 0h116l-14 24h-88z" fill="{INK_3}"/><rect class="{lit}" x="{px - 42}" y="20" width="84" height="8" rx="4" fill="#fff3b0"/>')
+              f'<path d="M{px - 58} {ty0}h116l-14 24h-88z" fill="{INK_3}"/><rect class="{lit}" x="{px - 42}" y="{ty0 + 20}" width="84" height="8" rx="4" fill="#fff3b0"/>')
     c.add(f'<rect x="{px - 118}" y="{floor + 12}" width="236" height="13" fill="{YELLOW}"/>')
 
     # ------------------------------------------------ the worker

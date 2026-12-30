@@ -366,7 +366,7 @@ Mau memasang ke ESP32? Mulai dari [`firmware/README.md`](firmware/README.md).
 
 ## Hardware
 
-<img src="docs/assets/readme/rakitan.jpg" alt="Rakitan IRIS di breadboard dengan label: OLED, buzzer, LED merah hijau kuning, tombol RESET PERSON HELMET VEST, servo SG90, dan kabel ke ESP32" width="100%">
+<img src="docs/assets/readme/rakitan.webp" alt="Rakitan IRIS di breadboard dengan label: OLED, buzzer, LED merah hijau kuning, tombol RESET PERSON HELMET VEST, servo SG90, dan kabel ke ESP32" width="100%">
 
 <sub>Rakitan Stage 3. Tiga tombol uji (PERSON, HELMET, VEST) akan dicabut sebelum firmware Stage 4
 dipasang, karena pinnya dipakai layar LED.</sub>
