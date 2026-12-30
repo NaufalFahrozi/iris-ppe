@@ -37,8 +37,8 @@ Indonesian; the flowcharts below move through real cases, so they are a good pla
 ## Alat yang sebenarnya
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/assets/readme/rakitan-respons-tall.jpg">
-  <img src="docs/assets/readme/rakitan-respons.jpg" alt="Tiga foto rakitan fisik IRIS: palang servo naik dan OLED menulis MASUK, palang turun dan OLED menulis DITOLAK kurang helm, lalu OLED menulis OFFLINE setelah program kameranya dihentikan" width="100%">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/rakitan-respons-tall.webp">
+  <img src="docs/assets/readme/rakitan-respons.webp" alt="Tiga foto rakitan fisik IRIS: palang servo naik dan OLED menulis MASUK, palang turun dan OLED menulis DITOLAK kurang helm, lalu OLED menulis OFFLINE setelah program kameranya dihentikan" width="100%">
 </picture>
 
 <sub>Rakitan Stage 3, 9 Desember 2026. Pertama: helm dan rompi dipakai, palang naik. Kedua: helmnya cuma dipegang,
@@ -271,8 +271,9 @@ Dashboard-nya juga dibuat ulang, laptop bisa jadi broker sendiri saat internet p
 sudah siap untuk layar LED besar yang bisa dibaca pekerja dari jauh. Layarnya sendiri belum dipasang.
 
 > [!IMPORTANT]
-> Firmware Stage 4 **belum diuji di board asli**. Angka di atas dari simulasi di laptop. Cara mengulanginya ada di
-> [log pengujian](docs/testing-log.md).
+> Firmware Stage 4 **belum diuji di board asli**. Angka di atas dari uji di laptop; cara mengulanginya ada di
+> [log pengujian](docs/testing-log.md). Versi yang sudah diuji di rakitan ada di
+> [branch `main`](https://github.com/NaufalFahrozi/iris-ppe/tree/main).
 
 ## Yang sempat bikin repot
 
