@@ -1,7 +1,5 @@
 <img src="../docs/assets/readme/plat-broker.svg" width="100%" alt="IRIS, broker lokal">
 
-# Broker lokal
-
 Bawaannya, laptop dan ESP32 bertukar pesan lewat broker publik HiveMQ. Praktis, tetapi gerbang ikut berhenti saat internet
 putus, dan siapa pun yang tahu topic-nya bisa mengirim pesan. Folder ini memindahkan brokernya ke laptop, dengan TLS dan
 password.

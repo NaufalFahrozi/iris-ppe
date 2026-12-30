@@ -240,7 +240,7 @@ def gate(theme, tall=False):
         dict(say="Helm cuma ditenteng", person=CARRY, route=top + ["a-yes", "denied", "bus", "end"]),
         dict(say="Helm dan rompi lengkap", person=FULL,
              route=top + ["a-no", "open", "b-no", "sure", "c-yes", "who", "d-yes", "rest", "e-yes", "enter", "last", "end"]),
-        dict(say="Lengkap, dan palangnya masih terbuka", person=FULL, route=top + ["a-no", "open", "b-yes", "still", "f-yes", "stay", "bus", "end"]),
+        dict(say="Lengkap, palang masih terbuka", person=FULL, route=top + ["a-no", "open", "b-yes", "still", "f-yes", "stay", "bus", "end"]),
         dict(say="Lengkap, tapi gambarnya gelap", person=FULL, route=top + ["a-no", "open", "b-no", "sure", "c-no", "wait", "bus", "end"]),
         dict(say="Tidak ada siapa-siapa", person=None, route=top + ["a-no", "open", "b-no", "sure", "c-yes", "who", "d-no", "ready", "bus", "end"]),
     ]

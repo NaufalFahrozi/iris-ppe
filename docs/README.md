@@ -1,7 +1,5 @@
 <img src="../docs/assets/readme/plat-docs.svg" width="100%" alt="IRIS, dokumen">
 
-# Dokumen
-
 | Kalau mau tahu | Buka |
 |---|---|
 | cara menjalankan tiap bagian | [menjalankan.md](menjalankan.md) |

@@ -1,7 +1,5 @@
 <img src="../docs/assets/readme/plat-vision.svg" width="100%" alt="IRIS, vision">
 
-# Vision
-
 Bagian yang melihat. Berjalan di laptop: kamera masuk, keputusan keluar lewat MQTT.
 
 ```

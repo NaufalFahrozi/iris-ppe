@@ -1,7 +1,5 @@
 <img src="../docs/assets/readme/plat-firmware.svg" width="100%" alt="IRIS, firmware">
 
-# Firmware ESP32
-
 Bagian yang bertindak: palang, lampu, buzzer, OLED, dan layar LED. ESP32 tidak mengenali helm. Ia menerima kelas dari
 laptop, lalu mencarinya di [`CLASS_TABLE`](src/ppe_class.cpp). Kalau pesannya rusak, terlambat, atau berhenti, palang tidak
 dibuka.

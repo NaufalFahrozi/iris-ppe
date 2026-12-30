@@ -77,7 +77,7 @@ def plate(name, title, subtitle, word):
     c = Drawing(1280, 190, f"IRIS: {title}", subtitle)
     stripes(c)
     c.defs.append('<clipPath id="b"><rect width="1280" height="190" rx="18"/></clipPath>')
-    c.add(f'<g clip-path="url(#b)"><rect width="1280" height="190" fill="{BOARD}"/><rect y="166" width="1280" height="24" fill="url(#belang)"/></g>',
+    c.add(f'<g clip-path="url(#b)"><rect width="1280" height="190" fill="{BOARD}"/><g transform="translate(0 166)"><rect width="1280" height="24" fill="url(#belang)"/></g></g>',
           logo(48, 46, 74, INK), c.text(240, 84, title, 48, 650, INK, extra=' letter-spacing="-.6"'), c.text(240, 122, subtitle, 25, 500, "#27505f"))
     c.add(f'<rect x="902" y="28" width="338" height="112" rx="12" fill="{INK}"/>', c.bed(927, 44, 9, pad=9), c.led(word, 927, 44, 9))
     c.save(f"plat-{name}")

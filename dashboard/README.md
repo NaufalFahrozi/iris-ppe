@@ -1,7 +1,5 @@
 <img src="../docs/assets/readme/plat-dashboard.svg" width="100%" alt="IRIS, dashboard">
 
-# Dashboard
-
 Layar untuk petugas gerbang dan pengawas K3. Bisa dicoba sekarang juga, tanpa kamera, ESP32, atau internet:
 
 ```powershell
