@@ -32,7 +32,7 @@ STALE_S = 2.0   # frame lebih tua dari ini tidak dikirim, supaya gambar beku tid
 
 
 class PreviewServer:
-    def __init__(self, node: str, port: int, max_fps: float = 12.0, max_width: int = 960, quality: int = 80):
+    def __init__(self, node: str, port: int, max_fps: float = 24.0, max_width: int = 960, quality: int = 80):
         self.node, self.max_width, self.quality = node, max_width, quality
         self.interval = 1.0 / max_fps
         self._cond = threading.Condition()

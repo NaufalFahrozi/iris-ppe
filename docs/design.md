@@ -508,7 +508,7 @@ menulis "Gambar kamera belum dikirim" dan panel putusannya tetap jalan.
 
 - Hanya terikat ke `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Permintaan dari situs lain ditolak.
 - Gambar hanya ada di memori: tidak ditulis ke disk dan tidak lewat MQTT.
-- Encoding JPEG di thread sendiri, paling banyak 12 FPS, hanya frame terbaru, dan hanya kalau ada yang menonton. Loop
+- Encoding JPEG di thread sendiri, paling banyak 24 FPS, hanya frame terbaru, dan hanya kalau ada yang menonton. Loop
   inferensi tidak menunggu.
 - Frame yang lebih tua dari 2 s tidak dikirim, supaya gambar beku tidak dikira siaran langsung.
 

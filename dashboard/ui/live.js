@@ -45,6 +45,8 @@ export function createLive(actions) {
   let prevMissing = new Set();
   let lastPeopleSig = "";
   let paused = false;
+  let detailsOpen = false;
+  let lastDetailsDraw = 0;
 
   const preview = createPreview($(".shot canvas"), {
     onChange(on) {
@@ -83,11 +85,13 @@ export function createLive(actions) {
   return {
     root,
     stop() {
+      detailsOpen = false;
       clearInterval(zoneTicker);
       preview.stop();
     },
     pause() {
       paused = true;
+      detailsOpen = false;
       preview.watch([], "");
     },
     update(d) {
@@ -123,6 +127,7 @@ export function createLive(actions) {
       text($(".hanyahp"), `${d.health.text}. Gambar kamera hanya ada di laptop.`);
 
       preview.watch(actions.control && !d.sim ? d.camera.ports : [], d.node);
+      if (detailsOpen && Date.now() - lastDetailsDraw >= 500) showDetails(d, { refresh: true });
     },
   };
 
@@ -429,7 +434,12 @@ export function createLive(actions) {
     text(ba.querySelector("span"), `${alarmAt} detik, alarm`);
   }
 
-  function showDetails(d) {
+  function showDetails(d, { refresh = false } = {}) {
+    const dlg = actions.host.querySelector("dialog.lembar");
+    if (refresh && (!dlg?.open || !detailsOpen)) {
+      detailsOpen = false;
+      return;
+    }
     const body = document.createElement("div");
 
     const tbl = html(`<table><tbody></tbody></table>`);
@@ -514,7 +524,20 @@ export function createLive(actions) {
     });
     body.append(linkWrap);
 
-    openDrawer(actions.host, { title: "Rincian", body });
+    lastDetailsDraw = Date.now();
+    if (refresh && dlg?.open) {
+      const lisi = dlg.querySelector(".lisi");
+      const scrollTop = lisi.scrollTop;
+      const keepFocus = lisi.contains(actions.host.activeElement) && actions.host.activeElement?.matches("button.taut");
+      lisi.replaceChildren(body);
+      lisi.scrollTop = scrollTop;
+      if (keepFocus) linkWrap.querySelector("button")?.focus({ preventScroll: true });
+      return;
+    }
+
+    const opened = openDrawer(actions.host, { title: "Rincian", body });
+    detailsOpen = true;
+    opened.addEventListener("close", () => { detailsOpen = false; }, { once: true });
   }
 }
 

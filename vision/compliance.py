@@ -88,6 +88,7 @@ class TrackState:
     first_seen: float | None = None  # ikut diwariskan
     id_since: float | None = None    # sejak ID ini sendiri muncul; tidak diwariskan
     inherited: bool = False  # sudah pernah diwariskan ke ID lain
+    inherited_by: int | None = None  # ID pewaris; untuk cek apakah masih aktif mewakili track ini
 
     def update(self, helmet: bool, vest: bool, now: float, window_s: float = VOTE_WINDOW_S) -> dict:
         self.history.append((now, helmet, vest))
@@ -170,6 +171,7 @@ class ComplianceTracker:
             old = self.tracks[best]
             self.tracks[track_id] = replace(old, history=deque(old.history), id_since=None, compliant_since=None)
             old.inherited = True
+            old.inherited_by = track_id
 
     def update(self, track_id: int, helmet: bool, vest: bool, now: float, box: Box | None = None, visible=()) -> dict:
         self.prune(now)  # setelah kamera putus lama, ID yang sama belum tentu orang yang sama
@@ -181,7 +183,15 @@ class ComplianceTracker:
         return state.update(helmet, vest, now)
 
     def inherited(self) -> set[int]:
-        return {tid for tid, st in self.tracks.items() if st.inherited}
+        """ID yang saat ini sedang diwakili pewarisnya (belum terlihat lagi sesudah pewaris terakhir tampak)."""
+        out = set()
+        for tid, st in self.tracks.items():
+            if not st.inherited:
+                continue
+            heir = self.tracks.get(st.inherited_by)
+            if heir is not None and heir.last_seen >= st.last_seen:
+                out.add(tid)
+        return out
 
     def prune(self, now: float) -> None:
         for tid in [t for t, s in self.tracks.items() if now - s.last_seen > self.forget_s]:

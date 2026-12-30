@@ -220,6 +220,29 @@ def test_track_is_inherited_only_once():
     assert not t.update(3, False, False, now=2.2, box=Box(60, 100, 160, 400), visible={2, 3})["confirmed"]
 
 
+def test_reappeared_inherited_violator_is_still_held_by_lost_violators():
+    """Regresi uji webcam: track pelanggar yang pernah diwariskan lalu muncul lagi (setelah pewarisnya pergi)
+    harus tetap ditahan LostViolators saat kedip 1 frame, supaya tidak memicu DENIED -> IDLE -> DENIED berulang."""
+    t, lost = ComplianceTracker(), LostViolators()
+    for i in range(21):
+        st = t.update(82, False, False, now=i * 0.1, box=PERSON_A, visible={82})
+        if st["confirmed"]:
+            lost.update([{"id": 82, "helmet": False, "vest": False}], {82}, t.inherited(), i * 0.1)
+    # t=2.1: 82 hilang sekejap, 120 muncul di dekatnya dan mewarisi 82 -> 82 tidak ikut ditahan dobel
+    t.update(120, False, False, now=2.1, box=PERSON_A, visible={120})
+    assert 82 in t.inherited()
+    assert lost.update([{"id": 120, "helmet": False, "vest": False}], {120}, t.inherited(), 2.1) == []
+    # t=2.2..3.5: 82 muncul lagi dan 120 sudah pergi lebih dari LOST_HOLD_S -> 82 kembali jadi track aktif sendiri
+    for i in range(14):
+        now = round(2.2 + i * 0.1, 1)
+        t.update(82, False, False, now=now, box=PERSON_A, visible={82})
+        assert 82 not in t.inherited()
+        lost.update([{"id": 82, "helmet": False, "vest": False}], {82}, t.inherited(), now)
+    # t=3.6: 82 kedip 1 frame -> harus tetap ditahan selama LOST_HOLD_S
+    held = lost.update([], set(), t.inherited(), 3.6)
+    assert len(held) == 1 and held[0]["id"] == 82, held
+
+
 def test_substitute_is_not_settled():
     """A yang patuh hilang, B langsung berdiri di tempatnya: riwayat A diwarisi, tetapi B belum boleh memicu izin."""
     t = ComplianceTracker()
