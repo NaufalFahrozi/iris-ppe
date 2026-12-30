@@ -112,6 +112,13 @@ class Flow(Drawing):
             while t < end - .1:
                 shown.setdefault(cycle[k % len(cycle)], []).append((t, min(end, t + .74)))
                 t, k = t + .8, k + 1
+        if title:  # a dim word while nobody is on this branch, so the chart can be read at any moment
+            idle, last = [], 0.0
+            for begin, end in spans:
+                idle.append((last, begin))
+                last = end
+            idle.append((last, self.seconds))
+            self.over.append(self.led(words[-1], left, top, pitch, cls=self.windows(idle, .03), color="#8a3a33").replace("<path", '<path opacity="0"', 1))
         for word in dict.fromkeys([*words, *shown]):
             cls = self.windows(shown[word], .03) if word in shown else ""
             self.over.append(self.led(word, left, top, pitch, cls=cls).replace("<path", f'<path opacity="{int(word == words[-1])}"', 1))
