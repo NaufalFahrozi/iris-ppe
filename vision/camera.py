@@ -58,6 +58,7 @@ class LatestFrame:
         self._running = True
         self.dropped = 0  # frame yang dilewati karena pemroses belum selesai (wajar)
         self.lost = 0     # berapa kali kamera hilang
+        self.problem = None  # None = gambar masuk; "hilang" atau "diam" selama belum ada gambar baru lagi
         self._cap = self._open(source)
         if not self._cap.isOpened():
             raise ConnectionError(f"Kamera {shown_source(source)} tidak bisa dibuka. Cek nomor kamera dan apakah dipakai aplikasi lain.")
@@ -75,15 +76,17 @@ class LatestFrame:
             if ok:
                 ok, frame = self._cap.retrieve()
             if not ok or frame is None:
+                self.problem = "hilang"
                 self._reopen("tidak memberi frame")
                 changed = time.perf_counter()
                 continue
             if last is not None and same_picture(frame, last):  # bukan frame baru
                 if t - changed > FROZEN_S:
+                    self.problem = "diam"
                     self._reopen("macet di gambar yang sama")
                     changed = time.perf_counter()
                 continue
-            last, changed = frame, t
+            last, changed, self.problem = frame, t, None
             with self._cond:
                 self.dropped += self._item is not None
                 self._item = (frame, t)

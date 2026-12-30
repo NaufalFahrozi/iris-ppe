@@ -9,8 +9,9 @@ camera.py → YOLO26m + ByteTrack → features.py → ppe_classifier.py → run_
 ```
 
 ```powershell
-# gerbang dengan webcam nomor 1 (dari root repo); webcam bawaan laptop biasanya nomor 0
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
+# dari root repo: lihat nama kamera yang tercolok, lalu pakai namanya
+.venv\Scripts\python vision/cameras.py
+.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show
 
 # tidak punya kamera? kirim data contoh ke ESP32 dan dashboard
 .venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo
@@ -23,6 +24,7 @@ dan eksposur webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
 |---|---|
 | [`run_vision.py`](run_vision.py) | menjalankan semuanya, menggambar jendela anotasi, mengirim `detection` dan `heartbeat` |
 | [`camera.py`](camera.py) | selalu memberi gambar terbaru, supaya keputusan tidak dibuat dari gambar lama |
+| [`cameras.py`](cameras.py) | daftar kamera dan membukanya lewat nama, karena nomornya bergeser |
 | [`features.py`](features.py) | mengubah kotak YOLO jadi 17 angka per orang |
 | [`ppe_classifier.py`](ppe_classifier.py) | menjalankan classifier dan merekam CSV untuk melatihnya |
 | [`compliance.py`](compliance.py) | merata-rata keputusan selama 1 detik dan menghitung lama pelanggaran tiap orang; aturan manual Stage 2 juga di sini, untuk cadangan kalau modelnya tidak ada |

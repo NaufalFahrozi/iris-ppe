@@ -1,8 +1,8 @@
 """Server vision IRIS: kamera/video -> YOLO26 + tracking -> aturan kepatuhan -> MQTT (detection + heartbeat).
 
 Contoh (dari root repo):
-    # gerbang, webcam 0, ROI setengah bawah frame, tampilkan jendela
-    .venv\\Scripts\\python vision/run_vision.py --source 0 --node gate1 --roi "0,0.4;1,0.4;1,1;0,1" --show
+    # gerbang, webcam bernama JETE-W7 (daftar nama: vision/cameras.py), ROI setengah bawah frame, tampilkan jendela
+    .venv\\Scripts\\python vision/run_vision.py --source JETE-W7 --node gate1 --roi "0,0.4;1,0.4;1,1;0,1" --show
     # zona, file video
     .venv\\Scripts\\python vision/run_vision.py --source rekaman.mp4 --node zoneA --show
 
@@ -25,6 +25,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+import cameras
 import iris_mqtt
 from camera import LatestFrame, shown_source, webcam_opener
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, LostViolators, assign_ppe, in_roi
@@ -37,6 +38,7 @@ from preview_server import open_preview
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 OWN_FRAMES = Path(__file__).resolve().parents[1] / "datasets" / "iris-sendiri"
 MIN_PUBLISH_GAP_S = 0.05  # perubahan kelas dikirim saat itu juga, tapi tidak lebih rapat dari ini
+QUIET_S = 5.0  # kamera tidak memberi gambar maupun galat selama ini = dilaporkan hilang ke dashboard
 
 
 def parse_roi(text: str | None):
@@ -92,7 +94,7 @@ def preview_marks(persons, states, inside, w, h) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
-    ap.add_argument("--source", default="0", help="0 = webcam, path video/folder gambar, atau URL stream")
+    ap.add_argument("--source", default="0", help="nama kamera (lihat vision/cameras.py), nomornya, path video/folder gambar, atau URL stream")
     ap.add_argument("--node", default="gate1", help="gate1 / zoneA (harus sama dengan firmware)")
     ap.add_argument("--roi", default=None, help='poligon ROI ternormalisasi, mis. "0,0.4;1,0.4;1,1;0,1" (gerbang)')
     ap.add_argument("--conf", type=float, default=0.4, help="ambang person")
@@ -127,7 +129,11 @@ def main() -> None:
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
     ap.add_argument("--preview-port", type=int, default=None,
                     help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); bawaan mati")
+    ap.add_argument("--supervised", action="store_true",
+                    help="dipakai dashboard: lapor keadaan kamera di stdout dan berhenti saat stdin ditutup")
     args = ap.parse_args()
+    boss = cameras.Supervised() if args.supervised else None
+    source, is_camera = cameras.parse_source(args.source)  # dulu, supaya nama yang salah ketahuan sebelum model dimuat
     if not args.no_mqtt:
         iris_mqtt.claim_node(args.node)
 
@@ -153,7 +159,6 @@ def main() -> None:
         logger.set_persons(args.persons.split(","))
     tracker, lost, guard = ComplianceTracker(), LostViolators(), DarkGuard(args.min_light)
     preview = open_preview(args.node, args.preview_port)
-    source = int(args.source) if args.source.isdigit() else args.source
     print(f"[VISION] weights={args.weights.name} source={shown_source(args.source)} node={args.node} roi={roi} "
           f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
 
@@ -164,19 +169,27 @@ def main() -> None:
     # Model dijalankan dengan ambang terendah, lalu disaring per kelas (helm/rompi boleh lebih rendah dari person)
     min_conf = {PERSON: args.conf, HELMET: args.conf_helmet, VEST: args.conf_vest}
     track_args = dict(persist=True, tracker="bytetrack.yaml", conf=min(min_conf.values()), imgsz=args.imgsz, verbose=False)
-    live = isinstance(source, int) or "://" in source
-    camera = LatestFrame(source, webcam_opener(args.exposure) if isinstance(source, int) else None) if live else None
+    live = is_camera or "://" in source
+    opener = webcam_opener(args.exposure, cv2.VideoCapture if isinstance(source, int) else cameras.NamedCamera(source)) if is_camera else None
+    camera = LatestFrame(source, opener) if live else None
 
     def frames_from_source():  # (hasil YOLO, waktu frame diambil)
-        while live:
+        fed = time.monotonic()
+        while live and not (boss and boss.stop.is_set()):
             item = camera.get()
+            quiet = time.monotonic() - fed > QUIET_S  # driver bisa menggantung tanpa memberi galat
+            if boss and (item or camera.problem or quiet):
+                boss.report("nyala" if item else camera.problem or "hilang")
             if item:  # tanpa frame baru: tidak ada heartbeat, ESP32 masuk FAULT sendiri
                 yield model.track(item[0], **track_args)[0], item[1]
+                fed = time.monotonic()
             elif args.show:  # jendela jangan berhenti di gambar terakhir, dan q harus tetap bisa dipakai
                 cv2.imshow("IRIS vision", cv2.putText(np.zeros((240, 640, 3), np.uint8), "Kamera tidak memberi gambar",
                                                       (60, 130), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 200, 255), 2))
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     return
+        if live:
+            return
         for _ in range(max(1, args.loop)):
             for r in model.track(source, stream=True, **track_args):
                 yield r, time.perf_counter()
@@ -254,7 +267,7 @@ def main() -> None:
             trace.write("frame", cap=t_capture, ready=ready, pub=time.perf_counter(), seq=seq,
                         cls=prediction["cls"], raw=node_prediction(raw_cls, "")["cls"])
         if client and now - last_hb >= 1:
-            iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision"})
+            iris_mqtt.publish_json(client, iris_mqtt.HEARTBEAT_TOPIC, {"fps": round(fps, 1), "source": "vision", "node": args.node})
             last_hb = now
         explain.step(client, now, persons, feats, states, inside)
         if now - last_log >= 2:

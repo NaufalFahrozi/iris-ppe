@@ -33,7 +33,7 @@ echo.
 echo   1. Gerbang  (helm + rompi)
 echo   2. Zona     (helm + rompi)
 echo   3. Simulator tanpa kamera (data contoh)
-echo   4. Dashboard saja
+echo   4. Dashboard, kamera gerbang dan zona dipilih di layarnya
 echo   5. Dashboard simulasi (tanpa internet/ESP32/kamera)
 echo   0. Keluar
 echo.
@@ -53,8 +53,11 @@ if "%CHOICE%"=="0" goto :end
 goto :menu
 
 :vision
-set "CAM=1"
-set /p "CAM=Nomor kamera [Enter = 1, webcam USB]: "
+echo.
+echo Kamera yang terbaca:
+"%PY%" vision\cameras.py
+set "CAM=JETE-W7"
+set /p "CAM=Nama atau nomor kamera [Enter = JETE-W7]: "
 call :askesp
 call :checkgpu
 call :broker
@@ -63,7 +66,7 @@ call :esp32
 echo.
 echo Menjalankan vision: kamera %CAM%, node %NODE%
 echo Tutup dengan menekan q di jendela "IRIS vision".
-start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source %CAM% --node %NODE% --show --preview-port %PREVIEW%"
+start "IRIS Vision (%NODE%)" cmd /k ""%PY%" vision\run_vision.py --source "%CAM%" --node %NODE% --show --preview-port %PREVIEW%"
 goto :end
 
 :simulator
