@@ -31,4 +31,5 @@ Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuany
   menunggu 2 detik sebelum menganggap orangnya pergi; di putar ulang rekaman yang sama, alarmnya turun dari 32 menjadi 12.
   Di board belum diuji. (uji H4)
 - **Programnya membuka kamera yang salah.** Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor
-  webcam bergeser dan vision malah membuka kamera HP. Sekarang nomor `--source` kami cek dulu sebelum mulai.
+  webcam bergeser dan vision malah membuka kamera HP. Sekarang kamera dipilih lewat namanya, di dashboard
+  atau di `--source`, jadi nomor yang bergeser tidak berpengaruh.

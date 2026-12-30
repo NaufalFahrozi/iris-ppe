@@ -498,6 +498,25 @@ patuh. Batasnya 0,08 (kecerahan rata-rata gambar, 0 sampai 1) dan bisa dimatikan
 Ukuran firmware setelah perubahan ini: `esp32dev` flash 63,2% (1.241.865 B) dan RAM 16,0% (52.316 B); `wokwi` flash 91,9%
 (1.205.113 B) dan RAM 15,3% (50.220 B).
 
+## Stage 4 — Memilih kamera dari dashboard (K1–K9, 30 Desember 2026)
+
+Webcam JETE-W7 dan kamera HP (Smart Connect) tercolok bersamaan di laptop RTX 4050. ESP32-nya **tiruan** (`virtual_board.py`) dan
+brokernya lokal, jadi bagian ini belum menguji rakitan.
+
+| ID | Test Case | Hasil | Status |
+|---|---|---|---|
+| K1 | Dua kamera dinyalakan dari dashboard: gerbang JETE-W7, zona HP | Siap dalam 6,5–10,8 s. Gerbang 15 FPS, zona 23–26 FPS. GPU 932–946 MiB, 35–37%, 60–69 °C | Lulus |
+| K2 | Orang tanpa helm dan rompi di depan kedua kamera | Gerbang terkunci, zona alarm | Lulus |
+| K3 | Kamera zona dimatikan selama gerbang jalan | Gerbang tetap 15 FPS. Zona menulis "Kamera mati" | Lulus |
+| K4 | Kamera kedua titik ditukar | Kamera lama dilepas dulu, lalu keduanya menyala lagi | Lulus |
+| K5 | Memilih kamera yang sedang dipakai titik lain | Ditolak dengan kalimat sebabnya | Lulus |
+| K6 | Memilih kamera laptop yang rusak | "Gambarnya terputus" dan tombol Coba lagi. Pindah ke kamera lain setelahnya berhasil | Lulus |
+| K7 | Program dashboard dimatikan paksa | Semua proses vision berhenti dalam 5 s | Lulus |
+| K8 | Kamera kembar, nama mirip, pindah colokan, dan nomor bergeser (`vision/test_cameras.py`) | 7/7. Kamera titik lain tidak pernah dibuka | Lulus (kamera tiruan) |
+| K9 | Proses macet, gagal, dan ganti kamera beruntun (`dashboard/test_inputs.py`) | 7/7 | Lulus (vision tiruan) |
+
+Belum diuji: kabel kamera dicabut sungguhan selama jalan, dua kamera kembar yang asli, dan rakitan asli.
+
 ## Stage 4 — Dashboard 25 Desember (D1–D10)
 
 > Layarnya sudah diganti; lihat E1–E9 di atas. Bagian ini disimpan sebagai pembanding.

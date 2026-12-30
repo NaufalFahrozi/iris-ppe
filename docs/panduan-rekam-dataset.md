@@ -14,7 +14,7 @@ Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah cont
 Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk data uji. Kalau bisa, rekam mereka di tempat lain.
 
 ```
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --log-csv data/ppe-clf/raw/sesi3.csv
+.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --log-csv data/ppe-clf/raw/sesi3.csv
 ```
 
 `--save-frames` ikut menyimpan foto mentah 1 per detik ke `datasets/iris-sendiri/`, untuk mengecek di mana YOLO meleset
@@ -80,11 +80,11 @@ Pas giliran Delima, Nopal yang pegang laptop.
 
    ```
    git pull
-   .venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi3.csv
+   .venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --no-mqtt --log-csv data/ppe-clf/raw/sesi3.csv
    ```
 
-   Program ini jalan terus sampai selesai ronde 2. Layar hitam? Coba
-   `--source 2` (nomornya bergeser kalau HP tersambung); kamera 0 di laptop tim rusak.
+   Program ini jalan terus sampai selesai ronde 2. Kameranya
+   tidak ketemu? `vision/cameras.py` menampilkan nama yang terbaca. Kamera bawaan laptop tim rusak, jangan dipakai.
 
    **Sesi baru, nama berkas baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Perekam menambahkan ke berkas yang
    sudah ada, jadi nama lama akan mencampur data baru dengan data sebelumnya.

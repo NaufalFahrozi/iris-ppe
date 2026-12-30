@@ -344,15 +344,15 @@ curl.exe -L -o models/iris-best.pt https://github.com/NaufalFahrozi/iris-ppe/rel
 Langkah 3 menghasilkan `models/ppe-clf.joblib`, model yang sama dengan F1 0,790 di atas. Tanpa berkas itu sistem kembali ke
 aturan manual.
 
-Klik dua kali **`start-iris.bat`**, lalu pilih nomornya. Saat ditanya nomor kamera, ketik `0` untuk kamera bawaan
-laptop. Launcher mengecek venv, model, dan GPU, menyalakan dashboard, lalu
-menjalankan vision di jendela terpisah. GPU NVIDIA sangat membantu; tanpa itu tetap jalan di CPU, hanya jauh lebih lambat.
+Klik dua kali **`start-iris.bat`**, pilih nomor 4, lalu tekan **Kamera dan data** di kanan atas dashboard. Di situ tiap titik
+dipilihkan kameranya sendiri, misalnya webcam untuk gerbang dan HP untuk zona. GPU NVIDIA sangat membantu; tanpa itu tetap
+jalan di CPU, hanya jauh lebih lambat.
 
 | No | Mode |
 |---|---|
-| 1 / 2 | Gerbang / zona dengan webcam (helm + rompi) |
+| 1 / 2 | Gerbang / zona dengan satu kamera, vision di jendela sendiri (nama kameranya ditanyakan) |
 | 3 | Simulator tanpa kamera (data contoh) |
-| 4 | Dashboard saja (data live dari MQTT) |
+| 4 | Dashboard, kameranya dipilih di sana |
 | 5 | Dashboard mode simulasi |
 
 Launcher juga menanyakan ESP32-nya rakitan fisik atau Wokwi. Di rakitan: kabel `ROLE` (D32) ke GND untuk gerbang, dilepas

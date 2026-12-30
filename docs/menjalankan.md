@@ -8,11 +8,8 @@ Pemasangan dari nol ada di [README](../README.md#coba-sendiri). Halaman ini beri
 # 1. Dashboard (data live dari MQTT)
 .venv\Scripts\streamlit run dashboard/app.py
 
-# 2. Server vision: webcam, YOLO, classifier, lalu kirim ke MQTT
-#    --source = nomor kamera (0 = kamera bawaan; di laptop tim, webcam USB = 1).
-#    Nomornya bisa bergeser kalau ada kamera lain yang tersambung, misalnya HP jadi webcam (di laptop tim jadi 2).
-#    Tambahkan --preview-port 8765 kalau gambar kamera mau tampil di dashboard (hanya di laptop ini).
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show
+# 2. Kamera: buka http://localhost:8501, tekan "Kamera dan data", lalu pilih kamera untuk gerbang dan zona.
+#    Dashboard menyalakan vision-nya sendiri. Menutup halaman browser tidak mematikan kamera; mematikan program dashboard iya.
 
 # 3. ESP32 (dari folder firmware/): salin src/secrets.example.h jadi src/secrets.h,
 #    isi nama dan password WiFi (harus 2,4 GHz dan WPA2; ESP32 tidak bisa 5 GHz), lalu:
@@ -20,6 +17,26 @@ pio run -e esp32dev -t upload
 pio device monitor
 #    Tanpa rakitan: buka proyek Wokwi, tekan ▶, tunggu "[MQTT] connected", lalu geser SOURCE ke LIVE.
 ```
+
+### Vision dari terminal
+
+Untuk merekam dataset, melihat jendela anotasi, atau memakai opsi lain. Satu titik hanya bisa dikirimi satu vision, jadi
+matikan dulu kamera titik itu di dashboard.
+
+```powershell
+.venv\Scripts\python vision/cameras.py                       # nama kamera yang tercolok
+.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show
+```
+
+`--source` menerima nama kamera (cukup sebagian, asal khas), nomornya, berkas video, atau alamat stream. Pakai nama:
+nomornya bergeser tiap ada kamera yang dicolok atau dicabut. Tambahkan `--preview-port 8765` kalau gambarnya mau tampil di
+dashboard (hanya di laptop ini).
+
+### HP sebagai kamera kedua
+
+Sambungkan HP sebagai webcam (di laptop tim lewat Smart Connect) dan nyalakan kameranya di HP. Namanya lalu muncul di
+pilihan kamera. Selama HP belum mengirim gambar, aplikasinya cuma mengirim gambar diam; vision menolaknya dan
+dashboard menulis "Gambarnya diam".
 
 ## Memakai broker lokal
 
@@ -43,7 +60,7 @@ Cukup tiga langkah. Panduan lengkapnya, termasuk pembagian babak rekaman, ada di
 ```powershell
 # 1. Rekam. Tombol 1-4 = label (PATUH / TANPA_HELM / TANPA_ROMPI / TANPA_APD), 0 = jeda.
 #    Tambahkan --no-mqtt kalau cuma mau merekam tanpa menyambung ke broker.
-.venv\Scripts\python vision/run_vision.py --source 1 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
+.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
 
 # 2. Cek apakah datanya sudah cukup (target tiap kelas: minimal 5 segmen dan 300 baris)
 .venv\Scripts\python training/dataset_stats.py

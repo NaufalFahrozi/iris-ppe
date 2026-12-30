@@ -361,7 +361,7 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
 | `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0,"cls":"tanpa_helm","conf":0.91}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
 | `<prefix>/<node>/explain` | server → dashboard | 0 | Alasan keputusan classifier, maks. 2 Hz, lihat di bawah. Opsional dan tidak dibaca ESP32 |
-| `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision"}` |
+| `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision","node":"gate1"}`; `node` hanya untuk dashboard, ESP32 mengabaikannya |
 
 **Stage 3: prediksi classifier di `detection`.** Payload `detection` di atas tetap, ditambah field dari classifier
 scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
@@ -478,11 +478,12 @@ Aturan tampilannya:
   penolakan atau satu alarm, bukan satu orang.
 - Izin yang diberikan saat gambar gelap dicatat dengan `level` 1 dan tampil sebagai "Izin masuk, gambar gelap".
 - Dashboard juga mencatat sendiri `offline` dan `online` ke `events.csv` saat ESP32 putus dan kembali.
-- Perangkat lain di jaringan yang sama cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera.
+- Perangkat lain di jaringan yang sama cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, pilih kamera, dan gambar kamera.
 
 | File | Isi |
 |---|---|
 | `app.py`, `page.py`, `hub.py` | Pintu masuk Streamlit, halaman pembungkus, dan sumber data (MQTT atau simulasi) |
+| `inputs.py` | Kamera tiap titik: menyalakan, mengganti, dan mematikan proses vision |
 | `api.py` | Alamat `/iris/...`: aliran data, rekap, CSV, dan perintah |
 | `view.py` | Mengubah data mentah menjadi isi layar gerbang dan zona |
 | `recap.py`, `history.py` | Isi halaman Rekap K3 dan Model, serta hitungannya |
@@ -490,9 +491,9 @@ Aturan tampilannya:
 | `rules.py` | Batas waktu, nama state, dan nama event |
 | `sim.py` | Simulator di dalam proses untuk mode Simulasi |
 | `ui/` | Tampilan: `main.js` (kerangka), `live.js`, `recap.js`, `model.js`, `samples.js` (foto contoh simulasi), `style.css`, `huruf/`, `contoh/` |
-| `test_view.py`, `test_recap.py`, `test_api.py` | Uji tanpa browser dan broker |
+| `test_view.py`, `test_recap.py`, `test_api.py`, `test_inputs.py` | Uji tanpa browser dan broker |
 
-**Simulasi** (`-- --sim`, atau lewat tombol **Sumber data** di kanan atas) memakai data contoh, tidak menulis `events.csv`, dan
+**Simulasi** (`-- --sim`, atau lewat tombol **Kamera dan data** di kanan atas) memakai data contoh, tidak menulis `events.csv`, dan
 selalu diberi label "Data simulasi". Satu keadaan bisa ditahan untuk latihan demo, misalnya "Tanpa helm" atau "Server
 vision mati". Orangnya foto stok (`ui/contoh/SUMBER.md`) dengan label "Contoh, bukan kamera langsung". Putaran otomatisnya tidak
 ikut dihitung di Rekap; keadaan yang ditahan orang ikut. Label yang sama muncul di mode Live kalau datanya dari `sim_publisher.py`.
@@ -500,9 +501,26 @@ ikut dihitung di Rekap; keadaan yang ditahan orang ikut. Label yang sama muncul 
 **Mode rekam:** `?rekam=1` di alamat menyembunyikan logo di semua halaman, `?rekam=0` mengembalikannya. Untuk video yang
 tidak boleh memuat logo.
 
-### 6.1 Pratinjau kamera
+### 6.1 Memilih kamera
 
-Bawaannya mati. Nyalakan dengan `run_vision.py --preview-port 8765`; untuk node kedua di laptop yang sama pakai 8766.
+Tombol **Kamera dan data** (atau **Ganti** di atas gambar) memilih kamera untuk tiap titik, misalnya webcam USB untuk gerbang
+dan HP untuk zona. Tiap kamera yang menyala adalah satu proses `run_vision.py --supervised` milik dashboard.
+
+- Yang disimpan nama kameranya. Nomor kamera bergeser saat ada yang dicolok, jadi nomornya dicari ulang setiap kamera dibuka.
+  Kamera yang dicabut tidak pernah diganti kamera lain; vision menunggu kamera itu kembali.
+- Kamera bermerek sama dibedakan dengan akhiran, misalnya "USB Camera (2)". Saat menyambung ulang, vision mencocokkan alamat
+  perangkatnya, jadi kamera zona tidak bisa menggantikan kamera gerbang. Kalau kamera seperti ini pindah colokan, pilih lagi
+  di dashboard.
+- Satu kamera untuk satu titik. Saat diganti, kamera lama dilepas dulu, jadi titik itu kosong sekitar 10 detik. ESP32
+  menganggapnya kamera mati: gerbang terkunci dan alarm zona berhenti, sedangkan titik lain jalan terus.
+- Kamera tidak menyala sendiri saat dashboard dibuka. Pilihan terakhir diingat di `dashboard/data/cameras.json` supaya
+  cukup satu klik.
+- Menutup halaman browser tidak mematikan kamera. Program dashboard yang berhenti atau mati ikut mematikan vision-nya. Untuk pemakaian tanpa dashboard, jalankan vision dari terminal.
+- Hanya nama yang sedang tercolok yang diterima, dan hanya dari browser di laptop ini.
+
+### 6.2 Pratinjau kamera
+
+Kamera yang dinyalakan dari dashboard otomatis mengirim gambarnya. Untuk vision dari terminal, nyalakan dengan `run_vision.py --preview-port 8765`; untuk node kedua di laptop yang sama pakai 8766.
 Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa pratinjau, layarnya
 menulis "Gambar kamera belum dikirim" dan panel putusannya tetap jalan.
 
