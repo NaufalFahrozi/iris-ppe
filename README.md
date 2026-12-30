@@ -7,7 +7,10 @@
   <img src="docs/assets/readme/hero-light.svg" width="100%" alt="Animasi gerbang IRIS. Pekerja datang menenteng helm, layar menulis PAKAI HELM dan palang tetap turun. Setelah helmnya dipakai, layar menulis MASUK dan palang naik.">
 </picture>
 
-<sub>Ilustrasi, tapi kata di layarnya sama dengan yang ditulis firmware. Di tema gelap GitHub, lampunya ikut mati dulu.</sub>
+IRIS adalah gerbang proyek yang mengecek helm dan rompi lewat kamera. Kami membuatnya untuk lomba Samsung Innovation
+Campus: Stage 2 simulasi, Stage 3 rakitan fisik, dan sekarang Stage 4, tahap akhirnya.
+
+<sub>Gambar di atas ilustrasi, tapi kata di layarnya sama dengan yang ditulis firmware.</sub>
 
 <br>
 
@@ -49,7 +52,7 @@ siapa yang jaga dan lagi sesibuk apa. IRIS membantu petugas K3 mengecek dan menc
 cara:
 
 - **Gerbang.** Palang cuma naik kalau semua orang di depannya memakai helm dan rompi. Kalau ada yang ikut masuk
-  tanpa APD, palang langsung turun lagi.
+  tanpa APD dan terlihat kamera, palang turun lagi dalam 1 sampai 2 detik.
 - **Zona.** Kamera mengawasi area kerja. Melepas helm sebentar dimaklumi, 3 detik diperingatkan, 8 detik alarm. Tanpa helm
   sekaligus rompi, alarmnya langsung berbunyi (firmware Stage 4 menunggu 1 detik dulu, belum diuji di alat).
 
@@ -64,7 +67,9 @@ IRIS tidak mengenali wajah dan tidak menyimpan video. Yang lewat jaringan cuma a
 
 <sub>Sumber: <a href="docs/hasil-stage3.md">hasil Stage 3</a>, <a href="stage3-hardware/uji-zona/">data uji zona</a> (0,42 detik
 dan 21 FPS), <a href="docs/assets/model/metrics.md">metrik YOLO</a>, dan <a href="docs/assets/classifier/metrics.md">metrik
-classifier</a>. YOLO dan ByteTrack saja, tanpa bagian lain, mencapai sekitar 78 FPS di RTX 4050.</sub>
+classifier</a>. YOLO dan ByteTrack saja, tanpa bagian lain, mencapai sekitar 78 FPS di RTX 4050.
+Peringkat dari pengumuman panitia. Di validasi SH17 yang lebih sulit, mAP50-nya 0,748 dan rompi yang paling lemah, 0,51.
+Sebagian label orang dan kepala di gambar uji publik dibuat otomatis.</sub>
 
 ## Coba antre
 
@@ -246,9 +251,14 @@ orang lain belum pernah diuji.
 | Orang yang belum pernah dilihat model | 0,789 | 0,781 |
 | Sesi rekaman yang belum pernah dilihat model | **0,785** | 0,682 |
 
+Angka di tabel dihitung per gambar. Di alat, keputusannya dirata-rata selama 1 detik. Dengan cara itu, saat tiap segmen
+bergiliran diuji, classifier mendapat 0,806 dan aturan manual 0,794, tapi selisihnya belum meyakinkan. Di sesi rekaman baru
+classifier tetap kalah, 0,727 lawan 0,794.
+
 Di Stage 4 kami membandingkan 22 calon, termasuk model yang sekarang. Tidak ada yang menang meyakinkan, jadi modelnya tidak
 diganti. Sekitar 90% kesalahannya terjadi saat hasil YOLO tidak cocok dengan APD yang dipakai: helmnya tidak terdeteksi,
-atau rompi yang cuma dipegang terbaca di badan. Yang dibutuhkan data yang lebih beragam, bukan model yang lebih rumit. Lengkapnya di [evaluasi Stage 4](docs/assets/classifier-stage4/README.md).
+atau rompi yang cuma dipegang terbaca di badan. Jadi yang perlu dibenahi dulu deteksi YOLO-nya, lewat rekaman
+yang lebih beragam. Lengkapnya di [evaluasi Stage 4](docs/assets/classifier-stage4/README.md).
 
 ## Yang berubah di Stage 4
 
@@ -259,13 +269,12 @@ Di Stage 4 kami membereskan bug dan titik rawan dari uji Stage 3.
 | Pesan rusak yang bisa membuka palang | 8 dari 32 jenis | **0 dari 32** |
 | Palang terbuka dari data lama setelah sambungan putus | 5 dari 5 cara putus | **0 dari 6** |
 | Alarm zona yang padam dalam 2 detik | 21 kali | **2 kali** |
-| Waktu kirim pesan (median) | 502 ms, broker publik | **0,6 ms**, broker lokal |
+| Waktu kirim laptop ke laptop, tanpa WiFi (median) | 502 ms, broker publik | **0,6 ms**, broker lokal |
 | Umur gambar saat deteksi selesai (median) | 38 ms | **19 ms** |
 
 <sub>Baris 1 dan 2: firmware dijalankan di laptop; palang masih boleh naik dari data yang umurnya paling lama 2 detik.
-Baris 3: memutar ulang rekaman uji 10 Desember, termasuk status peringatan. Baris 4: satu arah, laptop ke laptop, tanpa
-WiFi, di hari yang berbeda dari 0,42 detik di papan angka (bolak-balik lewat ESP32), jadi keduanya tidak bisa dibandingkan
-langsung. Baris 5: webcam tiruan 30 FPS.</sub>
+Baris 3: memutar ulang rekaman uji 10 Desember, termasuk status peringatan. Baris 4: diukur di hari lain
+dan dengan cara lain dari 0,42 detik di papan angka, jadi jangan dibandingkan langsung. Baris 5: webcam tiruan 30 FPS.</sub>
 
 Dashboard-nya juga dibuat ulang, laptop bisa jadi broker sendiri saat internet putus (baru diuji di laptop), dan firmware-nya
 sudah siap untuk layar LED besar yang bisa dibaca pekerja dari jauh. Layarnya sendiri belum dipasang.
@@ -291,9 +300,12 @@ Cerita lainnya, termasuk laptop yang mati di tengah training, ada di [docs/pelaj
 
 - IRIS alat bantu pengawasan. Prosedur K3 dan petugasnya tetap yang utama.
 - Classifier baru belajar dari dua orang di satu lokasi.
+- Helm gelap bisa ditolak. Rambut gelap pernah terbaca sebagai helm, jadi IRIS sekarang cuma menerima helm yang terang.
+  Pengaman ini bisa dimatikan dengan `--helmet-bright 0`, dan helm gelap sendiri belum diuji.
 - Akurasi masih dipengaruhi cahaya, sudut kamera, dan orang yang saling menutupi. Orang yang menempel di belakang orang
   lain (*tailgating*) belum sepenuhnya tertangkap.
-- Satu laptop melayani semua titik. Kalau laptopnya mati, gerbang terkunci, bukan terbuka.
+- Satu laptop melayani semua titik. Kalau laptopnya mati, gerbang mengunci diri. Tapi kalau listrik alatnya yang
+  putus saat palang terbuka, palang tidak bisa menutup sendiri.
 - Broker publik tidak punya login. Selama ESP32 memakainya, orang yang tahu topic-nya bisa mengirim pesan palsu. Broker
   lokal menutup celah itu selama menyala; kalau mati, ESP32 kembali ke broker publik. Ini pun baru teruji di laptop.
 
@@ -332,7 +344,8 @@ curl.exe -L -o models/iris-best.pt https://github.com/NaufalFahrozi/iris-ppe/rel
 Langkah 3 menghasilkan `models/ppe-clf.joblib`, model yang sama dengan F1 0,790 di atas. Tanpa berkas itu sistem kembali ke
 aturan manual.
 
-Klik dua kali **`start-iris.bat`**, lalu pilih nomornya. Launcher mengecek venv, model, dan GPU, menyalakan dashboard, lalu
+Klik dua kali **`start-iris.bat`**, lalu pilih nomornya. Saat ditanya nomor kamera, ketik `0` untuk kamera bawaan
+laptop. Launcher mengecek venv, model, dan GPU, menyalakan dashboard, lalu
 menjalankan vision di jendela terpisah. GPU NVIDIA sangat membantu; tanpa itu tetap jalan di CPU, hanya jauh lebih lambat.
 
 | No | Mode |

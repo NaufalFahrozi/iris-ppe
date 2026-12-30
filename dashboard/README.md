@@ -18,8 +18,8 @@ Dashboard terbuka di http://localhost:8501. Hapus `-- --sim` untuk memakai data 
 | Rekap K3 | Jam berapa dan di mana APD paling sering tidak dipakai? |
 | Model | Seberapa sering kameranya keliru? |
 
-Panel keputusannya mengikuti laporan ESP32, bukan tebakan model. Kalau datanya basi atau alatnya putus, layar langsung
-menandainya dan tidak menampilkan hasil lama.
+Panel keputusannya mengikuti laporan ESP32, bukan tebakan model. Kalau data kamera berhenti 3 detik
+atau ESP32 diam 15 detik, layar menandainya dan tidak lagi menampilkan hasil lama.
 
 | Berkas | Tugasnya |
 |---|---|
