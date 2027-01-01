@@ -19,7 +19,7 @@ Campus: Stage 2 simulasi, Stage 3 rakitan fisik, dan sekarang Stage 4, tahap akh
 **[Simulasi Wokwi](https://wokwi.com/projects/479194485722835969)** &nbsp;·&nbsp;
 **[Jalankan sendiri](#coba-sendiri)** &nbsp;·&nbsp; **[Dokumen](docs/)**
 
-<a href="https://github.com/NaufalFahrozi/iris-ppe/actions/workflows/ci.yml"><img src="https://github.com/NaufalFahrozi/iris-ppe/actions/workflows/ci.yml/badge.svg" alt="Status CI"></a>
+<a href="https://github.com/naufalfahrozi/iris-ppe/actions/workflows/ci.yml"><img src="https://github.com/naufalfahrozi/iris-ppe/actions/workflows/ci.yml/badge.svg" alt="Status CI"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-AGPL--3.0-13242c" alt="Lisensi AGPL-3.0"></a>
 
 </div>
@@ -282,7 +282,7 @@ sudah siap untuk layar LED besar yang bisa dibaca pekerja dari jauh. Layarnya se
 > [!IMPORTANT]
 > Firmware Stage 4 **belum diuji di board asli**. Angka di atas dari uji di laptop; cara mengulanginya ada di
 > [log pengujian](docs/testing-log.md). Versi yang sudah diuji di rakitan ada di
-> [branch `main`](https://github.com/NaufalFahrozi/iris-ppe/tree/main).
+> [branch `main`](https://github.com/naufalfahrozi/iris-ppe/tree/main).
 
 ## Yang sempat bikin repot
 
@@ -315,7 +315,7 @@ Mode simulasi cukup satu perintah: tanpa ESP32, kamera, model, atau internet set
 Siapkan [Git](https://git-scm.com/) dan [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`), lalu:
 
 ```powershell
-git clone https://github.com/NaufalFahrozi/iris-ppe.git
+git clone https://github.com/naufalfahrozi/iris-ppe.git
 cd iris-ppe
 uv run --python 3.12 --with-requirements requirements-sim.txt streamlit run dashboard/app.py -- --sim
 ```
@@ -335,7 +335,7 @@ copy .env.example .env
 
 # 2. bobot YOLO
 mkdir models
-curl.exe -L -o models/iris-best.pt https://github.com/NaufalFahrozi/iris-ppe/releases/download/model-v1/iris-best.pt
+curl.exe -L -o models/iris-best.pt https://github.com/naufalfahrozi/iris-ppe/releases/download/model-v1/iris-best.pt
 
 # 3. classifier, dilatih dari data di repo ini (sekitar setengah menit)
 .venv\Scripts\python training/train_classifier.py
@@ -416,7 +416,7 @@ yang sempat gagal, ada di [log pengujian](docs/testing-log.md).
 
 <table>
 <tr>
-<td align="center" width="50%" valign="top"><a href="https://github.com/NaufalFahrozi"><img src="https://github.com/NaufalFahrozi.png?size=200" width="110" alt="Foto profil GitHub Naufal Fahrozi"><br><b>Naufal Fahrozi</b></a><br><sub>Project Lead &amp; System Integrator</sub></td>
+<td align="center" width="50%" valign="top"><a href="https://github.com/naufalfahrozi"><img src="https://github.com/naufalfahrozi.png?size=200" width="110" alt="Foto profil GitHub Naufal Fahrozi"><br><b>Naufal Fahrozi</b></a><br><sub>Project Lead &amp; System Integrator</sub></td>
 <td align="center" width="50%" valign="top"><a href="https://github.com/ChristianMahatma"><img src="https://github.com/ChristianMahatma.png?size=200" width="110" alt="Foto profil GitHub Christian Mahatma Bima Alpindo"><br><b>Christian Mahatma Bima Alpindo</b></a><br><sub>Hardware &amp; Embedded Engineer</sub></td>
 </tr>
 <tr>
