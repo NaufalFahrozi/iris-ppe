@@ -13,7 +13,7 @@ Latency = waktu dari publish detection sampai status ESP32 diterima kembali (lew
 | T5 | Pelanggar masuk ROI saat palang terbuka | orang 2 tanpa rompi masuk | DENIED, palang menutup + alarm | state=DENIED gate=closed missing=['vest'] persons=2 | 1.01 | Lulus |
 | T3 | Server vision mati | heartbeat & detection dihentikan | FAULT, gerbang terkunci | state=FAULT gate=closed missing=['vest'] persons=2 | 9.62 | Lulus |
 | T3b | Server vision pulih | heartbeat & detection kembali (ROI kosong) | keluar dari FAULT ke IDLE | state=IDLE gate=closed missing=[] persons=0 | 1.31 | Lulus |
-| OV | Override reset dari dashboard | publish override {"cmd":"reset"} saat DENIED | Buzzer dibungkam, palang tetap tertutup | log serial: 'reset (mqtt) -> alarm acknowledged' | None | Lulus |
+| OV | Override reset dari dashboard | publish override {"cmd":"reset"} saat DENIED | Buzzer di-mute, palang tetap tertutup | log serial: 'reset (mqtt) -> alarm acknowledged' | None | Lulus |
 
 Event yang diterima dashboard:
 

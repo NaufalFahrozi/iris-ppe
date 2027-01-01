@@ -55,7 +55,7 @@ def fps_section(msgs):
         return ["Tidak ada heartbeat vision yang tercatat."]
     return [f"- Sampel heartbeat: {len(fps)} (sekitar 1 per detik, 5 detik pertama tiap start dilewati)",
             f"- FPS rata-rata {st.mean(fps):.1f}, median {st.median(fps):.1f}, "
-            f"persentil 5 {pct(fps, 0.05):.1f}, minimum {min(fps):.1f}, maksimum {max(fps):.1f}"]
+            f"percentile 5 {pct(fps, 0.05):.1f}, minimum {min(fps):.1f}, maksimum {max(fps):.1f}"]
 
 
 def latency_section(msgs, node):
@@ -83,7 +83,7 @@ def latency_section(msgs, node):
     ok = [x for x in lat if x < 3000]
     lines = [f"- Transisi terukur: {len(lat)} ({len(lat) - len(ok)} dibuang karena > 3 s, kemungkinan jeda lain)"]
     if ok:
-        lines.append(f"- Latency median {st.median(ok):.0f} ms, persentil 90 {pct(ok, 0.9):.0f} ms, "
+        lines.append(f"- Latency median {st.median(ok):.0f} ms, percentile 90 {pct(ok, 0.9):.0f} ms, "
                      f"minimum {min(ok):.0f} ms, maksimum {max(ok):.0f} ms")
     return lines
 

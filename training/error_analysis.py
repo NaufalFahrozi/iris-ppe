@@ -169,7 +169,7 @@ def write(path: Path, r: dict) -> None:
          "baris yang tadinya benar.", "", "| Sebab | Baris | LR salah | Segmen terbanyak (baris) |", "|---|---|---|---|"]
     for k, v in c["by_cause"].items():
         L.append(f"| {k} | {v['rows']} | {v['lr17_wrong']} | " + ", ".join(f"{s} ({n})" for s, n in v["segments"].items()) + " |")
-    L += ["", "## Setelah smoothing 1 s (satu segmen disisihkan)", "",
+    L += ["", "## Setelah smoothing 1 s (leave-one-segment-out)", "",
           "| Model | " + " | ".join(f"Recall {k}" for k in CLASSES) + " | Pelanggar dianggap PATUH | PATUH ditolak |",
           "|---|" + "---|" * 6]
     for n, v in r["live_loso"].items():
@@ -180,7 +180,7 @@ def write(path: Path, r: dict) -> None:
     for t in r["takes"]:
         L.append(f"| {t['take']} | {pct(t['light'])} | {pct(t['person_height'])} | "
                  + " | ".join(f"{pct(t[f'rule_{k}'])} / {pct(t[f'lr17_{k}'])}" for k in CLASSES) + " |")
-    for key, title in (("by_session", "Satu sesi disisihkan"), ("by_person", "Satu orang disisihkan (15 segmen terpetakan)")):
+    for key, title in (("by_session", "Leave-one-session-out"), ("by_person", "Leave-one-person-out (15 segmen terpetakan)")):
         L += ["", f"## {title}", "", "| Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | "
               "Akurasi aturan |", "|---|---|---|---|---|---|---|---|"]
         for n, folds in r[key].items():
@@ -198,7 +198,7 @@ def write(path: Path, r: dict) -> None:
           "| Segmen | Label | Jeda | Deteksi |", "|---|---|---|---|"]
     for t in r["timeline"]:
         L.append(f"| {t['segment']} | {t['label']} | {'-' if t['gap_s'] is None else t['gap_s']} | `{t['detections']}` |")
-    L += ["", "Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, satu segmen disisihkan:", "",
+    L += ["", "Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, leave-one-segment-out:", "",
           "| Dipotong per ujung | Baris | Model | F1 | Rentang 95% | Selisih vs aturan (95%) | Recall TANPA_APD |",
           "|---|---|---|---|---|---|---|"]
     for sec, t in r["trim"].items():

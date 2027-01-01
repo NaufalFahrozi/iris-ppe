@@ -19,7 +19,7 @@
   "svm_rbf_geo": "SVM RBF C=0,3 + skor aturan",
   "tree": "Decision Tree Stage 3",
   "rf": "Random Forest Stage 3",
-  "rf_shallow_geo": "Random Forest dangkal + skor aturan",
+  "rf_shallow_geo": "Random Forest shallow + skor aturan",
   "extra_trees_geo": "Extra Trees + skor aturan",
   "hgb": "gradient boosting",
   "split_hgb_geo": "gradient boosting helm dan rompi terpisah + skor aturan",
@@ -3289,7 +3289,7 @@
    }
   },
   "segment": {
-   "title": "Satu segmen disisihkan (28 fold)",
+   "title": "Leave-one-segment-out (28 fold)",
    "n_rows": 3235,
    "n_segments": 28,
    "chosen": [
@@ -7200,7 +7200,7 @@
    }
   },
   "take": {
-   "title": "Satu putaran disisihkan (8 fold)",
+   "title": "Leave-one-take-out (8 fold)",
    "n_rows": 3235,
    "n_segments": 28,
    "chosen": [
@@ -10611,7 +10611,7 @@
    }
   },
   "session": {
-   "title": "Satu sesi disisihkan (2 fold)",
+   "title": "Leave-one-session-out (2 fold)",
    "n_rows": 3235,
    "n_segments": 28,
    "chosen": [
@@ -13872,7 +13872,7 @@
    }
   },
   "person": {
-   "title": "Satu orang disisihkan (15 segmen)",
+   "title": "Leave-one-person-out (15 segmen)",
    "n_rows": 1776,
    "n_segments": 15,
    "chosen": [

@@ -48,6 +48,6 @@ Cahaya diukur dari gambar kamera itu sendiri (rata-rata brightness frame, 0-100%
 
 ![Confusion matrix](confusion_matrix.png)
 
-![Pentingnya fitur](feature_importance.png)
+![Feature importance](feature_importance.png)
 
 ![Sebaran label](label_distribution.png)

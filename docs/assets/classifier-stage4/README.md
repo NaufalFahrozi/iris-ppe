@@ -48,11 +48,11 @@ set saja, lalu uji di segmen yang disisihkan (nested).
 
 `blend_lr17_rule_0.3` (70% probabilitas LR + 30% aturan geometri), F1 setelah smoothing live:
 
-| Disisihkan | Aturan | LR Stage 3 | Blend |
+| Cara uji | Aturan | LR Stage 3 | Blend |
 |---|---|---|---|
-| Satu segmen | 0,794 | 0,806 | 0,811 |
-| Satu putaran | 0,794 | 0,809 | 0,814 |
-| Satu sesi | 0,794 | 0,727 | 0,787 |
+| Leave-one-segment-out | 0,794 | 0,806 | 0,811 |
+| Leave-one-take-out | 0,794 | 0,809 | 0,814 |
+| Leave-one-session-out | 0,794 | 0,727 | 0,787 |
 
 Selisihnya terhadap aturan 0,005 s.d. 0,030 (leave-one-segment-out). Rentang itu memang di atas nol, **tapi calon ini
 ditambahkan sesudah hasil pertama terlihat**, jadi angkanya terlalu optimistis dan belum boleh dilaporkan sebagai

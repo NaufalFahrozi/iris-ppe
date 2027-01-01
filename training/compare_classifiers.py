@@ -98,7 +98,7 @@ def candidates() -> dict:
                                       random_state=SEED, n_jobs=1), False, "Random Forest Stage 3"),
         "rf_shallow_geo": (make_pipeline(_geo(), RandomForestClassifier(
             n_estimators=200, max_depth=4, min_samples_leaf=30, max_features=0.3, class_weight="balanced",
-            random_state=SEED, n_jobs=1)), False, "Random Forest dangkal + skor aturan"),
+            random_state=SEED, n_jobs=1)), False, "Random Forest shallow + skor aturan"),
         "extra_trees_geo": (make_pipeline(_geo(), ExtraTreesClassifier(
             n_estimators=200, max_depth=6, min_samples_leaf=20, class_weight="balanced", random_state=SEED,
             n_jobs=1)), False, "Extra Trees + skor aturan"),
@@ -156,7 +156,7 @@ def _task(name, X, y, seg, tr, te, repeats):
 
 
 def nested(df, folds, names: list[str], jobs: int, repeats: int = 1) -> dict:
-    """Untuk tiap fold luar: skor CV dalam semua calon + prediksi fold luar. Pemenang per fold = CV dalam tertinggi."""
+    """Untuk tiap outer fold: skor inner CV semua calon + prediksi outer fold. Pemenang per fold = inner CV tertinggi."""
     X = df[MODEL_FEATURES].to_numpy(dtype=float)
     y, seg = df["label"].to_numpy(dtype=object), df["segment"].to_numpy(dtype=object)
     res = joblib.Parallel(n_jobs=jobs)(joblib.delayed(_task)(n, X, y, seg, tr, te, repeats)
@@ -325,10 +325,10 @@ def main() -> None:
     evals["stage3_split"] = (f"{which} ({test['segment'].nunique()} segmen)", summarize(both, run))
     print(f"[1/5] split Stage 3 selesai, terpilih {run['chosen'][0]} ({time.time() - t0:.0f} s)", flush=True)
 
-    # 2-4. Nested: sisihkan satu segmen / satu putaran / satu sesi
-    for i, (key, title, g) in enumerate((("segment", "Satu segmen disisihkan", df["segment"]),
-                                         ("take", "Satu putaran disisihkan", ce.takes(df)),
-                                         ("session", "Satu sesi disisihkan", df["session"])), start=2):
+    # 2-4. Nested: leave-one-segment-out / leave-one-take-out / leave-one-session-out
+    for i, (key, title, g) in enumerate((("segment", "Leave-one-segment-out", df["segment"]),
+                                         ("take", "Leave-one-take-out", ce.takes(df)),
+                                         ("session", "Leave-one-session-out", df["session"])), start=2):
         title += f" ({g.nunique()} fold)"
         evals[key] = (title, summarize(df, nested(df, group_folds(g), names, args.jobs)))
         print(f"[{i}/5] {title} selesai ({time.time() - t0:.0f} s)", flush=True)
@@ -336,7 +336,7 @@ def main() -> None:
     # 5. Per orang, hanya segmen yang orangnya jelas tercatat
     try:
         dp = ce.require_persons(df, args.person_map, mapped_only=True)
-        evals["person"] = (f"Satu orang disisihkan ({dp['segment'].nunique()} segmen)",
+        evals["person"] = (f"Leave-one-person-out ({dp['segment'].nunique()} segmen)",
                            summarize(dp, nested(dp, group_folds(dp["person"]), names, args.jobs)))
         print(f"[5/5] per orang selesai ({time.time() - t0:.0f} s)", flush=True)
     except ce.PersonMapError as exc:
@@ -402,8 +402,8 @@ def write_tables(path: Path, r: dict) -> None:
         for kind, t in (("frame", "Per frame"), ("live", "Setelah smoothing 1 s seperti pipeline live")):
             L += [f"**{t}**", "", *score_rows(e["scores"][kind], list(main_names), main_names.get), ""]
         picks = pd.Series(e["chosen"]).value_counts()
-        L += ["Calon yang dipilih CV dalam: " + ", ".join(f"`{n}` {c}x" for n, c in picks.items()) + ".", ""]
-    L += ["## Semua calon yang dicoba", "", "F1 macro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = "
+        L += ["Calon yang dipilih inner CV: " + ", ".join(f"`{n}` {c}x" for n, c in picks.items()) + ".", ""]
+    L += ["## Semua calon yang dicoba", "", "F1 macro per frame. Kolom inner CV = skor untuk memilih; kolom lain = "
           "diagnostik, tidak dipakai memilih.", ""]
     cols = [k for k in r["evaluations"]]
     L += ["| Calon | Keterangan | CV 21 segmen train | " + " | ".join(r["evaluations"][k]["title"] for k in cols)
@@ -414,7 +414,7 @@ def write_tables(path: Path, r: dict) -> None:
             num(r["evaluations"][k]["scores"]["frame"][n]["f1_macro"]) for k in cols) + f" | {num(r['final_cv_f1'][n])} |")
     L.append("| aturan geometri | pembanding, tidak dilatih | - | " + " | ".join(
         num(r["evaluations"][k]["scores"]["frame"]["rule"]["f1_macro"]) for k in cols) + " | - |")
-    L += ["", "## Per segmen (prediksi saat segmen itu disisihkan)", "",
+    L += ["", "## Per segmen (prediksi leave-one-segment-out)", "",
           "Terlihat = porsi baris yang item-nya terdeteksi YOLO. Benar = porsi baris dengan kelas yang tepat.", "",
           "| Segmen | Putaran | Label | Baris | Cahaya | Tinggi orang | Helm terlihat | Rompi terlihat | Benar: aturan | "
           "Benar: LR Stage 3 | Benar: nested | Salah terbanyak LR |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -424,10 +424,10 @@ def write_tables(path: Path, r: dict) -> None:
                  f"{pct(s['light'])} | {pct(s['person_height'])} | {pct(s['helmet_seen'])} | {pct(s['vest_seen'])} | "
                  f"{pct(s['rule_ok'])} | {pct(s['lr17_ok'])} | {pct(s['nested_ok'])} | {s['lr17_top_error'] or '-'} |")
     c = r["calibration_lr17"]
-    L += ["", "## Kalibrasi LR Stage 3 (satu segmen disisihkan)", "", "| | Log loss | ECE |", "|---|---|---|",
+    L += ["", "## Kalibrasi LR Stage 3 (leave-one-segment-out)", "", "| | Log loss | ECE |", "|---|---|---|",
           f"| Asli | {num(c['before']['log_loss'])} | {num(c['before']['ece'])} |",
           f"| Temperature scaling (T median {num(c['temperature_median'])}) | {num(c['after']['log_loss'])} | "
-          f"{num(c['after']['ece'])} |", "", "## Lebar window smoothing (satu segmen disisihkan)", "",
+          f"{num(c['after']['ece'])} |", "", "## Lebar window smoothing (leave-one-segment-out)", "",
           "| Window | Aturan geometri | LR Stage 3 |", "|---|---|---|"]
     for w, v in r["smoothing_window_f1"].items():
         L.append(f"| {w.replace('.', ',')} s | {num(v['rule'])} | {num(v[STAGE3])} |")

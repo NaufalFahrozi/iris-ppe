@@ -22,9 +22,9 @@ Dibuat 2026-12-23T02:38:21 oleh `training/compare_classifiers.py` (7.6 menit, 4 
 | LR Stage 3 | 0,839 | 0,779 s.d. 0,855 | 0,861 | 0,514 | -0,008 s.d. 0,097 | - |
 | prosedur Stage 4 (nested) | 0,858 | 0,819 s.d. 0,868 | 0,871 | 0,603 | 0,006 s.d. 0,134 | 0,012 s.d. 0,041 |
 
-Calon yang dipilih CV dalam: `split_lr` 1x.
+Calon yang dipilih inner CV: `split_lr` 1x.
 
-## Satu segmen disisihkan (28 fold)
+## Leave-one-segment-out (28 fold)
 
 28 segmen, 3235 baris.
 
@@ -44,9 +44,9 @@ Calon yang dipilih CV dalam: `split_lr` 1x.
 | LR Stage 3 | 0,806 | 0,742 s.d. 0,866 | 0,815 | 0,898 | -0,008 s.d. 0,033 | - |
 | prosedur Stage 4 (nested) | 0,806 | 0,744 s.d. 0,865 | 0,816 | 0,909 | -0,001 s.d. 0,027 | -0,014 s.d. 0,016 |
 
-Calon yang dipilih CV dalam: `split_own_geo` 13x, `blend_lr17_rule` 11x, `split_lr` 2x, `lr_geo` 1x, `lr_geo_C0.1` 1x.
+Calon yang dipilih inner CV: `split_own_geo` 13x, `blend_lr17_rule` 11x, `split_lr` 2x, `lr_geo` 1x, `lr_geo_C0.1` 1x.
 
-## Satu putaran disisihkan (8 fold)
+## Leave-one-take-out (8 fold)
 
 28 segmen, 3235 baris.
 
@@ -66,9 +66,9 @@ Calon yang dipilih CV dalam: `split_own_geo` 13x, `blend_lr17_rule` 11x, `split_
 | LR Stage 3 | 0,809 | 0,745 s.d. 0,870 | 0,818 | 0,898 | -0,006 s.d. 0,036 | - |
 | prosedur Stage 4 (nested) | 0,801 | 0,737 s.d. 0,862 | 0,811 | 0,903 | -0,007 s.d. 0,020 | -0,023 s.d. 0,007 |
 
-Calon yang dipilih CV dalam: `split_own_geo` 6x, `blend_lr17_rule` 1x, `lr_geo_C0.1` 1x.
+Calon yang dipilih inner CV: `split_own_geo` 6x, `blend_lr17_rule` 1x, `lr_geo_C0.1` 1x.
 
-## Satu sesi disisihkan (2 fold)
+## Leave-one-session-out (2 fold)
 
 28 segmen, 3235 baris.
 
@@ -88,9 +88,9 @@ Calon yang dipilih CV dalam: `split_own_geo` 6x, `blend_lr17_rule` 1x, `lr_geo_C
 | LR Stage 3 | 0,727 | 0,629 s.d. 0,807 | 0,733 | 0,825 | -0,136 s.d. -0,011 | - |
 | prosedur Stage 4 (nested) | 0,727 | 0,631 s.d. 0,807 | 0,734 | 0,835 | -0,136 s.d. -0,011 | -0,007 s.d. 0,010 |
 
-Calon yang dipilih CV dalam: `lr17` 1x, `split_own_geo` 1x.
+Calon yang dipilih inner CV: `lr17` 1x, `split_own_geo` 1x.
 
-## Satu orang disisihkan (15 segmen)
+## Leave-one-person-out (15 segmen)
 
 15 segmen, 1776 baris.
 
@@ -110,13 +110,13 @@ Calon yang dipilih CV dalam: `lr17` 1x, `split_own_geo` 1x.
 | LR Stage 3 | 0,809 | 0,734 s.d. 0,905 | 0,830 | 0,943 | -0,019 s.d. 0,022 | - |
 | prosedur Stage 4 (nested) | 0,819 | 0,740 s.d. 0,918 | 0,840 | 0,956 | 0,001 s.d. 0,024 | -0,004 s.d. 0,027 |
 
-Calon yang dipilih CV dalam: `lr17` 1x, `rf_shallow_geo` 1x.
+Calon yang dipilih inner CV: `lr17` 1x, `rf_shallow_geo` 1x.
 
 ## Semua calon yang dicoba
 
-F1 macro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = diagnostik, tidak dipakai memilih.
+F1 macro per frame. Kolom inner CV = skor untuk memilih; kolom lain = diagnostik, tidak dipakai memilih.
 
-| Calon | Keterangan | CV 21 segmen train | Test set Stage 3 (7 segmen) | Satu segmen disisihkan (28 fold) | Satu putaran disisihkan (8 fold) | Satu sesi disisihkan (2 fold) | Satu orang disisihkan (15 segmen) | CV 28 segmen |
+| Calon | Keterangan | CV 21 segmen train | Test set Stage 3 (7 segmen) | Leave-one-segment-out (28 fold) | Leave-one-take-out (8 fold) | Leave-one-session-out (2 fold) | Leave-one-person-out (15 segmen) | CV 28 segmen |
 |---|---|---|---|---|---|---|---|---|
 | `split_lr` | dua LR: helm dan rompi terpisah | 0,773 | 0,788 | 0,783 | 0,780 | 0,732 | 0,784 | 0,780 |
 | `blend_lr17_rule` | rata-rata LR Stage 3 dan aturan geometri | 0,769 | 0,822 | 0,785 | 0,785 | 0,785 | 0,789 | 0,785 |
@@ -135,14 +135,14 @@ F1 macro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = diagnostik
 | `lr17_segw` | LR, tiap segmen berbobot sama | 0,763 | 0,797 | 0,778 | 0,781 | 0,665 | 0,785 | 0,775 |
 | `lr_geo_segw` | LR + skor aturan, C=0,1, bobot per segmen | 0,762 | 0,814 | 0,778 | 0,778 | 0,729 | 0,785 | 0,779 |
 | `lr_geo_fill` | LR + skor aturan, posisi kosong diisi median, C=0,1 | 0,751 | 0,800 | 0,778 | 0,779 | 0,559 | 0,777 | 0,774 |
-| `rf_shallow_geo` | Random Forest dangkal + skor aturan | 0,746 | 0,789 | 0,769 | 0,782 | 0,627 | 0,785 | 0,768 |
+| `rf_shallow_geo` | Random Forest shallow + skor aturan | 0,746 | 0,789 | 0,769 | 0,782 | 0,627 | 0,785 | 0,768 |
 | `rf` | Random Forest Stage 3 | 0,720 | 0,725 | 0,747 | 0,773 | 0,609 | 0,777 | 0,742 |
 | `hgb` | gradient boosting | 0,702 | 0,661 | 0,732 | 0,768 | 0,521 | 0,756 | 0,726 |
 | `split_hgb_geo` | gradient boosting helm dan rompi terpisah + skor aturan | 0,697 | 0,686 | 0,735 | 0,754 | 0,527 | 0,771 | 0,727 |
 | `tree` | Decision Tree Stage 3 | 0,685 | 0,582 | 0,677 | 0,734 | 0,437 | 0,690 | 0,670 |
 | aturan geometri | pembanding, tidak dilatih | - | 0,822 | 0,785 | 0,785 | 0,785 | 0,789 | - |
 
-## Per segmen (prediksi saat segmen itu disisihkan)
+## Per segmen (prediksi leave-one-segment-out)
 
 Terlihat = porsi baris yang item-nya terdeteksi YOLO. Benar = porsi baris dengan kelas yang tepat.
 
@@ -177,16 +177,16 @@ Terlihat = porsi baris yang item-nya terdeteksi YOLO. Benar = porsi baris dengan
 | 205440-04 | 7 | TANPA_APD | 109 | 59% | 80% | 24% | 36% | 62% | 62% | 62% | TANPA_ROMPI |
 | 205440-05 | 8 | PATUH | 39 | 59% | 56% | 92% | 67% | 64% | 26% | 33% | TANPA_ROMPI |
 
-## Kalibrasi LR Stage 3 (satu segmen disisihkan)
+## Kalibrasi LR Stage 3 (leave-one-segment-out)
 
 | | Log loss | ECE |
 |---|---|---|
 | Asli | 0,752 | 0,068 |
 | Temperature scaling (T median 1,300) | 0,742 | 0,080 |
 
-## Lebar window smoothing (satu segmen disisihkan)
+## Lebar window smoothing (leave-one-segment-out)
 
-| Jendela | Aturan geometri | LR Stage 3 |
+| Window | Aturan geometri | LR Stage 3 |
 |---|---|---|
 | 1,0 s | 0,794 | 0,806 |
 | 2,0 s | 0,802 | 0,803 |

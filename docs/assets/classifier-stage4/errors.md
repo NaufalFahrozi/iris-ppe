@@ -18,7 +18,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 | rompi dipakai, terdeteksi di luar zona | 1 | 1 | 200558-09 (1) |
 | rompi tidak dipakai, terdeteksi di zona pakai | 226 | 184 | 205440-03 (65), 200558-26 (64), 205440-04 (39) |
 
-## Setelah smoothing 1 s (satu segmen disisihkan)
+## Setelah smoothing 1 s (leave-one-segment-out)
 
 | Model | Recall PATUH | Recall TANPA_HELM | Recall TANPA_ROMPI | Recall TANPA_APD | Pelanggar dianggap PATUH | PATUH ditolak |
 |---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 | 7 | 60% | 90% | 87% / 87% | 93% / 89% | 50% / 54% | 61% / 61% |
 | 8 | 59% | 56% | 64% / 26% | - / - | - / - | - / - |
 
-## Satu sesi disisihkan
+## Leave-one-session-out
 
 | Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | Akurasi aturan |
 |---|---|---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 | `split_own_geo` | sesi1.csv | 5 | 23 | 0,497 | 0,523 | 0,800 | 0,814 |
 | `split_own_geo` | sesi2.csv | 23 | 5 | 0,703 | 0,722 | 0,709 | 0,727 |
 
-## Satu orang disisihkan (15 segmen terpetakan)
+## Leave-one-person-out (15 segmen terpetakan)
 
 | Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | Akurasi aturan |
 |---|---|---|---|---|---|---|---|
@@ -103,7 +103,7 @@ Deteksi sepanjang segmen (20 bagian): H = helm terlihat, V = rompi, B = dua-duan
 | 205440-04 | TANPA_APD | 7.3 | `......VV.......HBBBB` |
 | 205440-05 | PATUH | 0.3 | `BBHHBHHHHBBBBBBBBBBB` |
 
-Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, satu segmen disisihkan:
+Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, leave-one-segment-out:
 
 | Dipotong per ujung | Baris | Model | F1 | CI 95% | Selisih vs aturan (95%) | Recall TANPA_APD |
 |---|---|---|---|---|---|---|
