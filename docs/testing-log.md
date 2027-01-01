@@ -561,3 +561,59 @@ Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi masih ada sis
 
 **Batas gelap 0,15.** Di dataset, 182 baris dengan kecerahan sampai 0,15 ditebak benar 72,5%, sedangkan 527 baris di atas
 0,55 sekitar 83,5%. Karena itu papan memberi peringatan di bawah 0,15. Data gelapnya sedikit dan berasal dari dua orang.
+
+## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
+
+**Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan layar MAX7219 belum pernah jalan
+di ESP32 sungguhan; bukti sebelum ini semuanya dari laptop (H, K, dan gladi dengan ESP32 tiruan).
+
+Cara mengisi: tulis yang terlihat, termasuk yang gagal. Status cuma `Lulus`, `Sebagian`, `Gagal`, atau `Belum diuji`. Yang tidak
+sempat diukur tetap `Belum diuji`, jangan diisi perkiraan. Foto dan potongan log ditaruh di `docs/assets/uji-board/`.
+
+Firmware lama = `main` commit `a82e9d9` (Stage 3). Firmware baru = branch `stage4` commit `c14ee56`.
+
+| Catatan sesi | Isi |
+|---|---|
+| Tanggal, jam mulai dan selesai (WITA) | |
+| Tempat dan lampu | |
+| Yang hadir, dan perannya | |
+| Sumber listrik ESP32 | |
+| Jaringan ESP32 dan laptop (tanpa nama WiFi) | |
+
+Wajib 2 Januari:
+
+| ID | Test Case | Expected Result | Actual Result | Jam | Status | Bukti |
+|---|---|---|---|---|---|---|
+| U1 | Firmware lama menyala di rakitan lama | OLED `IRIS gate1 [LIVE]`, OFFLINE sebelum kamera nyala | | | Belum diuji | |
+| U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | | | Belum diuji | |
+| U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | | | Belum diuji | |
+| U3b | Cek kabel setelah tiga tombol dilepas | LED, buzzer, palang bergiliran; RESET dan ROLE terbaca | | | Belum diuji | |
+| U3b-L | Layar MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
+| U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali, OFFLINE ±8 detik setelah simulasi berhenti | | | Belum diuji | |
+| U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | | | Belum diuji | |
+| U3c-2 | Firmware baru: hotspot mati saat palang terbuka | Palang turun dan tidak naik lagi, LED hijau padam | | | Belum diuji | |
+| U9-s | Zona versi singkat: helm dilepas, lalu RESET | 3 detik kuning, 8 detik merah dan buzzer, RESET mendiamkan | | | Belum diuji | |
+
+| Angka dari sesi ini | Nilai | Cara mengukur |
+|---|---|---|
+| U3: palang naik lagi, berapa kali dari berapa percobaan | | rekaman 2 |
+| U3c-2: detik dari hotspot nyala sampai OFFLINE hilang | | jam atau rekaman |
+| Salah buka: palang terbuka padahal orangnya tidak lengkap / jumlah percobaan tidak lengkap | | dihitung orang, dicocokkan dengan catatan MQTT |
+| ESP32 restart saat palang bergerak, berapa kali | | OLED dan catatan MQTT |
+
+Menyusul:
+
+| ID | Test Case | Expected Result | Actual Result | Jam | Status | Bukti |
+|---|---|---|---|---|---|---|
+| U5 | Latensi kamera sampai aktuator, 20 kali | Ada median dan p90, dibandingkan dengan hitungan frame video | | | Belum diuji | |
+| U4 | 32 jenis pesan rusak, gerbang dan zona | Palang tidak pernah terbuka | | | Belum diuji | |
+| U3d | Orang kedua masuk setelah palang menutup | Palang menunggu orang kedua dinilai | | | Belum diuji | |
+| U3e | Badan tertutup map di bawah 1 detik | Palang tetap terbuka | | | Belum diuji | |
+| U6 | Topi biasa, rompi disampirkan | `TANPA_HELM`, `TANPA_ROMPI` | | | Belum diuji | |
+| U7 | Lampu dikurangi sampai di bawah 0,08, lalu dinyalakan | Palang ditahan saat gelap, naik lagi setelah terang | | | Belum diuji | |
+| U9 | Zona: 2, 5, 10 detik tanpa helm, lalu keluar sebentar | Alarm tidak padam karena hilang sesaat | | | Belum diuji | |
+| U9b | Zona: RESET, lalu orang kedua langsung melanggar | Buzzer bunyi lagi ±8 detik kemudian | | | Belum diuji | |
+| U2b | Gambar baru per detik webcam, lampu terang dan redup | Dicatat, tidak ada lulus atau gagal | | | Belum diuji | |
+| U8 | Internet putus, dashboard pindah ke Simulasi | Dashboard memberi tahu broker putus | | | Belum diuji | |
+| U10 | Gerbang lewat broker lokal tanpa internet | Gerbang tetap bekerja | | | Belum diuji | |
+| U11 | Nyala 1 jam dari power bank | Tidak mati sendiri, tidak ada `FAULT` yang tidak bisa dijelaskan | | | Belum diuji | |
