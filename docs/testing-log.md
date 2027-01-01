@@ -587,7 +587,7 @@ Wajib 2 Januari:
 | U1 | Firmware lama menyala di rakitan lama | OLED `IRIS gate1 [LIVE]`, OFFLINE sebelum kamera nyala | | | Belum diuji | |
 | U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | | | Belum diuji | |
 | U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | | | Belum diuji | |
-| U3b | Cek kabel setelah tiga tombol dilepas | LED, buzzer, palang bergiliran; RESET dan ROLE terbaca | | | Belum diuji | |
+| U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di OLED | | | Belum diuji | |
 | U3b-L | Layar MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
 | U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali, OFFLINE ±8 detik setelah simulasi berhenti | | | Belum diuji | |
 | U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | | | Belum diuji | |

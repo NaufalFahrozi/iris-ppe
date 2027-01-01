@@ -106,9 +106,13 @@ firmware menyalakannya dengan `digitalWrite` (build Wokwi tetap memakai nada PWM
 SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari USB), dengan elko 16 V di jalur 5 V
 dekat servo untuk menahan lonjakan arus. Rakitan ini dipakai di semua uji Stage 3 (`docs/testing-log.md`).
 
-**Sebelum memasang firmware Stage 4 di rakitan Stage 3, cabut kabel D25, D26, dan D27 dari tombolnya.** Ketiganya sekarang
-keluaran; tombol yang ditekan akan menyambungkannya langsung ke GND. Kabel `SOURCE` (D33) boleh tetap terpasang, dan
-baru dicabut kalau firmware lama sudah tidak dipakai, karena di sana kabel yang lepas berarti mode tombol.
+**Rakitan fisik Stage 4** disusun ulang dari breadboard kosong, pin tetap sama dengan tabel di atas. Semua 5 V dan GND lewat
+rel atas kolom 1–29 (rel breadboard putus di tengah), 3V3 langsung dari ESP32 ke OLED, dan kedua pin GND ESP32 dipakai.
+Susunan ini baru diperiksa di atas kertas, belum dirakit.
+
+**Jangan memasang firmware Stage 4 di rakitan Stage 3 selama tombol di D25, D26, dan D27 masih tersambung.** Ketiganya sekarang
+keluaran; tombol yang ditekan akan menyambungkannya langsung ke GND. Kabel `SOURCE` (D33) tidak dipasang di rakitan
+Stage 4. Kalau kembali ke firmware lama, D33 harus disambung ke GND, karena di sana kabel yang lepas berarti mode tombol.
 
 **Layar pekerja** (`firmware/src/matrix.cpp`): VCC ke 5 V, GND bersama. Masukan MAX7219 menurut datasheet baru pasti
 terbaca HIGH mulai 3,5 V, sedangkan ESP32 mengeluarkan 3,3 V. Karena itu seluruh isi layar ditulis ulang tiap detik, dan
