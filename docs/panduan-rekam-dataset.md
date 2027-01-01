@@ -86,7 +86,7 @@ Pas giliran Delima, Nopal yang pegang laptop.
    Program ini jalan terus sampai selesai ronde 2. Kameranya
    tidak ketemu? `vision/cameras.py` menampilkan nama yang terbaca. Kamera bawaan laptop tim rusak, jangan dipakai.
 
-   **Sesi baru, nama file baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Perekam menambahkan ke file yang
+   **Sesi baru, nama file baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Recorder melakukan append ke file yang
    sudah ada, jadi nama lama akan mencampur data baru dengan data sebelumnya.
 3. **Tes APD (1 menit):** satu orang pakai helm + rompi. Harus muncul kotak tipis **helm** dan **rompi**, kotak badan
    **hijau**. Coba juga rompi yang satunya. Barang yang nggak pernah dapat kotak, jangan dipakai.

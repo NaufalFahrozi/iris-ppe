@@ -24,7 +24,7 @@ disimulasikan tombol `PERSON/HELMET/VEST`. Ini menguji **logic ESP32**, belum pi
 | I1-2 | Gerbang: reset supervisor | `RESET` saat DENIED | Buzzer di-mute, palang tetap tertutup | `reset -> alarm acknowledged`, state tetap DENIED | Lulus | `gate-serial.log` |
 | I1-3 | Gerbang: T1 (logic) | helmet=1, vest=1 | `DENIED -> GRANTED`, servo 90°, LED hijau (GPIO25=1) | Sesuai; `expect-pin esp:25 == 1` lulus | Lulus | `gate-serial.log`, `oled-gate-granted.png` |
 | I1-4 | Gerbang: T5 (logic) | Rompi dilepas saat palang terbuka | `GRANTED -> DENIED`, servo 0°, LED merah (GPIO27=1) | Sesuai | Lulus | `gate-serial.log` |
-| I1-5 | Gerbang: open window terbatas | Tetap patuh setelah izin | Palang menutup setelah `OPEN_WINDOW_MS` (5 s), buka lagi setelah `GATE_REARM_MS` (2 s) | `GRANTED -> IDLE -> GRANTED` | Lulus | `gate-serial.log` |
+| I1-5 | Gerbang: durasi buka terbatas | Tetap patuh setelah izin | Palang menutup setelah `OPEN_WINDOW_MS` (5 s), buka lagi setelah `GATE_REARM_MS` (2 s) | `GRANTED -> IDLE -> GRANTED` | Lulus | `gate-serial.log` |
 | I1-6 | Zona: pelanggaran singkat | Helm dilepas ±1,5 s lalu dipakai | Diabaikan, tetap NORMAL | Tidak ada WARNING | Lulus | `zone-serial.log` |
 | I1-7 | Zona: T6 (logic) | Helm dilepas terus | NORMAL → WARNING (3 s, LED kuning) → ALARM (8 s, LED merah, event) → NORMAL saat patuh | Sesuai; event `warning` 3,0 s, `alarm` 8,0 s, `cleared` | Lulus | `zone-serial.log`, `oled-zone-warning.png`, `oled-zone-alarm.png` |
 | I1-8 | Fail-safe tanpa data (bagian T3) | `SOURCE=LIVE`, belum ada data vision | Tetap FAULT, palang tertutup, OLED "OFFLINE" | Status periodik `"state":"FAULT","gate":"closed"` | Lulus | `failsafe-serial.log`, `oled-gate-fault.png` |
@@ -54,7 +54,7 @@ balasannya dibaca kembali dari broker. Latency = publish detection → status ES
 | T6b | Zona: helm dilepas lama | `violation_s` terus naik | ALARM setelah ≥ 8 s + event `alarm` | `state=ALARM` | +5,13 s | Lulus |
 | T6c | Zona: patuh kembali | `helmet=true` | NORMAL otomatis + event `cleared` | `state=NORMAL` | 1,23 s | Lulus |
 
-\* Batas fail-safe 5 s diukur dalam waktu simulasi; Wokwi berjalan lebih lambat dari waktu nyata saat WiFi/TLS aktif,
+\* Batas fail-safe 5 s diukur dalam waktu simulasi; Wokwi berjalan lebih lambat dari real-time saat WiFi/TLS aktif,
 sehingga dari sisi Python terukur 8–13 s. Pada hardware nyata belum diukur.
 
 Bukti: `docs/assets/irisan2/e2e-gate.md`, `e2e-zone.md` (tabel + daftar event yang diterima), `e2e-*-serial.log`.
@@ -114,7 +114,7 @@ Perbaikan dari V6: (1) `FAILSAFE_TIMEOUT_MS` 5 s → **8 s** (`firmware/src/conf
 FAULT palsu; (2) state per orang **diwariskan saat ID tracking berganti** (track baru di posisi dekat dalam ≤ 1,5 s)
 agar timer pelanggaran tidak reset; unit test 8/8 lulus.
 
-Regresi setelah fail-safe 8 s (2026-10-29 pagi): uji video gerbang diulang (bukti di atas dibuat ulang: DENIED awal → GRANTED → open window 5 s → GRANTED lagi → FAULT; tanpa rompi → DENIED → FAULT) dan mode TEST gate/zone/failsafe lulus (gate sempat gagal sekali karena koneksi API Wokwi terputus, kode 1006; lulus saat diulang).
+Regresi setelah fail-safe 8 s (2026-10-29 pagi): uji video gerbang diulang (bukti di atas dibuat ulang: DENIED awal → GRANTED → durasi buka 5 s → GRANTED lagi → FAULT; tanpa rompi → DENIED → FAULT) dan mode TEST gate/zone/failsafe lulus (gate sempat gagal sekali karena koneksi API Wokwi terputus, kode 1006; lulus saat diulang).
 
 Temuan: deteksi helm hitam tampak belakang lemah pada bobot sementara (DENIED awal di V2). Ditindaklanjuti dengan run 3
 (data helm ×19) dan threshold per kelas yang akan dihitung dari kurva F1 di validation set.
@@ -200,7 +200,7 @@ Temuan saat merakit dan menguji (5–10 Desember):
 ## Stage 4 — Uji di laptop, sebelum ke board (23 Des)
 
 Semua hasil di bagian ini didapat **tanpa board**: source firmware yang sama dikompilasi g++ dengan mock Arduino dan
-jam simulasi (`firmware/test/host/`). TLS, WiFi, waktu nyata, dan perangkat fisik belum terbukti. Pembandingnya
+jam simulasi (`firmware/test/host/`). TLS, WiFi, timing real-time, dan perangkat fisik belum terbukti. Pembandingnya
 firmware Stage 3 (commit `a82e9d9`).
 
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
@@ -277,7 +277,7 @@ keluar kamera sampai YOLO dan tracking selesai. FPS tidak berubah, sekitar 30.
 
 **Berapa kamera untuk satu laptop** (RTX 4050 Laptop, YOLO26m dan classifier asli, satu proses `run_vision.py` per
 kamera). Kameranya virtual: video 640x480 30 FPS diputar secepat webcam. Tanpa MQTT, window, dan dashboard. Umur gambar
-= dari gambar keluar kamera sampai keputusan jadi. Window pengukuran 25–30 detik.
+= dari gambar keluar kamera sampai keputusan jadi. Durasi pengukuran 25–30 detik.
 
 | Kamera | FPS tiap kamera | Umur gambar, median | p90 | GPU | Suhu tertinggi | RAM laptop tersisa |
 |---|---|---|---|---|---|---|

@@ -155,7 +155,7 @@ dan umur snapshot. Snapshot berasal dari MQTT, atau dari tombol pada mode TEST d
 | Kelas (`cls`) | Gerbang | Zona | OLED |
 |---|---|---|---|
 | `kosong` | `IDLE` | `NORMAL` | SIAP / AMAN |
-| `patuh` | `GRANTED` (open window & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
+| `patuh` | `GRANTED` (durasi buka & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
 | `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | "Kurang: HELM" |
 | `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | "Kurang: ROMPI" |
 | `tanpa_apd` | `DENIED` | `ALARM` setelah bertahan `ZONE_NO_PPE_HOLD_MS` | "HELM + ROMPI" |
@@ -193,7 +193,7 @@ stateDiagram-v2
     IDLE --> GRANTED: ada orang & semua patuh
     IDLE --> DENIED: ada pelanggar
     GRANTED --> DENIED: pelanggar masuk ROI (T5)
-    GRANTED --> IDLE: ROI kosong ≥ 1 s / open window habis
+    GRANTED --> IDLE: ROI kosong ≥ 1 s / durasi buka habis
     DENIED --> GRANTED: semua patuh
     DENIED --> IDLE: ROI kosong
     IDLE --> FAULT: timeout
@@ -231,7 +231,7 @@ stateDiagram-v2
   rombongan terbaca patuh dan palang mulai membuka.
 - **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
   lain yang belum dinilai. Orang yang muncul di tempat orang yang baru hilang juga dihitung belum dinilai, karena server
-  mewariskan riwayat patuh ke tracking ID baru. Open window 5 detik tidak diperpanjang.
+  mewariskan riwayat patuh ke tracking ID baru. Durasi buka 5 detik tidak diperpanjang.
 
 ### 4.2 Mode zona (monitoring)
 
@@ -512,8 +512,8 @@ dan HP untuk zona. Tiap kamera yang menyala adalah satu proses `run_vision.py --
 
 - Yang disimpan nama kameranya. Nomor kamera bergeser saat ada yang dicolok, jadi nomornya dicari ulang setiap kamera dibuka.
   Kamera yang dicabut tidak pernah diganti kamera lain; vision menunggu kamera itu kembali.
-- Kamera bermerek sama dibedakan dengan akhiran, misalnya "USB Camera (2)". Saat menyambung ulang, vision mencocokkan device path
-  perangkatnya, jadi kamera zona tidak bisa menggantikan kamera gerbang. Kalau kamera seperti ini pindah port, pilih lagi
+- Kamera bermerek sama dibedakan dengan akhiran, misalnya "USB Camera (2)". Saat menyambung ulang, vision mencocokkan device path-nya,
+  jadi kamera zona tidak bisa menggantikan kamera gerbang. Kalau kamera seperti ini pindah port, pilih lagi
   di dashboard.
 - Satu kamera untuk satu titik. Saat diganti, kamera lama dilepas dulu, jadi titik itu kosong sekitar 10 detik. ESP32
   menganggapnya kamera mati: gerbang terkunci dan alarm zona berhenti, sedangkan titik lain jalan terus.
