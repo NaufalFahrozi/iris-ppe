@@ -1,11 +1,11 @@
-"""Uji firmware di laptop, tanpa board: source firmware dikompilasi g++ dengan tiruan Arduino (mock/) dan jam simulasi.
+"""Uji firmware di laptop, tanpa board: source firmware dikompilasi g++ dengan mock Arduino (mock/) dan jam simulasi.
 
     .venv\\Scripts\\python firmware/test/host/run_host.py                    # semua uji perilaku
-    .venv\\Scripts\\python firmware/test/host/run_host.py --base a82e9d9     # bandingkan jejak dengan commit lama
+    .venv\\Scripts\\python firmware/test/host/run_host.py --base a82e9d9     # bandingkan trace dengan commit lama
     .venv\\Scripts\\python firmware/test/host/run_host.py --rev a82e9d9      # uji perilaku pada commit lama ("sebelum")
 
 --base menjalankan skenario yang sama (termasuk skenario acak dengan seed tetap) pada dua versi, lalu membandingkan
-semua keluarannya: log Serial, payload MQTT, pin LED dan buzzer, servo, dan isi OLED beserta waktunya.
+semua output-nya: log Serial, payload MQTT, pin LED dan buzzer, servo, dan isi OLED beserta waktunya.
 
 Yang TIDAK dibuktikan di sini: TLS dan WiFi asli, waktu nyata, listrik, dan perangkat fisik. Itu tetap diuji di board.
 Butuh g++ dan library ArduinoJson dari PlatformIO (jalankan `pio pkg install -d firmware` sekali).
@@ -65,7 +65,7 @@ def build(src: Path, exe: Path, flags=(TEST_INPUTS,)) -> Path:
 
 
 def current_source(dest: Path) -> Path:
-    # secrets.h sengaja tidak ikut: jejak uji tidak boleh memuat SSID asli
+    # secrets.h sengaja tidak ikut: trace uji tidak boleh memuat SSID asli
     shutil.copytree(FW / "src", dest, ignore=shutil.ignore_patterns("secrets.h", "local_broker.h"))
     return dest
 
@@ -217,18 +217,18 @@ def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool, s
         i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
         if bad <= 5:
             print(f"BEDA {name} baris {i}:\n  lama: {(a[i:i + 1] or ['(habis)'])[0][:300]}\n  baru: {(b[i:i + 1] or ['(habis)'])[0][:300]}")
-    print(f"{len(cases)} skenario, {lines} baris jejak, {states} perpindahan state: "
+    print(f"{len(cases)} skenario, {lines} baris trace, {states} perpindahan state: "
           + ("semua sama persis" if not bad else f"{bad} skenario berbeda"))
     return bad
 
 
-# ---------- Pembaca jejak untuk uji perilaku ----------
+# ---------- Pembaca trace untuk uji perilaku ----------
 def events(trace):
     out = []
     for x in trace:
         m = re.match(r"(\d+) PUB \S+/event - (.*)", x)
         if m:
-            out.append((int(m[1]), re.search(r'"type":"(\w+)"', m[2])[1]))  # tahan payload rusak
+            out.append((int(m[1]), re.search(r'"type":"(\w+)"', m[2])[1]))  # tahan payload malformed
     return out
 
 
@@ -248,7 +248,7 @@ def servo_opened(trace):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", help="commit pembanding; tanpa ini hanya uji perilaku")
-    ap.add_argument("--rev", help="jalankan uji perilaku pada commit ini, bukan pada berkas sekarang")
+    ap.add_argument("--rev", help="jalankan uji perilaku pada commit ini, bukan pada file sekarang")
     ap.add_argument("--seeds", type=int, default=300, help="jumlah skenario acak untuk --base")
     ap.add_argument("--gate-only", action="store_true",
                     help="untuk --base: hanya mode gerbang (mode zona sengaja berubah sejak Stage 4)")

@@ -1,7 +1,7 @@
-"""Siapkan berkas untuk proyek di wokwi.com (link pengumpulan) dari firmware PlatformIO.
+"""Siapkan file untuk proyek di wokwi.com (link pengumpulan) dari firmware PlatformIO.
 
 Hasil: firmware/wokwi-web/ berisi sketch.ino (= main.cpp), modul .h/.cpp lain, diagram.json, dan libraries.txt.
-Isi tiap berkas ditempel ke tab dengan nama yang sama di editor wokwi.com.
+Isi tiap file ditempel ke tab dengan nama yang sama di editor wokwi.com.
 
 Pemakaian (dari root repo): .venv\\Scripts\\python firmware/export_wokwi_web.py
 """
@@ -15,7 +15,7 @@ OUT = FW / "wokwi-web"
 
 
 def main() -> None:
-    shutil.rmtree(OUT, ignore_errors=True)  # buang berkas dari ekspor lama supaya tidak ikut tertempel
+    shutil.rmtree(OUT, ignore_errors=True)  # buang file dari ekspor lama supaya tidak ikut tertempel
     OUT.mkdir()
     for src in sorted((FW / "src").glob("*.*")):
         if not src.name.startswith(("secrets", "local_broker")):  # WiFi dan password tidak pernah ikut

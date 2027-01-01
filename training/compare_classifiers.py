@@ -6,13 +6,13 @@
 
 Aturan main:
 - Daftar calon di candidates() ditetapkan sebelum skornya dilihat; semua hasilnya dicatat, termasuk yang kalah.
-- Calon dipilih dari F1 makro validasi silang berkelompok per segmen, hanya di data latih fold itu (nested). Skor uji
+- Calon dipilih dari F1 macro cross-validation berkelompok per segmen, hanya di training set fold itu (nested). Skor uji
   tidak pernah dipakai memilih.
-- Data uji Stage 3 (7 segmen) sudah pernah dilihat waktu Stage 3, jadi angkanya di sini bukan uji buta.
-- Rentang 95% dari bootstrap per SEGMEN (training/classifier_eval.py).
+- Test set Stage 3 (7 segmen) sudah pernah dilihat waktu Stage 3, jadi angkanya di sini bukan blind test.
+- confidence interval 95% dari bootstrap per SEGMEN (training/classifier_eval.py).
 
 Hasil: docs/assets/classifier-stage4/ (results.json, tables.md, grafik) dan model pilihan CV di models/ppe-clf-stage4.joblib.
-Model bawaan pipeline (models/ppe-clf.joblib) tidak disentuh.
+Model default pipeline (models/ppe-clf.joblib) tidak disentuh.
 """
 
 import argparse
@@ -132,13 +132,13 @@ def fit_candidate(name, X, y, seg):
 
 
 def proba(model, X) -> np.ndarray:
-    """Probabilitas dengan urutan kolom CLASSES; kelas yang tidak ada di data latih bernilai 0."""
+    """Probabilitas dengan urutan kolom CLASSES; kelas yang tidak ada di training set bernilai 0."""
     p, cls = model.predict_proba(X), list(model.classes_)
     return np.column_stack([p[:, cls.index(c)] if c in cls else np.zeros(len(X)) for c in CLASSES])
 
 
 def cv_score(name, X, y, seg, repeats: int) -> float | None:
-    """F1 makro validasi silang per segmen (prediksi luar-fold digabung), rata-rata beberapa pengacakan fold."""
+    """F1 macro cross-validation per segmen (prediksi luar-fold digabung), rata-rata beberapa shuffle fold."""
     n_splits = min(5, pd.DataFrame({"y": y, "s": seg}).groupby("y")["s"].nunique().min())
     if n_splits < 2:
         return None
@@ -183,7 +183,7 @@ def group_folds(groups) -> list[tuple[np.ndarray, np.ndarray]]:
 
 
 def summarize(df, run) -> dict:
-    """Skor per frame dan setelah penghalusan live, untuk semua calon, prosedur nested, dan aturan geometri."""
+    """Skor per frame dan setelah smoothing live, untuk semua calon, prosedur nested, dan aturan geometri."""
     d = df.iloc[run["rows"]].reset_index(drop=True)
     y, seg = d["label"].to_numpy(dtype=object), d["segment"].to_numpy(dtype=object)
     arr = np.array(CLASSES, dtype=object)
@@ -222,7 +222,7 @@ def _temper(p, t):
 
 
 def calibration(df, p_out) -> dict:
-    """Temperature scaling untuk LR Stage 3. Suhu dicari dari prediksi luar-fold di data latih tiap fold luar."""
+    """Temperature scaling untuk LR Stage 3. Suhu dicari dari prediksi luar-fold di training set tiap fold luar."""
     X = df[MODEL_FEATURES].to_numpy(dtype=float)
     y, seg = df["label"].to_numpy(dtype=object), df["segment"].to_numpy(dtype=object)
     q, temps = np.zeros_like(p_out), []
@@ -238,7 +238,7 @@ def calibration(df, p_out) -> dict:
             "after": {"log_loss": round(_logloss(q, y), 3), "ece": round(_ece(q, y), 3)}}
 
 
-# ---------------------------------------------------------------- keluaran
+# ---------------------------------------------------------------- output
 
 def ci(v) -> str:
     return f"{v[0]:.3f} s.d. {v[1]:.3f}".replace(".", ",").replace("s,d,", "s.d.")
@@ -249,7 +249,7 @@ def num(v) -> str:
 
 
 def score_rows(s: dict, names: list[str], label) -> list[str]:
-    rows = ["| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs "
+    rows = ["| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs "
             "Stage 3 (95%) |", "|---|---|---|---|---|---|---|"]
     for n in names:
         r = s[n]
@@ -273,7 +273,7 @@ def plot_forest(evals: dict, path: Path) -> None:
     ax.set_yticks(range(len(evals)), [t for t, _ in evals.values()])
     ax.invert_yaxis()
     ax.set_xlim(0, 1.08)
-    ax.set_xlabel("F1 makro per frame (garis = rentang 95% bootstrap per segmen)")
+    ax.set_xlabel("F1 macro per frame (garis = CI 95% bootstrap per segmen)")
     ax.grid(axis="x", color="#e6e6e6")
     ax.set_axisbelow(True)
     for side in ("top", "right", "left"):
@@ -287,7 +287,7 @@ def plot_forest(evals: dict, path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data", default="data/ppe-clf/raw/sesi[12].csv", help="glob CSV mentah (bawaan: data Stage 3)")
+    ap.add_argument("--data", default="data/ppe-clf/raw/sesi[12].csv", help="glob CSV mentah (default: data Stage 3)")
     ap.add_argument("--person-map", type=Path, default=ce.PERSON_MAP)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", default="", help="uji sebagian calon saja, pisahkan dengan koma (cepat)")
@@ -321,7 +321,7 @@ def main() -> None:
     train, test, _ = split(clean(load(args.data), 0.4)[0], 0.2, SEED)
     both = pd.concat([train, test], ignore_index=True)
     run = nested(both, [(np.arange(len(train)), np.arange(len(train), len(both)))], names, args.jobs, repeats=5)
-    which = "Data uji Stage 3" if args.data == ap.get_default("data") else "Split train_classifier.py"
+    which = "Test set Stage 3" if args.data == ap.get_default("data") else "Split train_classifier.py"
     evals["stage3_split"] = (f"{which} ({test['segment'].nunique()} segmen)", summarize(both, run))
     print(f"[1/5] split Stage 3 selesai, terpilih {run['chosen'][0]} ({time.time() - t0:.0f} s)", flush=True)
 
@@ -348,7 +348,7 @@ def main() -> None:
     save(picked)
 
     seg_eval = evals["segment"][1]
-    # Penghalusan lebih panjang + kalibrasi memakai prediksi luar-fold LR Stage 3
+    # Smoothing lebih panjang + kalibrasi memakai prediksi luar-fold LR Stage 3
     X_df = seg_eval["_d"]
     run_lr = np.zeros((len(df), 4))
     for tr, te in group_folds(seg):
@@ -399,14 +399,14 @@ def write_tables(path: Path, r: dict) -> None:
          "CPU). Penjelasan dan kesimpulannya ada di [README.md](README.md).", ""]
     for key, e in r["evaluations"].items():
         L += [f"## {e['title']}", "", f"{e['n_segments']} segmen, {e['n_rows']} baris.", ""]
-        for kind, t in (("frame", "Per frame"), ("live", "Setelah penghalusan 1 s seperti pipeline live")):
+        for kind, t in (("frame", "Per frame"), ("live", "Setelah smoothing 1 s seperti pipeline live")):
             L += [f"**{t}**", "", *score_rows(e["scores"][kind], list(main_names), main_names.get), ""]
         picks = pd.Series(e["chosen"]).value_counts()
         L += ["Calon yang dipilih CV dalam: " + ", ".join(f"`{n}` {c}x" for n, c in picks.items()) + ".", ""]
-    L += ["## Semua calon yang dicoba", "", "F1 makro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = "
+    L += ["## Semua calon yang dicoba", "", "F1 macro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = "
           "diagnostik, tidak dipakai memilih.", ""]
     cols = [k for k in r["evaluations"]]
-    L += ["| Calon | Keterangan | CV 21 segmen latih | " + " | ".join(r["evaluations"][k]["title"] for k in cols)
+    L += ["| Calon | Keterangan | CV 21 segmen train | " + " | ".join(r["evaluations"][k]["title"] for k in cols)
           + " | CV 28 segmen |", "|---|---|---|" + "---|" * (len(cols) + 1)]
     inner = r["evaluations"]["stage3_split"]["inner"][0]
     for n in sorted(r["candidates"], key=lambda n: -inner[n]):
@@ -427,7 +427,7 @@ def write_tables(path: Path, r: dict) -> None:
     L += ["", "## Kalibrasi LR Stage 3 (satu segmen disisihkan)", "", "| | Log loss | ECE |", "|---|---|---|",
           f"| Asli | {num(c['before']['log_loss'])} | {num(c['before']['ece'])} |",
           f"| Temperature scaling (T median {num(c['temperature_median'])}) | {num(c['after']['log_loss'])} | "
-          f"{num(c['after']['ece'])} |", "", "## Lebar jendela penghalusan (satu segmen disisihkan)", "",
+          f"{num(c['after']['ece'])} |", "", "## Lebar window smoothing (satu segmen disisihkan)", "",
           "| Jendela | Aturan geometri | LR Stage 3 |", "|---|---|---|"]
     for w, v in r["smoothing_window_f1"].items():
         L.append(f"| {w.replace('.', ',')} s | {num(v['rule'])} | {num(v[STAGE3])} |")

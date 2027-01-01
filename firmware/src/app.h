@@ -23,7 +23,7 @@ struct App {
 };
 extern App app;
 
-// Aliran pesan deteksi, terpisah dari App: sambung ulang dan pindah mode tidak boleh menghapus masa tahan.
+// Stream pesan deteksi, terpisah dari App: sambung ulang dan pindah mode tidak boleh menghapus masa tahan.
 struct Flow {
   bool started = false;               // sudah pernah menerima deteksi; lastMs baru berlaku setelah ini
   unsigned long lastMs = 0;

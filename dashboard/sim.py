@@ -3,9 +3,9 @@
 Isinya meniru payload asli (docs/design.md bagian 5) untuk dua node:
   gate1 : orang datang ke gerbang -> GRANTED / DENIED / IDLE
   zoneA : pekerja di zona -> NORMAL -> WARNING (3 s) -> ALARM (8 s) -> cleared
-Ditambah heartbeat server, prediksi classifier (detection.prediction), kecerahan frame kamera
+Ditambah heartbeat server, prediksi classifier (detection.prediction), brightness frame kamera
 (detection.frame_brightness), dan alasan model (topic explain).
-Label & ambang sama dengan firmware/src/config.h supaya tampilan simulasi = tampilan asli.
+Label & threshold sama dengan firmware/src/config.h supaya tampilan simulasi = tampilan asli.
 
 `scene` menahan satu keadaan (dipilih di sidebar), berguna untuk latihan demo; "auto" menjalankan SCRIPT.
 """
@@ -233,7 +233,7 @@ class Simulator:
         return round((i + 0.5) / count + 0.02 * math.sin(now / 3 + i * 2), 3)
 
     def _brightness(self, node, now):
-        """Kecerahan frame kamera contoh (0..1): zona sedikit lebih redup, naik-turun pelan seperti awan/lampu."""
+        """Brightness frame kamera contoh (0..1): zona sedikit lebih redup, naik-turun pelan seperti awan/lampu."""
         if self.scene == DARK:
             return round(0.05 + random.uniform(-0.01, 0.01), 3)
         base = 0.55 if node.startswith("gate") else 0.40

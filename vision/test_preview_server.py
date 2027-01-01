@@ -43,7 +43,7 @@ def with_server(fn, **kw):
 def test_no_encoding_without_viewer():
     def run(p):
         assert not p.wants_frame()
-        assert get(p.port)[0].status == 503  # permintaan pertama: belum ada frame, tapi penonton tercatat
+        assert get(p.port)[0].status == 503  # request pertama: belum ada frame, tapi penonton tercatat
         assert p.wants_frame()
     with_server(run)
 

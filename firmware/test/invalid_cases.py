@@ -1,4 +1,4 @@
-"""Daftar pesan `detection` yang rusak atau tidak masuk akal, dipakai bersama oleh uji laptop (host/test_behavior.py)
+"""Daftar pesan `detection` yang malformed atau tidak masuk akal, dipakai bersama oleh uji laptop (host/test_behavior.py)
 dan uji board (invalid_board.py), supaya keduanya menguji hal yang sama.
 
 Harapan per pesan:

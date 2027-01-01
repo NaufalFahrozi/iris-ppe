@@ -1,4 +1,4 @@
-"""Unduh SH17 dari Kaggle lalu buat subset IRIS (person, head, helmet, safety-vest).
+"""Download SH17 dari Kaggle lalu buat subset IRIS (person, head, helmet, safety-vest).
 
 Gambar dibaca langsung dari zip, di-resize (sisi terpanjang <= --max-side), dan label
 di-remap ke skema IRIS. Tidak ada ekstraksi penuh, karena SH17 ~14 GB.
@@ -30,7 +30,7 @@ IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 
 def download(dest: Path) -> None:
-    """Unduh zip SH17 (tanpa ekstrak) memakai library resmi `kaggle`."""
+    """Download zip SH17 (tanpa ekstrak) memakai library resmi `kaggle`."""
     load_dotenv()
     if not (os.getenv("KAGGLE_API_TOKEN") or (os.getenv("KAGGLE_USERNAME") and os.getenv("KAGGLE_KEY"))):
         raise SystemExit("Isi KAGGLE_API_TOKEN atau KAGGLE_USERNAME + KAGGLE_KEY di .env")
@@ -114,7 +114,7 @@ def prepare(zip_path: Path, out_root: Path, max_side: int, workers: int) -> None
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--download", action="store_true", help="unduh zip dari Kaggle dulu")
+    ap.add_argument("--download", action="store_true", help="download zip dari Kaggle dulu")
     ap.add_argument("--zip", type=Path, default=Path("datasets/raw/sh17.zip"))
     ap.add_argument("--out", type=Path, default=Path("datasets/sh17-iris"))
     ap.add_argument("--max-side", type=int, default=1024)

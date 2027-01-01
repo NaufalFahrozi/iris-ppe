@@ -28,7 +28,7 @@ matikan dulu kamera titik itu di dashboard.
 .venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show
 ```
 
-`--source` menerima nama kamera (cukup sebagian, asal khas), nomornya, berkas video, atau alamat stream. Pakai nama:
+`--source` menerima nama kamera (cukup sebagian, asal khas), nomornya, file video, atau alamat stream. Pakai nama:
 nomornya bergeser tiap ada kamera yang dicolok atau dicabut. Tambahkan `--preview-port 8765` kalau gambarnya mau tampil di
 dashboard (hanya di laptop ini).
 
@@ -80,22 +80,22 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Untuk apa | Perintah (dari root repo) |
 |---|---|
 | Simulator server vision (tanpa kamera) | `.venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo` |
-| Cek kabel rakitan: semua keluaran menyala bergiliran, tanpa WiFi dan kamera | `pio run -d firmware -e esp32cek -t upload` |
+| Cek kabel rakitan: semua output menyala bergiliran, tanpa WiFi dan kamera | `pio run -d firmware -e esp32cek -t upload` |
 | Build firmware versi Wokwi | `cd firmware` lalu `pio run -e wokwi` |
 | Ekspor proyek wokwi.com | `.venv\Scripts\python firmware/export_wokwi_web.py`, lalu tempel isi `firmware/wokwi-web/` ke editor |
 | Tes otomatis | `vision/test_*.py`, `training/test_person_split.py`, `dashboard/test_*.py`, masing-masing dengan `.venv\Scripts\python` |
-| Firmware di ESP32 tiruan (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
+| Firmware di ESP32 virtual (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
 | Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
 | Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Bawaannya 0,7, supaya rambut gelap tidak dikira helm |
 | Palang tertahan dan layar menulis LAMPU | Gambar terlalu gelap (di bawah 0,08). Nyalakan lampu. Kalau memang mau dimatikan, tambahkan `--min-light 0` |
-| Webcam cuma memberi 15 gambar baru per detik | Biasanya karena ruangan kurang terang. Tambah lampu. `--exposure -5` mengunci eksposur supaya kembali ±30, tetapi gambarnya jauh lebih gelap, jadi hanya untuk tempat yang terang sekali |
+| Webcam cuma memberi 15 gambar baru per detik | Biasanya karena ruangan kurang terang. Tambah lampu. `--exposure -5` mengunci exposure supaya kembali ±30, tetapi gambarnya jauh lebih gelap, jadi hanya untuk tempat yang terang sekali |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |
 
 Panduan uji dan demo langkah demi langkah ada di [docs/demo-runbook.md](demo-runbook.md).
 
 Satu hal yang perlu diingat: satu node cukup dilayani **satu** server vision. Kalau dua laptop sama-sama menjalankan
-`--node gate1`, ESP32 akan menerima dua aliran deteksi yang saling bertentangan. Laptop lain cukup membuka dashboard
+`--node gate1`, ESP32 akan menerima dua stream deteksi yang saling bertentangan. Laptop lain cukup membuka dashboard
 (boleh banyak sekaligus) atau memakai node lain, misalnya `--node zoneA`.
 
 </details>

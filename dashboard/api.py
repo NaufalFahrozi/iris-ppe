@@ -3,13 +3,13 @@
     GET  /iris/config                        titik yang ada, mode awal, dan boleh tidaknya mengendalikan
     GET  /iris/stream?node=gate1&mode=live   keadaan terbaru, didorong tiap ada pesan masuk (Server-Sent Events)
     GET  /iris/recap?span=30&where=semua     isi halaman Rekap K3
-    GET  /iris/csv/event | /iris/csv/jam     unduhan CSV dengan saringan yang sama
+    GET  /iris/csv/event | /iris/csv/jam     download CSV dengan filter yang sama
     GET  /iris/model                         isi halaman Model; /iris/model/laporan = metrics.md
     GET  /iris/cameras                       kamera yang tercolok di laptop ini
     POST /iris/camera {"node","camera"}      menyalakan, mengganti, atau mematikan (null) kamera satu titik
     POST /iris/reset  {"node","mode"}        mendiamkan buzzer
     POST /iris/scene  {"scene"}              menahan satu keadaan di mode simulasi
-    GET  /iris/ui/...                        berkas tampilan (dashboard/ui)
+    GET  /iris/ui/...                        file tampilan (dashboard/ui)
 
 Dari perangkat lain semuanya hanya bisa dilihat, dan daftar kameranya tidak dikirim. Semua POST hanya diterima dari browser di laptop ini.
 """
@@ -65,7 +65,7 @@ class Api:
         self._stopping = None
 
     def _watch_stop(self):
-        """Tutup semua aliran begitu server diminta berhenti. Tanpa ini uvicorn menunggu browser yang masih terbuka,
+        """Tutup semua stream begitu server diminta berhenti. Tanpa ini uvicorn menunggu browser yang masih terbuka,
         jadi Ctrl+C terlihat tidak berbuat apa-apa."""
         if self._stopping is not None or threading.current_thread() is not threading.main_thread():
             return
@@ -79,7 +79,7 @@ class Api:
                     before(num, frame)
                 signal.signal(sig, stop)
 
-    # ---- Pembacaan permintaan ----
+    # ---- Pembacaan request ----
     def _mode(self, request, value) -> str:
         """Perangkat lain selalu mengikuti mode server: memilih sumber data bisa menyalakan sambungan broker atau simulator."""
         return value if value in MODES and is_local(request) else "sim" if self.hub.opt.sim else "live"
@@ -247,7 +247,7 @@ class Api:
 
 
 class UiFiles(StaticFiles):
-    """Browser selalu bertanya dulu apakah berkasnya berubah, supaya versi lama tidak menempel setelah diperbarui."""
+    """Browser selalu bertanya dulu apakah file-nya berubah, supaya versi lama tidak menempel setelah diperbarui."""
 
     def file_response(self, *args, **kwargs):
         response = super().file_response(*args, **kwargs)

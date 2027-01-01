@@ -38,7 +38,7 @@ def synthetic(persons: list[str], takes_each: int = 2, rows: int = 25, seed: int
 
 
 def run(d: Path, *args) -> str:
-    """Jalankan train_classifier.main() dengan keluaran di folder sementara. Kembalikan pesan kalau skrip menolak jalan."""
+    """Jalankan train_classifier.main() dengan output di folder sementara. Kembalikan pesan kalau skrip menolak jalan."""
     argv = ["train_classifier.py", "--data", str(d / "*.csv"), "--out-dir", str(d / "out"), "--out-model",
             str(d / "m.joblib"), "--clean-csv", str(d / "clean" / "c.csv"), *args]
     with patch.object(sys, "argv", argv):
@@ -54,7 +54,7 @@ def test_refuses_without_person_information():
         d = Path(t)
         synthetic(["A", "B"]).drop(columns="person").to_csv(d / "lama.csv", index=False)
         msg = run(d, "--holdout-person", "B", "--person-map", str(d / "tidak_ada.csv"))
-        assert "berkas pemetaan orang tidak ada" in msg, msg
+        assert "file pemetaan orang tidak ada" in msg, msg
         (d / "peta").mkdir()
         half = d / "peta" / "peta.csv"
         half.write_text("segment,person,evidence\ns-01,A,x\ns-02,,belum jelas\n", encoding="utf-8")
@@ -91,7 +91,7 @@ def test_map_and_column_can_be_mixed():
         assert r["folds"] == 2 and r["segments"] == 15  # 1 segmen tanpa keterangan dibuang
         clash = m.read_text(encoding="utf-8") + f"{new['segment'].iloc[0]},A\n{segs[-1]},A\n"
         m.write_text(clash, encoding="utf-8")
-        assert "berbeda dengan berkas pemetaan" in run(d, "--leave-one-out", "person", "--person-map", str(m))
+        assert "berbeda dengan file pemetaan" in run(d, "--leave-one-out", "person", "--person-map", str(m))
 
 
 def test_either_or_segments_train_only_when_neither_is_tested():
@@ -143,7 +143,7 @@ def test_metrics_match_sklearn_and_bootstrap_is_per_segment():
     assert abs(m["accuracy"] - accuracy_score(y, p)) < 1e-12
     b = ce.segment_bootstrap(y, {"ref": y, "p": p}, seg, reference="ref")
     lo, hi = b["p"]["accuracy"]
-    assert lo <= 0.875 and hi == 1.0  # tarikan bisa berisi 0 atau >= 2 kali segmen yang salah
+    assert lo <= 0.875 and hi == 1.0  # resample bisa berisi 0 atau >= 2 kali segmen yang salah
     assert b["ref"]["accuracy"] == [1.0, 1.0] and b["p"]["diff_f1"][1] <= 0
 
 

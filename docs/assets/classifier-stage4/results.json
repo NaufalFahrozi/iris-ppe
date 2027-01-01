@@ -53,7 +53,7 @@
  "picked": "split_own_geo",
  "evaluations": {
   "stage3_split": {
-   "title": "Data uji Stage 3 (7 segmen)",
+   "title": "Test set Stage 3 (7 segmen)",
    "n_rows": 714,
    "n_segments": 7,
    "chosen": [

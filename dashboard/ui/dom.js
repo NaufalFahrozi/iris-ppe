@@ -1,4 +1,4 @@
-// Pembantu DOM, bentuk papan bayangan APD (sesuai d/iris.js), dan lembar dialog (<dialog>).
+// Helper DOM, bentuk papan bayangan APD (sesuai d/iris.js), dan drawer dialog (<dialog>).
 // Semua teks dari MQTT atau server selalu masuk lewat text(), tidak pernah lewat innerHTML.
 
 export const APD_NAME = { helmet: "helm", vest: "rompi" };
@@ -71,7 +71,7 @@ export function vestSilhouettePath() {
   return SHAPES.vest.sil;
 }
 
-// Lembar samping (<dialog>) yang aman: judul selalu lewat text(), isi dan kaki berupa node DOM.
+// Drawer (<dialog>) yang aman: judul selalu lewat text(), isi dan footer berupa node DOM.
 export function openDrawer(host, { title, body, footer = null }) {
   let d = host.querySelector("dialog.lembar");
   if (!d) {

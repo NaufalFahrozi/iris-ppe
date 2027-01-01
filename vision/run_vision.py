@@ -8,7 +8,7 @@ Contoh (dari root repo):
 
 Stage 3: keputusan patuh/tidak per orang dibuat classifier scikit-learn (models/ppe-clf.joblib) dari fitur deteksi YOLO.
 Jika file model belum ada, otomatis memakai aturan geometri compliance.py (model = "rule").
-Kecerahan frame kamera (frame_brightness, 0..1) ikut dikirim dan direkam sebagai data kondisi cahaya; IRIS tidak
+Brightness frame kamera (frame_brightness, 0..1) ikut dikirim dan direkam sebagai data kondisi cahaya; IRIS tidak
 memakai sensor cahaya terpisah.
     # rekam dataset berlabel (lihat docs/panduan-rekam-dataset.md); tombol 1-4 ganti label, 0 jeda
     .venv\\Scripts\\python vision/run_vision.py --source 0 --node gate1 --show --log-csv data/ppe-clf/raw/sesi01.csv
@@ -38,7 +38,7 @@ from preview_server import open_preview
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 OWN_FRAMES = Path(__file__).resolve().parents[1] / "datasets" / "iris-sendiri"
 MIN_PUBLISH_GAP_S = 0.05  # perubahan kelas dikirim saat itu juga, tapi tidak lebih rapat dari ini
-QUIET_S = 5.0  # kamera tidak memberi gambar maupun galat selama ini = dilaporkan hilang ke dashboard
+QUIET_S = 5.0  # kamera tidak memberi gambar maupun error selama ini = dilaporkan hilang ke dashboard
 
 
 def parse_roi(text: str | None):
@@ -84,7 +84,7 @@ def center_x(box, w) -> float:
 
 
 def preview_marks(persons, states, inside, w, h) -> list[dict]:
-    """Kotak dan status orang di frame yang sama dengan gambar pratinjau, supaya tandanya tidak tertinggal."""
+    """Kotak dan status orang di frame yang sama dengan gambar preview, supaya tandanya tidak tertinggal."""
     return [{"id": tid, "box": [round(v, 3) for v in (box.x1 / w, box.y1 / h, box.x2 / w, box.y2 / h)],
              "helmet": st["helmet"], "vest": st["vest"], "s": round(st["violation_s"], 1),
              "in": bool(ok), "wait": not (st["confirmed"] and st["settled"])}
@@ -97,16 +97,16 @@ def main() -> None:
     ap.add_argument("--source", default="0", help="nama kamera (lihat vision/cameras.py), nomornya, path video/folder gambar, atau URL stream")
     ap.add_argument("--node", default="gate1", help="gate1 / zoneA (harus sama dengan firmware)")
     ap.add_argument("--roi", default=None, help='poligon ROI ternormalisasi, mis. "0,0.4;1,0.4;1,1;0,1" (gerbang)')
-    ap.add_argument("--conf", type=float, default=0.4, help="ambang person")
+    ap.add_argument("--conf", type=float, default=0.4, help="threshold person")
     ap.add_argument("--conf-helmet", type=float, default=0.3)
-    # ambang run 3: rompi = conf F1-optimal (0,42-0,45 di val/test); helm sengaja lebih rendah dari F1-optimal (0,4)
-    # karena helm gelap di video uji keyakinannya 0,3-0,4 dan voting 1 s meredam deteksi palsu
+    # threshold run 3: rompi = conf F1-optimal (0,42-0,45 di val/test); helm sengaja lebih rendah dari F1-optimal (0,4)
+    # karena helm gelap di video uji confidence-nya 0,3-0,4 dan voting 1 s meredam deteksi palsu
     ap.add_argument("--conf-vest", type=float, default=0.4)
     ap.add_argument("--helmet-bright", type=float, default=0.7, help="helm harus seterang ini dibanding rata-rata gambar; 0 = mati")
     ap.add_argument("--min-light", type=float, default=MIN_LIGHT,
-                    help="palang ditahan selama kecerahan gambar (0..1) di bawah ini; 0 = mati, palang mengikuti hasil kamera saja")
+                    help="palang ditahan selama brightness gambar (0..1) di bawah ini; 0 = mati, palang mengikuti hasil kamera saja")
     ap.add_argument("--exposure", type=float, default=None,
-                    help="kunci eksposur webcam, mis. -5; bawaan otomatis (lebih terang, tapi bisa turun ke 15 FPS di ruangan redup)")
+                    help="kunci exposure webcam, mis. -5; default otomatis (lebih terang, tapi bisa turun ke 15 FPS di ruangan redup)")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--rate", type=float, default=5.0,
                     help="publish detection per detik selama kelas tidak berubah; perubahan kelas dikirim langsung")
@@ -118,7 +118,7 @@ def main() -> None:
     ap.add_argument("--debug-every", type=int, default=30)
     ap.add_argument("--loop", type=int, default=1, help="khusus pengujian: putar file video N kali berturut-turut")
     ap.add_argument("--classifier", type=Path, default=DEFAULT_MODEL,
-                    help="bundel classifier sklearn; jika file tidak ada, pakai aturan geometri")
+                    help="bundle classifier sklearn; jika file tidak ada, pakai aturan geometri")
     ap.add_argument("--no-classifier", action="store_true", help="paksa aturan geometri (pembanding)")
     ap.add_argument("--log-csv", type=Path, default=None, help="rekam fitur + label ke CSV (dataset classifier)")
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
@@ -128,7 +128,7 @@ def main() -> None:
                     help="saat merekam, simpan juga foto mentah 1 per detik ke datasets/iris-sendiri/ (tidak ikut git); minta izin orangnya")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
     ap.add_argument("--preview-port", type=int, default=None,
-                    help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); bawaan mati")
+                    help="tampilkan kamera di dashboard lewat 127.0.0.1:<port> (mis. 8765); default mati")
     ap.add_argument("--supervised", action="store_true",
                     help="dipakai dashboard: lapor keadaan kamera di stdout dan berhenti saat stdin ditutup")
     args = ap.parse_args()
@@ -166,7 +166,7 @@ def main() -> None:
     last_change = None  # keputusan terakhir yang dikirim
     summary: dict[int, dict] = {}  # status terakhir per track ID (ringkasan akhir)
     t_prev = time.time()
-    # Model dijalankan dengan ambang terendah, lalu disaring per kelas (helm/rompi boleh lebih rendah dari person)
+    # Model dijalankan dengan threshold terendah, lalu disaring per kelas (helm/rompi boleh lebih rendah dari person)
     min_conf = {PERSON: args.conf, HELMET: args.conf_helmet, VEST: args.conf_vest}
     track_args = dict(persist=True, tracker="bytetrack.yaml", conf=min(min_conf.values()), imgsz=args.imgsz, verbose=False)
     live = is_camera or "://" in source
@@ -177,7 +177,7 @@ def main() -> None:
         fed = time.monotonic()
         while live and not (boss and boss.stop.is_set()):
             item = camera.get()
-            quiet = time.monotonic() - fed > QUIET_S  # driver bisa menggantung tanpa memberi galat
+            quiet = time.monotonic() - fed > QUIET_S  # driver bisa menggantung tanpa memberi error
             if boss and not item and (camera.problem or quiet):
                 boss.report(camera.problem or "hilang")
             if item:  # tanpa frame baru: tidak ada heartbeat, ESP32 masuk FAULT sendiri

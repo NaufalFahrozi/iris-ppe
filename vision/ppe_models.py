@@ -1,6 +1,6 @@
 """Estimator tambahan untuk calon classifier Stage 4 (dilatih training/compare_classifiers.py).
 
-Ditaruh di vision/ supaya bundel joblib yang memakainya bisa dibuka run_vision.py. Semua estimator menerima 17 kolom
+Ditaruh di vision/ supaya bundle joblib yang memakainya bisa dibuka run_vision.py. Semua estimator menerima 17 kolom
 MODEL_FEATURES dengan urutan aslinya, jadi antarmukanya sama dengan model Stage 3 (predict_proba + classes_).
 """
 
@@ -36,7 +36,7 @@ def rule_flags(X) -> tuple[np.ndarray, np.ndarray]:
 class GeometryFeatures(TransformerMixin, BaseEstimator):
     """17 fitur + skor aturan geometri: helm/rompi terlihat, di dalam zona, jarak ke batas zona, kepala tanpa helm.
 
-    fill_missing: posisi item yang tidak terdeteksi (-1) diganti median data latih, karena untuk model linear angka -1
+    fill_missing: posisi item yang tidak terdeteksi (-1) diganti median training set, karena untuk model linear angka -1
     terbaca sebagai "sangat tinggi", bukan "tidak ada"."""
 
     def __init__(self, fill_missing: bool = False):

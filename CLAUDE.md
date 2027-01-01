@@ -22,7 +22,7 @@ Webcam → laptop: YOLO26m + ByteTrack → 17 fitur per orang → classifier sci
 
 ## Baca sesuai kebutuhan
 
-| Topik | Berkas |
+| Topik | File |
 |---|---|
 | Ringkasan, pemasangan, cara menjalankan | `README.md` |
 | Komponen, GPIO, state machine, payload MQTT, dashboard, classifier | `docs/design.md` |
@@ -50,5 +50,5 @@ Tes vision adalah skrip biasa, bukan pytest. Dashboard dan `vision/sim_publisher
 - Rahasia hanya di `.env` dan `firmware/src/secrets.h`. Jangan commit keduanya, dataset gambar, bobot model (`*.pt`),
   atau video.
 - Angka di dokumen harus berasal dari pengukuran atau sumber yang dikutip. Yang belum diuji ditulis belum diuji.
-- Kalau pin, payload, state, atau ambang berubah, perbarui `docs/design.md` dan catat ujinya di `docs/testing-log.md`.
+- Kalau pin, payload, state, atau threshold berubah, perbarui `docs/design.md` dan catat ujinya di `docs/testing-log.md`.
 - Usulkan dulu ke tim sebelum menambah komponen atau fitur baru.

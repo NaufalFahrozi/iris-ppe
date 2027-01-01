@@ -1,5 +1,5 @@
 // Layar Gerbang dan Zona (mengikuti d/pantau.js, d/gerbang.html, d/zona.html):
-// gambar kamera / foto contoh, papan putusan dengan papan bayangan APD, palang / garis waktu tunggal, dan lembar Rincian.
+// gambar kamera / foto contoh, papan putusan dengan papan bayangan APD, palang / garis waktu tunggal, dan drawer Rincian.
 // Semua kalimat putusan, siapa kurang apa, dan tindakan datang dari view.py; di sini tidak ada aturan keputusan.
 import { duration, APD_NAME, apdNode, html, openDrawer, sync, text } from "./dom.js";
 import { createPreview } from "./preview.js";
@@ -449,7 +449,7 @@ export function createLive(actions) {
         el.style.setProperty("--p", String(Math.min(shown, to) / full));
       }
     };
-    // Alarm yang menyala sebelum detik 8 berarti helm dan rompi sama-sama tidak ada, jadi ambangnya tidak digambar.
+    // Alarm yang menyala sebelum detik 8 berarti helm dan rompi sama-sama tidak ada, jadi threshold-nya tidak digambar.
     // Dihitung server dari kapan alarmnya menyala, bukan dari orang di gambar: orangnya bisa sudah memakai salah satu.
     const early = z.early !== null;
     bar.classList.toggle("langsung", early);
@@ -500,7 +500,7 @@ export function createLive(actions) {
     addRow("Alat", dev.known ? "Tersambung" : (dev.age || "Tidak diketahui"));
     const own = d.inputs?.find((i) => i.node === d.node);
     const cam = own?.state === "gagal" ? null : own?.camera;
-    addRow("Kamera", [cam, d.camera.live ? (d.fps !== null ? `${d.fps} gambar per detik` : "Aktif") : "tidak ada gambar"].filter(Boolean).join(", "));
+    addRow("Kamera", [cam, d.camera.live ? (d.fps !== null ? `${d.fps} FPS` : "Aktif") : "tidak ada gambar"].filter(Boolean).join(", "));
     addRow("Cahaya gambar", d.camera.light ?? "Tidak diketahui");
     addRow("Lampu", dev.known ? `${LED_NAME[dev.led] ?? "Mati"}${dev.blink ? ", berkedip" : ""}` : "Tidak diketahui");
     if (d.mode === "gate") addRow("Palang", dev.known ? (dev.servo ?? "Tidak diketahui") : "Tidak diketahui");
@@ -521,7 +521,7 @@ export function createLive(actions) {
 
     const m = d.model;
     const mh = html(`<h3></h3>`);
-    text(mh, `Tebakan model: ${(m.cls ?? "belum ada data").toLowerCase()}`);
+    text(mh, `Prediksi model: ${(m.cls ?? "belum ada data").toLowerCase()}`);
     body.append(mh);
 
     const ptbl = html(`<table class="angka"><tbody></tbody></table>`);

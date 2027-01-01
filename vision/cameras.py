@@ -23,7 +23,7 @@ BACKEND = cv2.CAP_MSMF if sys.platform == "win32" else cv2.CAP_V4L2 if sys.platf
 class Cam(NamedTuple):
     index: int
     name: str        # yang dipilih orang; berakhiran "(2)" kalau ada kembarannya
-    path: str = ""   # alamat perangkat dari sistem operasi, berbeda untuk tiap kamera dan colokan
+    path: str = ""   # alamat perangkat dari sistem operasi, berbeda untuk tiap kamera dan port
     model: str = ""  # nama asli tanpa akhiran
 
 
@@ -55,7 +55,7 @@ def find_camera(text: str, cameras: list[Cam]) -> Cam | None:
 class NamedCamera:
     """Pembuka satu kamera, dipakai juga saat menyambung ulang. Kalau kameranya tidak ada, hasilnya capture yang tertutup.
 
-    Kamera lain tidak pernah menggantikannya, karena palang akan menilai tempat yang salah. Kamera yang pindah colokan
+    Kamera lain tidak pernah menggantikannya, karena palang akan menilai tempat yang salah. Kamera yang pindah port
     masih dikenali dari namanya, kecuali kalau pernah ada kembarannya: yang tersisa bisa jadi kamera titik lain.
     """
 
@@ -86,7 +86,7 @@ def names_text(cameras: list[Cam]) -> str:
 
 
 def parse_source(text: str) -> tuple[int | str, bool]:
-    """(sumber, kamera atau bukan) dari --source: nomor, alamat stream, berkas/folder, atau nama kamera."""
+    """(sumber, kamera atau bukan) dari --source: nomor, alamat stream, file/folder, atau nama kamera."""
     if text.isdigit():
         return int(text), True
     if "://" in text or Path(text).exists():
@@ -94,7 +94,7 @@ def parse_source(text: str) -> tuple[int | str, bool]:
     found = list_cameras()
     cam = find_camera(text, found)
     if cam is None:
-        raise SystemExit(f"[VISION] kamera atau berkas \"{text}\" tidak ada. Kamera yang terbaca: {names_text(found)}")
+        raise SystemExit(f"[VISION] kamera atau file \"{text}\" tidak ada. Kamera yang terbaca: {names_text(found)}")
     return cam.name, True  # nama lengkap: potongan nama hanya boleh ditebak sekali, di sini
 
 

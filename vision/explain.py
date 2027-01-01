@@ -57,7 +57,7 @@ class LinearExplainer:
         return self.coef[k] * (self.values(row) - self.mean) / self.scale, float(self.intercept[k])
 
     def top(self, row: dict, cls: str) -> list[dict]:
-        """Sumbangan tiap benda, yang terbesar di depan. `value` = keyakinan deteksinya, 0 kalau tidak terlihat."""
+        """Sumbangan tiap benda, yang terbesar di depan. `value` = confidence deteksinya, 0 kalau tidak terlihat."""
         contrib = self.contributions(row, cls)[0]
         if cls != "PATUH" and "PATUH" in self.classes:
             contrib = contrib - self.contributions(row, "PATUH")[0]

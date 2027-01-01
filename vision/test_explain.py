@@ -77,7 +77,7 @@ def test_reasons_are_summed_per_item():
 
 
 def test_missing_item_is_the_main_reason():
-    """Model buatan ini belajar dari keyakinan helm dan rompi, jadi yang hilang harus disebut lebih dulu."""
+    """Model buatan ini belajar dari confidence helm dan rompi, jadi yang hilang harus disebut lebih dulu."""
     ex = LinearExplainer(MODEL, MODEL_FEATURES)
     for item, cls in (("hel", "TANPA_HELM"), ("vest", "TANPA_ROMPI")):
         row = dict(zip(MODEL_FEATURES, map(float, ex.mean)))

@@ -83,10 +83,10 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 ### Tua Delima Sitompul — AI & Backend Engineer
 
 - Dataset: SH17 sebagai utama, ditambah 4 dataset publik; remap kelas, pseudo-label person/head, total 17.313 gambar train.
-- Training YOLO26m (3 run) dan evaluasi: AP per kelas, ambang keyakinan F1, FPS.
-- Pipeline vision: tracking ByteTrack, aturan kepatuhan berbasis posisi kotak, voting 1 detik, timer pelanggaran per
+- Training YOLO26m (3 run) dan evaluasi: AP per kelas, threshold confidence F1, FPS.
+- Pipeline vision: tracking ByteTrack, aturan kepatuhan berbasis posisi bounding box, voting 1 detik, timer pelanggaran per
   orang, ROI gerbang, publisher MQTT dan heartbeat.
-- Sisi data dashboard: langganan MQTT, compliance rate, pencatatan event ke CSV.
+- Sisi data dashboard: subscribe MQTT, compliance rate, pencatatan event ke CSV.
 - Merapikan isi, format, dan versi final laporan .docx.
 - Bagian laporan: computer vision, komunikasi MQTT, dashboard (sisi data).
 - Bukti: `training/`, `vision/`, `dashboard/app.py`, `docs/assets/model/`, `docs/assets/irisan3/`.

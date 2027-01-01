@@ -1,8 +1,8 @@
 """Putar ulang rekaman uji zona 10 Desember lewat firmware lama dan baru, lalu bandingkan alarmnya.
 
-    .venv\\Scripts\\python firmware/test/host/replay_zone.py --rev a82e9d9     # "sebelum" (Stage 3) vs berkas sekarang
+    .venv\\Scripts\\python firmware/test/host/replay_zone.py --rev a82e9d9     # "sebelum" (Stage 3) vs file sekarang
 
-Masukan: pesan detection dan heartbeat asli beserta waktu terimanya. Ini putar ulang di laptop, BUKAN uji board:
+Input: pesan detection dan heartbeat asli beserta waktu terimanya. Ini putar ulang di laptop, BUKAN uji board:
 jeda jaringan ke ESP32 tidak ikut, dan orang di rekaman bereaksi terhadap alarm versi lama.
 Kolom "board saat direkam" adalah event yang benar-benar dikirim ESP32 waktu itu, untuk mengecek ketepatan putar ulang.
 Yang dihitung hanya rentang saat board online (status periodiknya, tiap 5 detik, sampai ke laptop).

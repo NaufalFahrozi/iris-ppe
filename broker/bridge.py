@@ -1,6 +1,6 @@
-"""Jembatan antara broker lokal dan broker publik. Dijalankan local_broker.py run.
+"""Bridge antara broker lokal dan broker publik. Dijalankan local_broker.py run.
 
-Bukan jembatan bawaan Mosquitto, karena yang itu mencari alamat broker publik di thread yang sama dengan pengiriman
+Bukan bridge bawaan Mosquitto, karena yang itu mencari alamat broker publik di thread yang sama dengan pengiriman
 pesan: saat internet mati, semua pesan lokal ikut tertahan selama pencarian. Di sini tiap sisi punya thread sendiri.
 
 - Lokal ke publik: semua topic IRIS.
@@ -36,12 +36,12 @@ class Bridge:
                                    else SubscribeOptions.RETAIN_DO_NOT_SEND)
 
         def on_connect(client, _userdata, _flags, reason, _props=None):
-            print(f"[JEMBATAN] {name}: {'tersambung' if not reason.is_failure else reason}", flush=True)
+            print(f"[BRIDGE] {name}: {'tersambung' if not reason.is_failure else reason}", flush=True)
             if not reason.is_failure:
                 client.subscribe([(t, options) for t in topics])
 
         c.on_connect, c.on_message = on_connect, on_message
-        c.on_disconnect = lambda *_: print(f"[JEMBATAN] {name}: putus, dicoba lagi", flush=True)
+        c.on_disconnect = lambda *_: print(f"[BRIDGE] {name}: putus, dicoba lagi", flush=True)
         if cfg.get("tls"):
             c.tls_set(ca_certs=cfg.get("ca"))
         if cfg.get("username"):

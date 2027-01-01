@@ -257,7 +257,7 @@ def test_camera_routes(app, _api, hub):
         for body in ({"node": "gate9", "camera": "Webcam"}, {"node": ["gate1"]}, {"node": "gate1", "camera": 1}, {}):
             assert c.post("/iris/camera", json=body, headers=hdr).status_code == 400, body
         assert c.post("/iris/camera", json={"node": "gate1", "camera": "Webcam"}).status_code == 403  # tanpa Origin
-        assert len(asked) == count, "permintaan yang ditolak tidak boleh menyentuh kamera"
+        assert len(asked) == count, "request yang ditolak tidak boleh menyentuh kamera"
         # Nama kamera hanya untuk laptop ini, dan tidak ada di mode simulasi
         store, source = hub.get("sim")
         assert [i["node"] for i in _api.live(store, source, "live", "gate1", 1.0, local=True)["inputs"]] == hub.opt.nodes
@@ -298,7 +298,7 @@ def test_style_css_and_font_routes(app, _api, _hub):
     assert "text/css" in r.headers["content-type"]
     assert r.headers.get("cache-control") == "no-cache"
     assert "#7db4c6" in r.text and "#13242c" in r.text and ".kepala" in r.text and ".panel" in r.text
-    assert "font-face" not in r.text  # diabaikan di shadow DOM, jadi huruf dimuat main.js
+    assert "font-face" not in r.text  # diabaikan di shadow DOM, jadi font dimuat main.js
     assert "instrument-sans.woff2" in c.get("/iris/ui/main.js").text
 
     # Local font, license, and sample photo files are served offline under /iris/ui/

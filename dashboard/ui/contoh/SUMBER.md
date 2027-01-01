@@ -6,7 +6,7 @@ diambil oleh kamera IRIS, dan kotak deteksinya diletakkan sesuai posisi orang di
 Semua dari [Pexels](https://www.pexels.com/) dengan [Lisensi Pexels](https://www.pexels.com/license/), dipotong ke
 1280x720. Wajah yang terlihat jelas diburamkan, atau dipilih foto yang membelakangi kamera.
 
-| Berkas | Nomor foto Pexels | Dipakai untuk |
+| File | Nomor foto Pexels | Dipakai untuk |
 |---|---|---|
 | `kosong.jpg` | 9322216 | Area kosong, dan latar kalau susunan orangnya tidak punya foto yang cocok |
 | `lengkap-1.jpg` | 8961126 | Satu orang, lengkap |

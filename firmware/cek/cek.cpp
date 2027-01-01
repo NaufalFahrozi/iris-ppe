@@ -1,6 +1,6 @@
 // IRIS: cek kabel rakitan fisik, tanpa WiFi dan tanpa kamera.
 //   pio run -d firmware -e esp32cek -t upload
-// Semua keluaran dinyalakan bergiliran terus-menerus; namanya tampil di OLED dan Serial (115200). Pin diambil dari
+// Semua output dinyalakan bergiliran terus-menerus; namanya tampil di OLED dan Serial (115200). Pin diambil dari
 // config.h yang sama dengan firmware asli, jadi yang dites memang kabel yang akan dipakai.
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>

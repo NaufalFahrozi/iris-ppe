@@ -1,11 +1,11 @@
-"""Ukur latensi kamera -> aktuator tanpa menganggap jam laptop dan ESP32 sama.
+"""Ukur latency kamera -> aktuator tanpa menganggap jam laptop dan ESP32 sama.
 
     # 1. rekam (firmware env `esp32uji`, prefix terpisah; run_vision menambah nomor urut `seq` di detection)
     set MQTT_TOPIC_PREFIX=sic8-montblanc/uji
     .venv\\Scripts\\python vision/run_vision.py --source 1 --node gate1 --show --trace hasil.jsonl
     # 2. ringkas
     .venv\\Scripts\\python vision/latency.py hasil.jsonl
-    # tanpa board: ESP32 tiruan dengan jam acak, untuk menguji alat ukurnya
+    # tanpa board: ESP32 virtual dengan jam acak, untuk menguji alat ukurnya
     .venv\\Scripts\\python vision/latency.py --fake-node gate1 --seconds 60
 
 Jalur waktu satu keputusan (L = jam laptop perf_counter, E = jam ESP32 micros):
@@ -15,10 +15,10 @@ Jalur waktu satu keputusan (L = jam laptop perf_counter, E = jam ESP32 micros):
 
 Selisih jam o = E - L tidak pernah diasumsikan. Perjalanan naik dan turun tidak mungkin negatif, jadi tiap pesan memberi
 batas: o <= diterima(E) - dikirim(L) dan o >= dikirim(E) - diterima(L). Irisan batas dari semua pesan dalam ±60 detik,
-dilonggarkan 100 ppm untuk selisih laju kristal, memberi rentang o yang sempit. Laporan menampilkan rentangnya.
+dilonggarkan 100 ppm untuk drift kristal, memberi rentang o yang sempit. Laporan menampilkan rentangnya.
 
-TIDAK terukur di sini: eksposur dan kabel USB kamera, gerak fisik servo dan nyala LED, serta jeda dari orang mengubah
-APD sampai YOLO melihatnya. Cek silang dengan video HP gerak lambat: hitung frame dari helm terpasang sampai LED menyala.
+TIDAK terukur di sini: exposure dan kabel USB kamera, gerak fisik servo dan nyala LED, serta jeda dari orang mengubah
+APD sampai YOLO melihatnya. Cek silang dengan video HP slow motion: hitung frame dari helm terpasang sampai LED menyala.
 """
 
 import argparse
@@ -145,7 +145,7 @@ def report(rows) -> str:
     a = analyse(rows)
     lines = ["| Bagian | Median (ms) | p90 (ms) | Sampel |", "|---|---|---|---|",
              f"| Frame diambil → keputusan jadi (YOLO, tracking, classifier) | {ms(a['vision'])} |",
-             f"| Kelas mentah berubah → kelas final berubah (penghalusan, disengaja) | {ms(a['smooth'])} |",
+             f"| Kelas mentah berubah → kelas final berubah (smoothing, disengaja) | {ms(a['smooth'])} |",
              f"| Kelas final berubah → pesan dikirim | {ms(a['wait'])} |"]
     if a["samples"]:
         lines += [f"| Laptop → broker → ESP32 | {ms_range(a['up'])} |",
@@ -155,11 +155,11 @@ def report(rows) -> str:
                   f"| **Frame penentu diambil → aktuator diperintah** | {ms_range(a['total'])} |"]
     lines += [f"| Batas atas tanpa trace: frame diambil → status ESP32 kembali ke laptop | {ms(a['status_bound'])} |", "",
               "Rentang a–b = batas bawah dan atas yang pasti; lebarnya berasal dari selisih jam laptop dan ESP32.",
-              "Tidak termasuk: eksposur dan USB kamera, gerak fisik servo."]
+              "Tidak termasuk: exposure dan USB kamera, gerak fisik servo."]
     return "\n".join(lines)
 
 
-# ---------- ESP32 tiruan ----------
+# ---------- ESP32 virtual ----------
 def fake_node(node: str, seconds: float, seed=None) -> None:
     """Menjawab detection seperti firmware uji, dengan jam yang sengaja ngawur. Mencetak offset sebenarnya."""
     import iris_mqtt
@@ -193,7 +193,7 @@ def fake_node(node: str, seconds: float, seed=None) -> None:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")  # tanda panah di laporan gagal dicetak kalau keluaran dialihkan ke berkas
+    sys.stdout.reconfigure(encoding="utf-8")  # tanda panah di laporan gagal dicetak kalau output dialihkan ke file
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", type=Path)
     ap.add_argument("--fake-node")
@@ -204,7 +204,7 @@ def main() -> None:
     elif args.log:
         print(report([json.loads(x) for x in args.log.read_text(encoding="utf-8").splitlines() if x.strip()]))
     else:
-        ap.error("sebutkan berkas hasil --trace, atau --fake-node")
+        ap.error("sebutkan file hasil --trace, atau --fake-node")
 
 
 if __name__ == "__main__":

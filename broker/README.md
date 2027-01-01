@@ -22,11 +22,11 @@ Butuh Mosquitto dan OpenSSL, cara memasangnya di [docs/menjalankan.md](../docs/m
 Sertifikat dan password tersimpan di `broker/local/` dan tidak ikut ke git.
 
 > [!NOTE]
-> Baru diuji di laptop dengan ESP32 tiruan. Di laptop tanpa WiFi, median waktu kirimnya 0,6 ms, dibanding 502 ms lewat
+> Baru diuji di laptop dengan ESP32 virtual. Di laptop tanpa WiFi, median waktu kirimnya 0,6 ms, dibanding 502 ms lewat
 > broker publik.
 
-| Berkas | Tugasnya |
+| File | Tugasnya |
 |---|---|
 | [`local_broker.py`](local_broker.py) | `setup` dan `run` |
 | [`bridge.py`](bridge.py) | meneruskan pesan ke broker publik di thread terpisah, supaya internet mati tidak menahan pesan lokal |
-| [`test_bridge.py`](test_bridge.py) | tes jembatan dengan dua Mosquitto, tanpa internet |
+| [`test_bridge.py`](test_bridge.py) | tes bridge dengan dua Mosquitto, tanpa internet |

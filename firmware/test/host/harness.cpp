@@ -1,4 +1,4 @@
-// Menjalankan setup()/loop() firmware dengan jam simulasi. Skenario dibaca dari stdin, jejak ditulis ke stdout.
+// Menjalankan setup()/loop() firmware dengan jam simulasi. Skenario dibaca dari stdin, trace ditulis ke stdout.
 // Baris skenario: "<ms> pin <n> <0|1>", "<ms> wifi <0|1>", "<ms> broker <0|1>" (publik), "<ms> lokal <0|1>" (broker laptop),
 //                 "<ms> msg <topic> <payload>",
 //                 "<ms> hex <topic> <payload heksadesimal>", "<ms> end"
@@ -56,7 +56,7 @@ void pinMode(int, int) {}
 int digitalRead(int pin) { auto it = pinsIn.find(pin); return it == pinsIn.end() ? HIGH : it->second; }
 
 // Empat chip MAX7219 berantai, seperti di datasheet: 16 bit terakhir yang masuk milik chip terdekat ke DIN. Gambarnya
-// dilaporkan seperti terlihat dari depan dengan colokan DIN di kanan, posisi tegak modul FC-16.
+// dilaporkan seperti terlihat dari depan dengan konektor DIN di kanan, posisi tegak modul FC-16.
 struct MatrixMock {
   static constexpr int DIN = 25, CS = 26, CLK = 27;
   int level[3] = {1, 1, 1};
@@ -83,7 +83,7 @@ struct MatrixMock {
       s += row < 7 ? "/" : "";
     }
     for (int chip = 0; chip < 4; chip++)
-      if (digit[chip][9] || digit[chip][11] != 7 || digit[chip][12] != 1 || digit[chip][15] || digit[chip][10] > 8) s = "setelan salah";
+      if (digit[chip][9] || digit[chip][11] != 7 || digit[chip][12] != 1 || digit[chip][15] || digit[chip][10] > 8) s = "setting salah";
     if (s != last) trace("MATRIX", last = s);
   }
 };

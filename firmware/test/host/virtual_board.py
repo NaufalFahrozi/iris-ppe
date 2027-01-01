@@ -4,7 +4,7 @@
     .venv\\Scripts\\python firmware/test/host/virtual_board.py --node gate1
 
 Berguna untuk mencoba server vision, dashboard, dan skrip uji board sebelum board-nya ada. TLS, WiFi, dan pin tetap
-tiruan (sambungan ke broker dikerjakan paho di laptop), jadi ini BUKAN pengganti uji di board.
+mock (sambungan ke broker dikerjakan paho di laptop), jadi ini BUKAN pengganti uji di board.
 Build-nya setara env `esp32uji` (membalas <node>/trace). Prefix asli ditolak supaya tidak mengganggu node sungguhan.
 """
 

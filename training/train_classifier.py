@@ -1,7 +1,7 @@
 """Latih & evaluasi classifier APD (scikit-learn) dari CSV rekaman tim.
 
 Alur: kumpulkan CSV mentah -> bersihkan -> split train/test per segmen rekaman -> latih beberapa model ->
-pilih model terbaik dengan cross-validation di data train -> evaluasi di data test -> simpan model + grafik.
+pilih model terbaik dengan cross-validation di training set -> evaluasi di test set -> simpan model + grafik.
 
 Jalankan dari root repo:
     .venv\\Scripts\\python training/train_classifier.py
@@ -69,7 +69,7 @@ def load(pattern: str) -> pd.DataFrame:
 
 def clean(df: pd.DataFrame, min_person_conf: float, drop_segments: list[str] | None = None,
           min_segment_rows: int = MIN_SEGMENT_ROWS) -> tuple[pd.DataFrame, dict]:
-    """Buang baris tak berlabel/rusak/duplikat dan deteksi orang yang terlalu ragu. Kembalikan juga catatan."""
+    """Buang baris tak berlabel/rusak/duplikat dan deteksi orang yang confidence-nya terlalu rendah. Kembalikan juga catatan."""
     notes = {"raw": len(df)}
     df = df[df["label"].isin(CLASSES)]
     notes["after_label_filter"] = len(df)
@@ -102,7 +102,7 @@ def split(df: pd.DataFrame, test_size: float, seed: int):
     if seg_per_class.min() >= n_splits:
         sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
         tr, te = next(sgkf.split(df, df["label"].to_numpy(dtype=object), groups=df["segment"].to_numpy(dtype=object)))
-        return df.iloc[tr], df.iloc[te], f"StratifiedGroupKFold per segmen ({n_splits} lipatan, 1 lipatan = test)"
+        return df.iloc[tr], df.iloc[te], f"StratifiedGroupKFold per segmen ({n_splits} fold, 1 fold = test)"
     # Fallback: segmen terlalu sedikit -> tiap segmen dipotong menurut waktu (awal = train, akhir = test)
     print(f"[SPLIT] PERINGATAN: segmen per kelas minimal {seg_per_class.min()} < {n_splits}; pakai split waktu "
           "per segmen. Rekam lebih banyak segmen terpisah agar split lebih jujur.")
@@ -115,7 +115,7 @@ def split(df: pd.DataFrame, test_size: float, seed: int):
 
 
 def split_by_person(df: pd.DataFrame, holdout: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, str]:
-    """Data uji = semua rekaman orang di `holdout`; data latih = orang lain. df harus punya kolom person lengkap."""
+    """Test set = semua rekaman orang di `holdout`; training set = orang lain. df harus punya kolom person lengkap."""
     known = sorted(df["person"].unique())
     missing = sorted(set(holdout) - set(known))
     if missing:
@@ -124,12 +124,12 @@ def split_by_person(df: pd.DataFrame, holdout: list[str]) -> tuple[pd.DataFrame,
     train, test = df[~is_test], df[is_test]
     lacking = [c for c in CLASSES if c not in set(train["label"])]
     if lacking:
-        sys.exit(f"[ORANG] data latih tanpa {holdout} tidak punya kelas {lacking}. Rekam kelas itu dari orang lain dulu.")
+        sys.exit(f"[ORANG] training set tanpa {holdout} tidak punya kelas {lacking}. Rekam kelas itu dari orang lain dulu.")
     return train, test, f"per orang: uji {'+'.join(holdout)}, latih {'+'.join(p for p in known if p not in holdout)}"
 
 
 def leave_one_out(df: pd.DataFrame, group: str, seed: int, out: Path) -> None:
-    """Tiap segmen/sesi/orang bergiliran jadi data uji. Hanya evaluasi; tidak ada model yang disimpan."""
+    """Tiap segmen/sesi/orang bergiliran jadi test set. Hanya evaluasi; tidak ada model yang disimpan."""
     groups = df[group].to_numpy(dtype=object)
     X, y = df[MODEL_FEATURES].to_numpy(dtype=float), df["label"].to_numpy(dtype=object)
     seg = df["segment"].to_numpy(dtype=object)
@@ -142,9 +142,9 @@ def leave_one_out(df: pd.DataFrame, group: str, seed: int, out: Path) -> None:
     boot = ce.segment_bootstrap(y, preds, seg, reference="aturan geometri stage 2")
     label = {"segment": "segmen", "session": "sesi", "person": "orang"}[group]
     res = {"group": group, "folds": len(pd.unique(groups)), "segments": len(set(seg)), "rows": len(df), "models": {}}
-    lines = [f"# Uji leave-one-{group}-out", "", f"{res['folds']} {label} bergiliran jadi data uji; {res['segments']} segmen, "
-             f"{len(df)} baris. Rentang 95% = bootstrap per segmen.", "",
-             "| Model | F1 makro | Rentang 95% | Accuracy | Selisih F1 vs aturan (95%) |", "|---|---|---|---|---|"]
+    lines = [f"# Uji leave-one-{group}-out", "", f"{res['folds']} {label} bergiliran jadi test set; {res['segments']} segmen, "
+             f"{len(df)} baris. confidence interval 95% = bootstrap per segmen.", "",
+             "| Model | F1 macro | CI 95% | Accuracy | Selisih F1 vs aturan (95%) |", "|---|---|---|---|---|"]
     for name, p in preds.items():
         m, b = ce.evaluate(y, p, seg), boot[name]
         m["per_group_accuracy"] = {str(g): round(float(np.mean(p[groups == g] == y[groups == g])), 3)
@@ -231,8 +231,8 @@ LIGHT_NAMES = {2: ["redup", "terang"], 3: ["redup", "sedang", "terang"]}
 
 
 def by_brightness(test: pd.DataFrame, pred, rule_pred=None) -> list | None:
-    """Akurasi per tingkat cahaya kamera. `frame_brightness` (rata-rata kecerahan frame, 0..1) BUKAN fitur model;
-    di sini hanya dipakai untuk melihat apakah model melemah saat ruangan gelap/terang. Data test dibagi tiga
+    """Akurasi per tingkat cahaya kamera. `frame_brightness` (rata-rata brightness frame, 0..1) BUKAN fitur model;
+    di sini hanya dipakai untuk melihat apakah model melemah saat ruangan gelap/terang. Test set dibagi tiga
     kelompok sama besar (kuantil), jadi batasnya mengikuti kondisi rekaman yang sebenarnya."""
     if "frame_brightness" not in test:
         return None
@@ -273,7 +273,7 @@ def plot_brightness(rows: list, model_name: str, path: Path) -> None:
     ax.set_ylim(0, 1.2)
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_ylabel("Accuracy")
-    ax.set_title("Akurasi per tingkat cahaya kamera (data test)")
+    ax.set_title("Akurasi per tingkat cahaya kamera (test set)")
     ax.legend(loc="upper center", ncol=2, frameon=False)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
@@ -294,10 +294,10 @@ def main() -> None:
     ap.add_argument("--min-segment-rows", type=int, default=MIN_SEGMENT_ROWS,
                     help="segmen lebih pendek dari ini dianggap salah pencet dan dibuang")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out-model", type=Path, default=None, help="bawaan: models/ppe-clf.joblib")
-    ap.add_argument("--out-dir", type=Path, default=None, help="bawaan: docs/assets/classifier")
-    ap.add_argument("--clean-csv", type=Path, default=None, help="bawaan: data/ppe-clf/dataset_clean.csv")
-    ap.add_argument("--holdout-person", default="", help="kode orang untuk data uji, pisahkan dengan koma (mis. C,D)")
+    ap.add_argument("--out-model", type=Path, default=None, help="default: models/ppe-clf.joblib")
+    ap.add_argument("--out-dir", type=Path, default=None, help="default: docs/assets/classifier")
+    ap.add_argument("--clean-csv", type=Path, default=None, help="default: data/ppe-clf/dataset_clean.csv")
+    ap.add_argument("--holdout-person", default="", help="kode orang untuk test set, pisahkan dengan koma (mis. C,D)")
     ap.add_argument("--leave-one-out", choices=["segment", "session", "person"], default=None,
                     help="evaluasi bergiliran per segmen/sesi/orang, tanpa menyimpan model")
     ap.add_argument("--person-map", type=Path, default=ce.PERSON_MAP, help="CSV segment,person untuk rekaman tanpa kolom person")
@@ -339,7 +339,7 @@ def main() -> None:
     Xtr, Xte = train[MODEL_FEATURES].to_numpy(dtype=float), test[MODEL_FEATURES].to_numpy(dtype=float)
     ytr, yte = train["label"].to_numpy(dtype=object), test["label"].to_numpy(dtype=object)
 
-    # Pemilihan model: cross-validation per segmen di data TRAIN saja (data test tidak dipakai untuk memilih)
+    # Pemilihan model: cross-validation per segmen di training set saja (test set tidak dipakai untuk memilih)
     cv_groups = train["segment"].to_numpy(dtype=object)
     n_cv = int(min(5, train.groupby("label")["segment"].nunique().min()))
     results = {}
@@ -360,13 +360,13 @@ def main() -> None:
     best_name = max(results, key=lambda n: (results[n][1]["cv_f1_macro_mean"] or 0, results[n][1]["f1_macro"]))
     if holdout and n_cv < 2:  # tanpa CV, max() di atas memilih dari skor uji; pakai jenis model Stage 3 saja
         best_name = "logistic_regression"
-        print("[MODEL] data latih punya kelas dengan 1 segmen, CV dilewati; model ditetapkan logistic_regression")
+        print("[MODEL] training set punya kelas dengan 1 segmen, CV dilewati; model ditetapkan logistic_regression")
     best, best_m = results[best_name]
     rule_pred = test["rule_cls"].to_numpy(dtype=object) if "rule_cls" in test else None
     rule = evaluate(yte, rule_pred) if rule_pred is not None else None
     print(f"[MODEL] terpilih: {best_name}")
     if rule:
-        print(f"[RULE]  aturan geometri stage 2 pada data test yang sama: acc {fmt(rule['accuracy'])} "
+        print(f"[RULE]  aturan geometri stage 2 pada test set yang sama: acc {fmt(rule['accuracy'])} "
               f"F1 {fmt(rule['f1_macro'])}")
     light = by_brightness(test, best.predict(Xte), rule_pred)
     if light:
@@ -408,7 +408,7 @@ def main() -> None:
         preds = {best_name: best.predict(Xte), "aturan geometri stage 2": rule_pred}
         boot = ce.segment_bootstrap(yte, preds, seg, reference="aturan geometri stage 2")
         note = [f"## Rentang ketidakpastian ({split_desc})", "", "Bootstrap 95% per segmen, bukan per baris."
-                + (" CV tidak bisa dijalankan, jadi jenis model ditetapkan sebelum melihat skor uji." if n_cv < 2 else ""), ""]
+                + (" CV tidak bisa dijalankan, jadi jenis model ditetapkan sebelum melihat skor test set." if n_cv < 2 else ""), ""]
         for n in preds:
             lo, hi = boot[n]["f1_macro"]
             note.append(f"- {n}: F1 {fmt(ce.evaluate(yte, preds[n], seg)['f1_macro'])} ({fmt(lo)} s.d. {fmt(hi)})")
@@ -429,14 +429,14 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
         "## Dataset", "",
         f"- Baris mentah {s['cleaning']['raw']}, setelah dibersihkan **{s['rows']['clean']}** "
         f"(tanpa label/rusak/duplikat dibuang, segmen salah label & segmen < {MIN_SEGMENT_ROWS} baris dibuang, "
-        "deteksi orang conf < batas dan orang terpotong dibuang).",
+        "deteksi orang conf < threshold dan orang terpotong dibuang).",
         f"- Split: {s['split']}. Train {s['rows']['train']} baris ({s['segments']['train']} segmen), "
         f"test {s['rows']['test']} baris ({s['segments']['test']} segmen).", "",
         "| Kelas | Train | Test |", "|---|---|---|",
     ]
     for c in CLASSES:
         lines.append(f"| {LABELS_ID[c]} | {s['label_counts']['train'].get(c, 0)} | {s['label_counts']['test'].get(c, 0)} |")
-    lines += ["", "## Perbandingan model (data test)", "",
+    lines += ["", "## Perbandingan model (test set)", "",
               "| Model | CV F1 (train) | Accuracy | Precision | Recall | F1 |", "|---|---|---|---|---|---|"]
     rows = [(n, m) for n, (_, m) in results.items()]
     if rule:
@@ -446,7 +446,7 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
         name = f"**{n}** (dipakai)" if n == best else n
         lines.append(f"| {name} | {cv} | {fmt(m['accuracy'])} | {fmt(m['precision_macro'])} | "
                      f"{fmt(m['recall_macro'])} | {fmt(m['f1_macro'])} |")
-    lines += ["", "Precision/recall/F1 = rata-rata makro 4 kelas. Model dipilih dari CV F1 di data train, "
+    lines += ["", "Precision/recall/F1 = macro average 4 kelas. Model dipilih dari CV F1 di training set, "
               "bukan dari skor test.", "", f"## Per kelas ({best})", "",
               "| Kelas | Precision | Recall | F1 | Support |", "|---|---|---|---|---|"]
     rep = results[best][1]["report"]
@@ -456,8 +456,8 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
                      f"{int(r['support'])} |")
     if light:
         lines += ["", "## Akurasi vs cahaya kamera", "",
-                  "Cahaya diukur dari gambar kamera itu sendiri (rata-rata kecerahan frame, 0-100%), bukan dari "
-                  "sensor tambahan. Data test dibagi tiga kelompok sama besar menurut kecerahannya.", "",
+                  "Cahaya diukur dari gambar kamera itu sendiri (rata-rata brightness frame, 0-100%), bukan dari "
+                  "sensor tambahan. Test set dibagi tiga kelompok sama besar menurut brightness-nya.", "",
                   "| Cahaya | Rentang | Baris | Accuracy | F1 | Accuracy aturan |", "|---|---|---|---|---|---|"]
         for r in light:
             ra = fmt(r["rule_accuracy"]) if "rule_accuracy" in r else "-"

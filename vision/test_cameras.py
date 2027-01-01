@@ -72,7 +72,7 @@ def opened(name, *plugged):
 def test_name_follows_a_shifted_number():
     phone = cam(0, "Smart Connect Camera")
     assert opened("JETE-W7", PLUGGED, [phone, cam(1, "JETE-W7")], [phone], PLUGGED) == [0, 1, None, 0]
-    assert opened("JETE-W7", PLUGGED, [phone], [phone, cam(1, "JETE-W7", "colokan lain")]) == [0, None, 1], "pindah colokan"
+    assert opened("JETE-W7", PLUGGED, [phone], [phone, cam(1, "JETE-W7", "port lain")]) == [0, None, 1], "pindah port"
     assert opened("USB Camera", [cam(0, "USB Camera")], [cam(0, "HD USB Camera")]) == [0, None], "nama mirip bukan kamera yang sama"
 
 

@@ -1,4 +1,4 @@
-"""Uji data invalid di board: kirim pesan `detection` rusak lewat broker, lalu periksa balasan ESP32.
+"""Uji data invalid di board: kirim pesan `detection` malformed lewat broker, lalu periksa balasan ESP32.
 
     set MQTT_TOPIC_PREFIX=sic8-montblanc/uji
     .venv\\Scripts\\python firmware/test/invalid_board.py --node gate1        (jumper ROLE terpasang)

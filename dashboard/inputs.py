@@ -32,7 +32,7 @@ SAY = {  # state -> (nada, kalimat)
     "gagal": ("bad", "Program kamera berhenti. Coba nyalakan lagi."),
 }
 SLOW = "Kamera ini lama menjawab. Tunggu sebentar atau pilih kamera lain."
-CAUSES = [  # potongan keluaran run_vision.py -> sebab yang bisa ditindaklanjuti
+CAUSES = [  # potongan output run_vision.py -> sebab yang bisa ditindaklanjuti
     ("sudah dikirimi data", "Titik ini sudah dipakai jendela IRIS vision lain. Tutup jendela itu dulu."),
     ("tidak ada. Kamera yang terbaca", "Kameranya tidak ditemukan. Cek kabelnya."),
     ("tidak bisa dibuka", "Kamera tidak bisa dibuka. Tutup aplikasi lain yang memakainya, lalu coba lagi."),
@@ -116,7 +116,7 @@ class Inputs:
 
     # ---- Perintah ----
     def choose(self, node: str, camera: str | None) -> str | None:
-        """Langsung kembali; penggantiannya berjalan di latar. Hasilnya kalimat galat, atau None kalau diterima."""
+        """Langsung kembali; penggantiannya berjalan di background. Hasilnya kalimat error, atau None kalau diterima."""
         if camera is not None and camera not in self._names():
             return "Kamera itu sudah tidak tercolok."
         with self.lock:
@@ -145,7 +145,7 @@ class Inputs:
             for point in self.points.values():
                 self._stop(point)
 
-    # ---- Di latar ----
+    # ---- Di background ----
     def _switch(self, node, point, camera, turn):
         with self._busy:
             # Antrean _busy tidak urut: perintah lama yang baru dapat giliran jangan mematikan kamera pilihan terakhir
@@ -185,7 +185,7 @@ class Inputs:
             proc.wait()
 
     def _follow(self, node, point, proc, turn):
-        """Teruskan keluaran vision ke berkas log, dan ambil keadaan kameranya dari baris [STATE]."""
+        """Teruskan output vision ke file log, dan ambil keadaan kameranya dari baris [STATE]."""
         tail = deque(maxlen=60)
         try:
             log = open(self.data_dir / f"vision-{node}.log", "w", encoding="utf-8")

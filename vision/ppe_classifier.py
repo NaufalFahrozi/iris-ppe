@@ -1,6 +1,6 @@
 """Inferensi live classifier APD (scikit-learn) + perekam dataset CSV untuk melatihnya.
 
-Bundel model (`models/ppe-clf.joblib`) dibuat oleh training/train_classifier.py:
+Bundle model (`models/ppe-clf.joblib`) dibuat oleh training/train_classifier.py:
     {"model": estimator sklearn, "features": [...], "classes": [...], "name": "logistic_regression", "trained_at": ...}
 """
 
@@ -69,8 +69,8 @@ class DatasetLogger:
 
     Label diset dari argumen --label atau tombol keyboard (1-4); label None = jeda (tidak merekam).
     Setiap kali label berganti, nomor segmen naik. Split train/test nanti dilakukan per segmen agar frame yang
-    hampir identik dari klip yang sama tidak bocor ke data uji.
-    Kolom frame_brightness (kecerahan seluruh frame kamera, 0..1) bukan fitur model; gunanya untuk analisis
+    hampir identik dari klip yang sama tidak bocor ke test set.
+    Kolom frame_brightness (brightness seluruh frame kamera, 0..1) bukan fitur model; gunanya untuk analisis
     akurasi per kondisi cahaya di training/train_classifier.py.
     set_persons() (opsional) = kode orang yang bergiliran direkam, mis. ["C", "D"]; kode aktif ditulis di kolom person
     supaya model bisa diuji ke orang yang belum pernah dilihat. Pakai kode, bukan nama: CSV-nya ikut ke repo publik.
@@ -90,7 +90,7 @@ class DatasetLogger:
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists() or path.stat().st_size == 0
         self.columns = self.COLUMNS
-        if not new:  # berkas lama: ikuti kolomnya, supaya baris baru tidak bergeser
+        if not new:  # file lama: ikuti kolomnya, supaya baris baru tidak bergeser
             with open(path, newline="", encoding="utf-8") as f:
                 self.columns = next(csv.reader(f))
         self.f = open(path, "a", newline="", encoding="utf-8")
@@ -111,7 +111,7 @@ class DatasetLogger:
     def set_persons(self, persons: list[str]) -> None:
         """Daftar kode orang; yang pertama langsung aktif."""
         if "person" not in self.columns:
-            raise SystemExit(f"[DATA] {self.path} dibuat tanpa kolom person. Pakai nama berkas baru untuk sesi ini.")
+            raise SystemExit(f"[DATA] {self.path} dibuat tanpa kolom person. Pakai nama file baru untuk sesi ini.")
         self.persons = [p.strip() for p in persons if p.strip()]
         self.person = self.persons[0] if self.persons else ""
         print(f"[DATA] orang = {self.person}", flush=True)

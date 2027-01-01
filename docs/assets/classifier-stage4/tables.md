@@ -2,21 +2,21 @@
 
 Dibuat 2026-12-23T02:38:21 oleh `training/compare_classifiers.py` (7.6 menit, 4 proses CPU). Penjelasan dan kesimpulannya ada di [README.md](README.md).
 
-## Data uji Stage 3 (7 segmen)
+## Test set Stage 3 (7 segmen)
 
 7 segmen, 714 baris.
 
 **Per frame**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,822 | 0,733 s.d. 0,853 | 0,839 | 0,520 | - | 0,009 s.d. 0,053 |
 | LR Stage 3 | 0,790 | 0,707 s.d. 0,817 | 0,808 | 0,507 | -0,053 s.d. -0,009 | - |
 | prosedur Stage 4 (nested) | 0,788 | 0,723 s.d. 0,811 | 0,800 | 0,534 | -0,055 s.d. 0,005 | -0,010 s.d. 0,017 |
 
-**Setelah penghalusan 1 s seperti pipeline live**
+**Setelah smoothing 1 s seperti pipeline live**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,816 | 0,694 s.d. 0,858 | 0,836 | 0,493 | - | -0,097 s.d. 0,008 |
 | LR Stage 3 | 0,839 | 0,779 s.d. 0,855 | 0,861 | 0,514 | -0,008 s.d. 0,097 | - |
@@ -30,15 +30,15 @@ Calon yang dipilih CV dalam: `split_lr` 1x.
 
 **Per frame**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,785 | 0,720 s.d. 0,845 | 0,796 | 0,879 | - | -0,009 s.d. 0,020 |
 | LR Stage 3 | 0,780 | 0,714 s.d. 0,843 | 0,789 | 0,893 | -0,020 s.d. 0,009 | - |
 | prosedur Stage 4 (nested) | 0,782 | 0,719 s.d. 0,841 | 0,792 | 0,893 | -0,014 s.d. 0,007 | -0,009 s.d. 0,013 |
 
-**Setelah penghalusan 1 s seperti pipeline live**
+**Setelah smoothing 1 s seperti pipeline live**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,794 | 0,732 s.d. 0,853 | 0,806 | 0,872 | - | -0,033 s.d. 0,008 |
 | LR Stage 3 | 0,806 | 0,742 s.d. 0,866 | 0,815 | 0,898 | -0,008 s.d. 0,033 | - |
@@ -52,15 +52,15 @@ Calon yang dipilih CV dalam: `split_own_geo` 13x, `blend_lr17_rule` 11x, `split_
 
 **Per frame**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,785 | 0,720 s.d. 0,845 | 0,796 | 0,879 | - | -0,010 s.d. 0,021 |
 | LR Stage 3 | 0,781 | 0,713 s.d. 0,843 | 0,789 | 0,891 | -0,021 s.d. 0,010 | - |
 | prosedur Stage 4 (nested) | 0,780 | 0,714 s.d. 0,841 | 0,790 | 0,884 | -0,015 s.d. 0,002 | -0,012 s.d. 0,010 |
 
-**Setelah penghalusan 1 s seperti pipeline live**
+**Setelah smoothing 1 s seperti pipeline live**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,794 | 0,732 s.d. 0,853 | 0,806 | 0,872 | - | -0,036 s.d. 0,006 |
 | LR Stage 3 | 0,809 | 0,745 s.d. 0,870 | 0,818 | 0,898 | -0,006 s.d. 0,036 | - |
@@ -74,15 +74,15 @@ Calon yang dipilih CV dalam: `split_own_geo` 6x, `blend_lr17_rule` 1x, `lr_geo_C
 
 **Per frame**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,785 | 0,720 s.d. 0,845 | 0,796 | 0,879 | - | 0,051 s.d. 0,163 |
 | LR Stage 3 | 0,682 | 0,598 s.d. 0,757 | 0,686 | 0,757 | -0,163 s.d. -0,051 | - |
 | prosedur Stage 4 (nested) | 0,681 | 0,597 s.d. 0,757 | 0,686 | 0,759 | -0,164 s.d. -0,052 | -0,006 s.d. 0,005 |
 
-**Setelah penghalusan 1 s seperti pipeline live**
+**Setelah smoothing 1 s seperti pipeline live**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,794 | 0,732 s.d. 0,853 | 0,806 | 0,872 | - | 0,011 s.d. 0,136 |
 | LR Stage 3 | 0,727 | 0,629 s.d. 0,807 | 0,733 | 0,825 | -0,136 s.d. -0,011 | - |
@@ -96,15 +96,15 @@ Calon yang dipilih CV dalam: `lr17` 1x, `split_own_geo` 1x.
 
 **Per frame**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,789 | 0,709 s.d. 0,891 | 0,811 | 0,974 | - | -0,003 s.d. 0,025 |
 | LR Stage 3 | 0,781 | 0,702 s.d. 0,882 | 0,803 | 0,974 | -0,025 s.d. 0,003 | - |
 | prosedur Stage 4 (nested) | 0,787 | 0,704 s.d. 0,891 | 0,810 | 0,974 | -0,008 s.d. 0,003 | -0,003 s.d. 0,021 |
 
-**Setelah penghalusan 1 s seperti pipeline live**
+**Setelah smoothing 1 s seperti pipeline live**
 
-| Model | F1 makro | Rentang 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
+| Model | F1 macro | CI 95% | Akurasi | Recall TANPA_APD | Selisih F1 vs aturan (95%) | Selisih F1 vs Stage 3 (95%) |
 |---|---|---|---|---|---|---|
 | aturan geometri | 0,806 | 0,726 s.d. 0,906 | 0,828 | 0,972 | - | -0,022 s.d. 0,019 |
 | LR Stage 3 | 0,809 | 0,734 s.d. 0,905 | 0,830 | 0,943 | -0,019 s.d. 0,022 | - |
@@ -114,9 +114,9 @@ Calon yang dipilih CV dalam: `lr17` 1x, `rf_shallow_geo` 1x.
 
 ## Semua calon yang dicoba
 
-F1 makro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = diagnostik, tidak dipakai memilih.
+F1 macro per frame. Kolom CV dalam = skor untuk memilih; kolom lain = diagnostik, tidak dipakai memilih.
 
-| Calon | Keterangan | CV 21 segmen latih | Data uji Stage 3 (7 segmen) | Satu segmen disisihkan (28 fold) | Satu putaran disisihkan (8 fold) | Satu sesi disisihkan (2 fold) | Satu orang disisihkan (15 segmen) | CV 28 segmen |
+| Calon | Keterangan | CV 21 segmen train | Test set Stage 3 (7 segmen) | Satu segmen disisihkan (28 fold) | Satu putaran disisihkan (8 fold) | Satu sesi disisihkan (2 fold) | Satu orang disisihkan (15 segmen) | CV 28 segmen |
 |---|---|---|---|---|---|---|---|---|
 | `split_lr` | dua LR: helm dan rompi terpisah | 0,773 | 0,788 | 0,783 | 0,780 | 0,732 | 0,784 | 0,780 |
 | `blend_lr17_rule` | rata-rata LR Stage 3 dan aturan geometri | 0,769 | 0,822 | 0,785 | 0,785 | 0,785 | 0,789 | 0,785 |
@@ -184,7 +184,7 @@ Terlihat = porsi baris yang item-nya terdeteksi YOLO. Benar = porsi baris dengan
 | Asli | 0,752 | 0,068 |
 | Temperature scaling (T median 1,300) | 0,742 | 0,080 |
 
-## Lebar jendela penghalusan (satu segmen disisihkan)
+## Lebar window smoothing (satu segmen disisihkan)
 
 | Jendela | Aturan geometri | LR Stage 3 |
 |---|---|---|

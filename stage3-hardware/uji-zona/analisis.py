@@ -3,10 +3,10 @@
     .venv\\Scripts\\python stage3-hardware\\uji-zona\\analisis.py            (pakai file terbaru di hasil/)
     .venv\\Scripts\\python stage3-hardware\\uji-zona\\analisis.py --stamp 20261210-1400
 
-Masukan dari folder hasil/ (dibuat uji-zona.ps1):
+Input dari folder hasil/ (dibuat uji-zona.ps1):
 - mqtt-<stamp>.jsonl  : semua pesan MQTT dengan waktu terima di laptop (mqtt_log.py)
 - fitur-<stamp>.csv   : fitur per orang + label dari tombol 1-4 (run_vision --log-csv); boleh tidak ada
-Keluaran: laporan-<stamp>.md di folder yang sama.
+Output: laporan-<stamp>.md di folder yang sama.
 
 Catatan metode:
 - FPS diambil dari heartbeat vision (rata-rata bergerak FPS loop deteksi, dikirim tiap 1 detik); 5 detik
@@ -16,7 +16,7 @@ Catatan metode:
   ke NORMAL, ke ALARM karena tanpa_apd, ke GRANTED/DENIED, dan DENIED ke IDLE. Angkanya mencakup perjalanan
   broker -> ESP32 -> broker -> laptop, jadi sedikit lebih besar dari latency aktuasi sebenarnya.
 - Logger CSV hanya menulis saat tepat satu orang di frame (label berlaku untuk satu orang).
-- Akurasi dihitung per baris CSV memakai model yang sama (models/ppe-clf.joblib), tanpa penghalusan 1 detik.
+- Akurasi dihitung per baris CSV memakai model yang sama (models/ppe-clf.joblib), tanpa smoothing 1 detik.
   Data ini tidak dipakai melatih model, jadi ini uji tambahan yang terpisah dari split test di metrics.md.
 """
 

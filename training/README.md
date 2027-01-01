@@ -10,7 +10,7 @@ Butuh `KAGGLE_API_TOKEN` (atau `KAGGLE_USERNAME` + `KAGGLE_KEY`) di `.env`.
 .venv\Scripts\python training/prepare_sh17.py --download --delete-zip
 ```
 
-Skrip mengunduh zip SH17 (~13 GB), membaca gambar langsung dari zip, me-resize sisi terpanjang ke 1024 px,
+Skrip men-download zip SH17 (~13 GB), membaca gambar langsung dari zip, me-resize sisi terpanjang ke 1024 px,
 dan me-remap kelas ke skema IRIS. Hasil: `datasets/sh17-iris/` (~1,15 GB) + `data.yaml`.
 
 | ID IRIS | Kelas | ID SH17 |
@@ -64,13 +64,13 @@ Hasil di `runs/train/<name>/` (tidak di-commit). Metrik untuk laporan disalin ke
 | 2 `merged-yolo26m` | + Construction-PPE | Dihentikan di epoch 10 (mAP50 val gabungan 0,804) untuk diganti run 3 |
 | 3 `all-yolo26m` (**dipakai**) | + Construction Site Safety, Safety Helmet & Reflective Jacket, HardHat-Vest v3 (17.313 gambar train) | 38 epoch. Val SH17 mAP50 0,748 (helmet 0,64, safety-vest 0,51); val gabungan 0,868; test publik 0,846. Rincian: `docs/assets/model/metrics.md` |
 
-Setelan run 3: mulai dari best run 2, AdamW lr0 0,0005, cos LR, warmup 1, maks 40 epoch, `patience 25`, `--time 7`,
+Setting run 3: mulai dari best run 2, AdamW lr0 0,0005, cos LR, warmup 1, maks 40 epoch, `patience 25`, `--time 7`,
 batch 4. Dataset tambahan disiapkan dengan `prepare_extra.py` dan digabung dengan `build_merged.py`.
 
 Yang perlu diingat kalau melatih ulang:
 
 - Batch 8 pernah membuat laptop mati mendadak saat validasi (penyebab pasti tidak diketahui). Batch 4, workers 4 aman.
-- Kotak helm di HardHat-Vest membungkus seluruh kepala, sedangkan SH17 hanya helmnya, jadi mAP50-95 helm bisa
+- Bounding box helm di HardHat-Vest membungkus seluruh kepala, sedangkan SH17 hanya helmnya, jadi mAP50-95 helm bisa
   sedikit terpengaruh.
 - `yolo26s` tidak dilatih karena `yolo26m` sudah 77-80 FPS di imgsz 640 (`model.track`, tanpa beban lain).
 
@@ -94,7 +94,7 @@ Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
 Kode orang dibaca dari kolom `person` (rekam dengan `run_vision.py --persons C,D,E,F`). Rekaman lama tidak punya kolom
 itu, jadi dibaca dari `data/ppe-clf/segment_person.csv`: 15 segmen jelas orangnya, 13 lagi hanya diketahui "A atau B".
 Skrip menolak jalan kalau segmen yang tidak jelas itu bisa saja milik orang yang diuji; tambahkan `--mapped-only` untuk
-membuangnya, atau lengkapi berkasnya kalau ada yang ingat.
+membuangnya, atau lengkapi file-nya kalau ada yang ingat.
 
 **Perbandingan calon model Stage 4** ada di `docs/assets/classifier-stage4/`, dibuat ulang dengan:
 
@@ -104,8 +104,8 @@ membuangnya, atau lengkapi berkasnya kalau ada yang ingat.
 .venv\Scripts\python training/test_person_split.py        # tes alatnya, data sintetis
 ```
 
-Model Stage 4 (kalau nanti dipakai) dibuat dengan `compare_classifiers.py --fit <nama> --out-model <berkas>` dan dicoba
-lewat `run_vision.py --classifier <berkas>`. Model bawaan tetap `models/ppe-clf.joblib`.
+Model Stage 4 (kalau nanti dipakai) dibuat dengan `compare_classifiers.py --fit <nama> --out-model <file>` dan dicoba
+lewat `run_vision.py --classifier <file>`. Model default tetap `models/ppe-clf.joblib`.
 
 Segmen di bawah 20 baris (±5 detik, salah pencet yang langsung dikoreksi) otomatis dibuang.
 

@@ -2,7 +2,7 @@
 
 Dipakai run_vision.py untuk webcam dan stream. Bedanya dengan pembaca bawaan Ultralytics:
 - pemroses dibangunkan begitu frame baru datang, tidak tidur 1/FPS dulu;
-- tiap frame membawa waktu ambil (time.perf_counter), dasar pengukuran latensi;
+- tiap frame membawa waktu ambil (time.perf_counter), dasar pengukuran latency;
 - kalau kamera mati, tidak ada frame hitam pengganti. Iterasi berhenti memberi frame, heartbeat ikut berhenti,
   dan ESP32 masuk FAULT dalam 8 detik (gerbang terkunci), bukan mengira area kosong.
 """
@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 
 RETRY_S = 1.0  # jeda sebelum membuka ulang kamera yang hilang
-FROZEN_S = 3.0  # gambar persis sama selama ini = driver macet, buka ulang; kamera asli selalu punya derau antar-frame
+FROZEN_S = 3.0  # gambar persis sama selama ini = driver macet, buka ulang; kamera asli selalu punya noise antar-frame
 
 
 def shown_source(source) -> str:
@@ -33,10 +33,10 @@ def same_picture(a, b) -> bool:
 
 
 def webcam_opener(exposure=None, open_capture=cv2.VideoCapture):
-    """Pembuka webcam yang memasang eksposur, juga saat kamera dibuka ulang. None = otomatis, -5 = terkunci di 1/32 detik.
+    """Pembuka webcam yang memasang exposure, juga saat kamera dibuka ulang. None = otomatis, -5 = terkunci di 1/32 detik.
 
-    Webcam JETE W7 di ruangan redup memilih eksposur panjang dan turun ke 15 frame baru per detik. Terkunci di -5 ia
-    memberi 30, tetapi gambarnya lebih gelap. Mode otomatis dipasang terang-terangan karena webcam mengingat setelan
+    Webcam JETE W7 di ruangan redup memilih exposure panjang dan turun ke 15 frame baru per detik. Terkunci di -5 ia
+    memberi 30, tetapi gambarnya lebih gelap. Mode otomatis dipasang terang-terangan karena webcam mengingat setting
     terakhirnya, juga setelah program ditutup.
     """
     def opened(source):
@@ -44,7 +44,7 @@ def webcam_opener(exposure=None, open_capture=cv2.VideoCapture):
         if cap.isOpened():
             cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.75 if exposure is None else 0.25)  # nilai OpenCV: otomatis / manual
             if exposure is not None and not cap.set(cv2.CAP_PROP_EXPOSURE, exposure):
-                print("[VISION] kamera ini menolak eksposur manual", flush=True)
+                print("[VISION] kamera ini menolak exposure manual", flush=True)
         return cap
     return opened
 

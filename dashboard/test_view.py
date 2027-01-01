@@ -244,7 +244,7 @@ def test_bad_payloads_are_ignored():
         topic, payload, retain = "p/gate1/event", b'{"missing": 5, "type": ["x"]}', False
     source = MqttSource.__new__(MqttSource)
     source.store = store()
-    source._on_message(None, None, Msg)  # tidak boleh melempar galat ke thread paho
+    source._on_message(None, None, Msg)  # tidak boleh melempar error ke thread paho
     Msg.payload = b'{"node": ["x"], "type": "denied"}'
     source._on_message(None, None, Msg)
     Msg.payload = b"[" * 200_000  # RecursionError dari json, bukan ValueError
@@ -253,21 +253,21 @@ def test_bad_payloads_are_ignored():
 
 
 def test_locked_event_log_does_not_stop_data():
-    """events.csv yang dibuka Excel tidak bisa ditulis. Galatnya dulu mematikan thread paho: semua data berhenti, tapi
+    """events.csv yang dibuka Excel tidak bisa ditulis. Error-nya dulu mematikan thread paho: semua data berhenti, tapi
     dashboard tetap menulis "Broker terhubung"."""
     class Msg:
         topic, payload, retain = "p/gate1/event", b'{"type": "denied", "missing": ["helmet"]}', False
     keep = store_module.EVENT_CSV
     with tempfile.TemporaryDirectory() as tmp:
         store_module.EVENT_CSV = Path(tmp) / "events.csv"
-        store_module.EVENT_CSV.mkdir()  # tidak bisa dibuka untuk ditulis, sama seperti berkas yang dikunci
+        store_module.EVENT_CSV.mkdir()  # tidak bisa dibuka untuk ditulis, sama seperti file yang dikunci
         try:
             source = MqttSource.__new__(MqttSource)
             source.store = Store(started=T)
             source._on_message(None, None, Msg)
             source._on_message(None, None, Msg)
             assert len(source.store.events) == 2 and source.store.log_error
-            store_module.EVENT_CSV.rmdir()  # berkas ditutup lagi: yang tertunda ikut tertulis
+            store_module.EVENT_CSV.rmdir()  # file ditutup lagi: yang tertunda ikut tertulis
             source._on_message(None, None, Msg)
             assert len(history.load_csv(store_module.EVENT_CSV)) and not source.store.log_error
             assert len(store_module.EVENT_CSV.read_text(encoding="utf-8").splitlines()) == 4
@@ -294,7 +294,7 @@ def test_waiting_events_are_written_without_new_messages():
                 later(s)
                 assert store_module.EVENT_CSV.exists() and lines() == 2 and not s.log_error
                 store_module.EVENT_CSV.unlink()
-            store_module.EVENT_CSV.touch()  # berkas 0 byte tetap harus diberi kepala kolom
+            store_module.EVENT_CSV.touch()  # file 0 byte tetap harus diberi header kolom
             event(Store(started=T))
             assert len(history.load_csv(store_module.EVENT_CSV)) == 1 and lines() == 2
         finally:
@@ -331,7 +331,7 @@ def test_metrics_only_for_matching_model():
     m = {"selected_model": "logistic_regression", "models": {"logistic_regression": {"f1_macro": 0.7904}}}
     s = store()
     detect(s, [(True, True, 0.0)])
-    assert build(s, metrics=m)["model"]["score"] == "F1 0,79 di data uji"
+    assert build(s, metrics=m)["model"]["score"] == "F1 0,79 di test set"
     detect(s, [(True, True, 0.0)], model="rule")
     assert build(s, metrics=m)["model"]["score"] == ""
     assert view.load_metrics(Path("tidak-ada.json")) == {}

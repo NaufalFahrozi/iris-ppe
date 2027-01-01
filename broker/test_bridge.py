@@ -1,4 +1,4 @@
-"""Uji jembatan broker dengan dua Mosquitto di laptop ini, tanpa internet:
+"""Uji bridge broker dengan dua Mosquitto di laptop ini, tanpa internet:
     .venv\\Scripts\\python broker/test_bridge.py
 """
 
@@ -20,7 +20,7 @@ real_getaddrinfo = socket.getaddrinfo
 
 
 def broker(port):
-    # Tanpa berkas konfigurasi, Mosquitto hanya mendengar di localhost dan menerima klien tanpa login
+    # Tanpa file konfigurasi, Mosquitto hanya mendengar di localhost dan menerima klien tanpa login
     p = subprocess.Popen([tool("mosquitto"), "-p", str(port)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for _ in range(100):
         try:
@@ -126,7 +126,7 @@ def main():
         wait(b.cloud.is_connected, 30)
         time.sleep(0.5)
         local_peer.send("gate1/event", "setelah")
-        check("internet kembali, jembatan tersambung lagi", wait(lambda: back.seen("gate1/event", "setelah")))
+        check("internet kembali, bridge tersambung lagi", wait(lambda: back.seen("gate1/event", "setelah")))
     finally:
         socket.getaddrinfo = real_getaddrinfo
         b.stop()

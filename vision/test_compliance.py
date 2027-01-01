@@ -14,7 +14,7 @@ def test_violator_missing_for_a_moment_still_counts():
     assert lost.update([ok, bad], {1, 2}, set(), 0.0) == []
     held = lost.update([ok], {1}, set(), 0.1)
     assert held == [bad]
-    held[0].pop("vest")  # pemanggil membuang isian dari salinannya sendiri
+    held[0].pop("vest")  # pemanggil membuang field dari salinannya sendiri
     assert lost.update([ok], {1}, set(), LOST_HOLD_S) == [bad]
     assert lost.update([ok], {1}, set(), LOST_HOLD_S + 0.1) == [], "yang sudah pergi tidak menahan palang selamanya"
 

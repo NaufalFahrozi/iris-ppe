@@ -22,7 +22,7 @@ def scene(layout, theme):
     late = 2.7 if night else 0.0  # the dark-mode prologue
     T = 14.6 + late
     c = Drawing(layout["w"], layout["h"], "IRIS: gerbang yang memeriksa helm dan rompi",
-                "Ilustrasi bergerak. Seorang pekerja datang sambil menenteng helm, layar LED menulis PAKAI lalu HELM dan palang tetap turun. "
+                "Ilustrasi bergerak. Seorang pekerja datang sambil menenteng helm, LED matrix menulis PAKAI lalu HELM dan palang tetap turun. "
                 "Setelah helmnya dipakai, layar menulis MASUK dan palang naik."
                 + (" Di tema gelap, layar lebih dulu menulis LAMPU sampai lampunya menyala." if night else ""), T)
     W, H, floor = layout["w"], layout["h"], layout["floor"]

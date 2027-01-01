@@ -1,8 +1,8 @@
 """Fitur per orang dari deteksi YOLO, untuk classifier scikit-learn (Stage 3).
 
 YOLO menemukan kotak person/head/helmet/safety-vest. Modul ini mengubah kotak-kotak itu menjadi satu baris angka per
-orang (keyakinan dan posisi relatif helm/rompi/kepala terhadap badan orang). Classifier lalu belajar dari data berlabel
-apakah APD benar-benar *dipakai*, menggantikan ambang geometri buatan tangan di compliance.py.
+orang (confidence dan posisi relatif helm/rompi/kepala terhadap badan orang). Classifier lalu belajar dari data berlabel
+apakah APD benar-benar *dipakai*, menggantikan threshold geometri buatan tangan di compliance.py.
 
 Kelas (label) yang dipelajari:
     PATUH       helm + rompi dipakai
@@ -15,7 +15,7 @@ from compliance import Box
 
 CLASSES = ["PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD"]
 SEVERITY = {"TANPA_APD": 3, "TANPA_HELM": 2, "TANPA_ROMPI": 1, "PATUH": 0}
-MISSING_VALUE = -1.0  # nilai posisi bila item tidak terdeteksi (pohon keputusan bisa memisahkannya)
+MISSING_VALUE = -1.0  # nilai posisi bila item tidak terdeteksi (decision tree bisa memisahkannya)
 
 FEATURES = [
     # orang
@@ -28,7 +28,7 @@ FEATURES = [
     "head_conf", "head_top", "head_hel_iou",
 ]
 
-# Fitur konteks orang (ukuran, posisi di frame, kecerahan kotak) tetap dicatat di CSV, tapi tidak dipakai model.
+# Fitur konteks orang (ukuran, posisi di frame, brightness kotak) tetap dicatat di CSV, tapi tidak dipakai model.
 # Dengan data rekaman tim, nilai-nilai ini lebih banyak menandai *segmen rekaman* (siapa, berdiri di mana, lampu apa)
 # daripada APD-nya, sehingga model menghafal segmen. Uji leave-one-segment-out 2026-12-09: macro F1 Logistic Regression
 # 0,751 dengan semua fitur vs 0,780 tanpa fitur konteks (Random Forest 0,664 vs 0,747).
@@ -84,7 +84,7 @@ def _assign(items: list[Box], persons: list[Box], min_ioa: float = 0.3) -> list[
 
 
 def _brightness(gray, p: Box) -> float:
-    """Rata-rata kecerahan area orang (0..1). gray = citra grayscale numpy, boleh None."""
+    """Rata-rata brightness area orang (0..1). gray = citra grayscale numpy, boleh None."""
     if gray is None:
         return MISSING_VALUE
     h, w = gray.shape[:2]
@@ -133,7 +133,7 @@ class DarkGuard:
 
 
 def frame_brightness(gray) -> float | None:
-    """Rata-rata kecerahan SELURUH frame kamera (0..1), pengganti sensor cahaya.
+    """Rata-rata brightness SELURUH frame kamera (0..1), pengganti sensor cahaya.
 
     Bukan fitur model (tidak masuk FEATURES). Dicatat di setiap baris dataset dan dikirim di payload detection,
     supaya akurasi bisa dianalisis per kondisi cahaya dan dashboard bisa menampilkan trennya.
@@ -145,7 +145,7 @@ def frame_brightness(gray) -> float | None:
 
 def person_features(persons: list[Box], helmets: list[Box], vests: list[Box], heads: list[Box],
                     frame_w: int, frame_h: int, gray=None) -> list[dict]:
-    """Satu dict fitur (kunci = FEATURES) per orang, urutan sama dengan `persons`."""
+    """Satu dict fitur (key = FEATURES) per orang, urutan sama dengan `persons`."""
     hel_of, vest_of, head_of = _assign(helmets, persons), _assign(vests, persons), _assign(heads, persons)
     rows = []
     for i, p in enumerate(persons):

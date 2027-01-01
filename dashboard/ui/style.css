@@ -1,5 +1,5 @@
 /* Tampilan IRIS: dipindahkan dari prototipe arah-rekap/d/ (iris.css, pantau.css, model.html).
-   Satu kisi untuk empat halaman: tepi 64, jarak kelipatan 8, lima ukuran huruf (--s1..--s5).
+   Satu grid untuk empat halaman: tepi 64, jarak kelipatan 8, lima font size (--s1..--s5).
    u = 1 px di jendela 1900x910 dan mengecil bersama layarnya. */
 
 .iris, .iris * { box-sizing: border-box; margin: 0; }
@@ -40,7 +40,7 @@
 .screen[data-page="rekap"] :is(.live-wrap, .model-wrap),
 .screen[data-page="model"] :is(.live-wrap, .rekap-wrap) { display: none; }
 
-/* Kepala */
+/* Header */
 .kepala { display: flex; align-items: center; gap: calc(48 * var(--u)); padding: 0 var(--tepi); border-bottom: 1px solid var(--garis); background: #fff; position: relative; z-index: 3; }
 .merek { display: flex; align-items: center; flex: none; }
 .logo { height: calc(30 * var(--u)); display: block; }
@@ -66,7 +66,7 @@
 .simulasi { background: #fff; border: 1px solid var(--redup); border-radius: 4px; padding: calc(4 * var(--u)) calc(10 * var(--u)); color: var(--tinta); cursor: pointer; transition: border-color .15s, background-color .15s; }
 .simulasi:hover { border-color: var(--tinta); background: var(--kabut); }
 
-/* Menu sumber data (popover, diturunkan dari gaya kartu/kendali d/) */
+/* Menu sumber data (popover, diturunkan dari gaya kartu/control d/) */
 .menu { position: fixed; inset: calc(var(--kepala) + 8px) var(--tepi) auto auto; width: min(360px, calc(100vw - 32px)); padding: 20px 24px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; color: var(--tinta); font-size: var(--s1); box-shadow: 0 12px 32px rgb(19 36 44 / .14); }
 .menu fieldset { border: 0; padding: 0; }
 .menu fieldset + fieldset { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--garis); }
@@ -82,7 +82,7 @@
 .menu-note { margin-top: 12px; color: var(--redup); font-size: var(--s1); white-space: normal; }
 .menu-note:empty { display: none; }
 
-/* Kendali */
+/* Control */
 .iris select, .iris input[type=date] {
   appearance: none; border: 1px solid #9fb0b7; border-radius: 6px;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2313242c' stroke-width='1.600'/%3E%3C/svg%3E") no-repeat right calc(16 * var(--u)) center;
@@ -249,7 +249,7 @@
 .fakta #jumlah:hover u { text-decoration-thickness: 2px; }
 .fakta .ujung { grid-column: -2; flex-direction: row; align-items: flex-start; gap: calc(24 * var(--u)); }
 
-/* Model: semua gambar uji kurang APD adalah cekungan gelap; palang memisahkan ketahuan vs terlewat */
+/* Model: semua gambar test set yang kurang APD adalah cekungan gelap; palang memisahkan ketahuan vs terlewat */
 .uji { flex: 1; min-height: 0; display: grid; grid-template-columns: auto auto auto; justify-content: space-between; align-items: stretch; margin-top: calc(20 * var(--u)); }
 .kelompok { display: flex; flex-direction: column; gap: calc(20 * var(--u)); min-height: 0; }
 .kelompok p { white-space: nowrap; align-self: flex-start; padding-right: .5em; }
@@ -258,11 +258,11 @@
 .kelompok:last-child { background: #fff; border-radius: 6px; padding: calc(20 * var(--u)) calc(24 * var(--u)); margin: calc(-20 * var(--u)) 0; }
 .batas { width: calc(20 * var(--u)); border-radius: 4px; border: 2px solid var(--tinta); background: repeating-linear-gradient(-25deg, var(--tinta) 0 calc(26 * var(--u)), #fff calc(26 * var(--u)) calc(52 * var(--u))); }
 
-/* Lembar rincian (<dialog>) */
+/* Drawer rincian (<dialog>) */
 dialog.lembar { border: 0; padding: 0; margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(max(560px, calc(760 * var(--u))), 100vw); max-width: none; background: #fff; color: var(--tinta); }
 dialog.lembar[open] { display: flex; flex-direction: column; animation: masuk .28s var(--gerak); }
 @keyframes masuk { from { transform: translateX(48px); opacity: 0; } }
-/* Kepala tidak ikut diredupkan: alarm di tab harus tetap terbaca saat laci terbuka */
+/* Header tidak ikut diredupkan: alarm di tab harus tetap terbaca saat drawer terbuka */
 dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72px); }
 .lkepala { padding: calc(36 * var(--u)) calc(44 * var(--u)) calc(20 * var(--u)); display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; }
 .lkepala h2 { font-size: var(--s3); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
@@ -303,7 +303,7 @@ dialog.lembar::backdrop { background: rgb(19 36 44 / .5); top: var(--kepala, 72p
 .rinci-catatan { margin-bottom: 10px; }
 .rinci-taut { margin-top: 18px; }
 
-/* Pengawas & toast (diturunkan dari gaya gangguan & tombol d/) */
+/* Watchdog & toast (diturunkan dari gaya gangguan & tombol d/) */
 .frozen { position: absolute; inset: var(--kepala) 0 0; z-index: 5; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 32px; text-align: center; background: repeating-linear-gradient(-45deg, #13242c 0 calc(40 * var(--u)), #1c323c calc(40 * var(--u)) calc(80 * var(--u))); color: #fff; }
 .frozen b { font-size: var(--s4); font-weight: 600; }
 .frozen span { font-size: var(--s2); max-width: 34em; }

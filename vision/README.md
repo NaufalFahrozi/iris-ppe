@@ -17,10 +17,10 @@ camera.py → YOLO26m + ByteTrack → features.py → ppe_classifier.py → run_
 .venv\Scripts\python vision/sim_publisher.py --node gate1 --scenario demo
 ```
 
-Bobot YOLO diunduh dulu ke `models/`, caranya di [README utama](../README.md#coba-sendiri). Opsi lain, termasuk ambang helm
-dan eksposur webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
+Bobot YOLO di-download dulu ke `models/`, caranya di [README utama](../README.md#coba-sendiri). Opsi lain, termasuk threshold helm
+dan exposure webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
 
-| Berkas | Tugasnya |
+| File | Tugasnya |
 |---|---|
 | [`run_vision.py`](run_vision.py) | menjalankan semuanya, menggambar jendela anotasi, mengirim `detection` dan `heartbeat` |
 | [`camera.py`](camera.py) | selalu memberi gambar terbaru, supaya keputusan tidak dibuat dari gambar lama |
@@ -30,6 +30,6 @@ dan eksposur webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
 | [`compliance.py`](compliance.py) | merata-rata keputusan selama 1 detik dan menghitung lama pelanggaran tiap orang; aturan manual Stage 2 juga di sini, untuk cadangan kalau modelnya tidak ada |
 | [`explain.py`](explain.py) | angka mana yang paling mendorong keputusan, tampil di dashboard |
 | [`preview_server.py`](preview_server.py) | gambar kamera untuk dashboard, hanya bisa dibuka di laptop ini |
-| [`latency.py`](latency.py), [`bench_camera.py`](bench_camera.py) | alat ukur latensi dan kamera |
+| [`latency.py`](latency.py), [`bench_camera.py`](bench_camera.py) | alat ukur latency dan kamera |
 
 Tesnya skrip biasa tanpa kamera: jalankan `test_*.py` satu per satu dengan `.venv\Scripts\python`.

@@ -1,6 +1,6 @@
 // Halaman Rekap K3 (mengikuti d/rekap.html revisi 26 Des): dua rak (satu per lokasi), tiap jam satu papan,
 // tiap cekungan satu APD yang tidak dipakai, satu alas putih bergeser menandai temuan yang dipilih,
-// dua fakta (jumlah & porsi gerbang tanpa kata membaik/memburuk), "Semua catatan", dan "Unduh CSV".
+// dua fakta (jumlah & porsi gerbang tanpa kata membaik/memburuk), "Semua catatan", dan "Download CSV".
 import { APD_NAME, apdNode, helmetSilhouettePath, html, openDrawer, sync, text, vestSilhouettePath } from "./dom.js";
 
 const REFRESH_MS = 10000;
@@ -50,7 +50,7 @@ const MARKUP = `
     <p id="porsi" hidden><b></b><small></small></p>
     <div class="ujung">
       <button type="button" class="tombol" id="semua">Semua catatan</button>
-      <a class="taut" id="csv" download>Unduh CSV</a>
+      <a class="taut" id="csv" download>Download CSV</a>
     </div>
   </div>
 </main>`;
@@ -490,7 +490,7 @@ export function createRecap(actions) {
     body.append(noteCap, listWrap);
 
     const footerCount = html(`<span class="jml"></span>`);
-    const footerCsv = html(`<a class="tombol" download>Unduh CSV</a>`);
+    const footerCsv = html(`<a class="tombol" download>Download CSV</a>`);
 
     const syncButtons = () => {
       sync(partGroup, PART_OPTIONS, () => html(`<button type="button"></button>`), (b, [k, lbl]) => {
@@ -525,7 +525,7 @@ export function createRecap(actions) {
       text(footerCount, `${res.violations_total} kejadian`);
       if (res.violations_total > rows.length) {
         noteCap.hidden = false;
-        text(noteCap, `Menampilkan ${rows.length} terbaru dari ${res.violations_total} pelanggaran. Unduh CSV untuk semua data.`);
+        text(noteCap, `Menampilkan ${rows.length} terbaru dari ${res.violations_total} pelanggaran. Download CSV untuk semua data.`);
       } else {
         noteCap.hidden = true;
       }

@@ -11,7 +11,7 @@ Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah cont
 (`docs/assets/classifier-stage4/README.md`).
 
 **Siapa:** 4 orang yang belum pernah direkam, kode `C`, `D`, `E`, `F` (aktor lama `A` dan `B`; pakai kode, bukan nama).
-Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk data uji. Kalau bisa, rekam mereka di tempat lain.
+Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk test set. Kalau bisa, rekam mereka di tempat lain.
 
 ```
 .venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --log-csv data/ppe-clf/raw/sesi3.csv
@@ -53,7 +53,7 @@ Hasilnya masuk ke `runs/ppe-clf/`, jadi model dan metrik yang sedang dipakai tid
 ## Kenapa kita rekam data sendiri?
 
 YOLO cuma bilang "ada helm di sini", belum tentu helmnya **dipakai**. Di Stage 2 itu ditentukan aturan geometri buatan
-sendiri. Sekarang tiap orang di frame diubah jadi 17 angka (posisi & keyakinan helm/rompi/kepala relatif ke badan),
+sendiri. Sekarang tiap orang di frame diubah jadi 17 fitur (posisi & confidence helm/rompi/kepala relatif ke badan),
 kita kasih label yang benar, dan model belajar sendiri bedanya "helm dipakai" sama "helm ditenteng".
 
 | Tombol | Label | Artinya |
@@ -86,7 +86,7 @@ Pas giliran Delima, Nopal yang pegang laptop.
    Program ini jalan terus sampai selesai ronde 2. Kameranya
    tidak ketemu? `vision/cameras.py` menampilkan nama yang terbaca. Kamera bawaan laptop tim rusak, jangan dipakai.
 
-   **Sesi baru, nama berkas baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Perekam menambahkan ke berkas yang
+   **Sesi baru, nama file baru** (`sesi1` dan `sesi2` sudah berisi data Stage 3). Perekam menambahkan ke file yang
    sudah ada, jadi nama lama akan mencampur data baru dengan data sebelumnya.
 3. **Tes APD (1 menit):** satu orang pakai helm + rompi. Harus muncul kotak tipis **helm** dan **rompi**, kotak badan
    **hijau**. Coba juga rompi yang satunya. Barang yang nggak pernah dapat kotak, jangan dipakai.

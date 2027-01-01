@@ -1,12 +1,12 @@
 """Broker MQTT lokal (Mosquitto) di laptop server, supaya gerbang tidak bergantung pada internet.
 
-    .venv\\Scripts\\python broker/local_broker.py setup     # sekali: sertifikat, password, berkas untuk ESP32
-    .venv\\Scripts\\python broker/local_broker.py run       # nyalakan broker + jembatan ke broker publik
+    .venv\\Scripts\\python broker/local_broker.py setup     # sekali: sertifikat, password, file untuk ESP32
+    .venv\\Scripts\\python broker/local_broker.py run       # nyalakan broker + bridge ke broker publik
 
 Lalu jalankan vision dan dashboard dengan IRIS_BROKER=local. Tanpa itu keduanya tetap memakai broker publik.
 
 - Data laptop -> ESP32 cukup lewat WiFi yang sama, tidak lagi memutar lewat server di luar negeri.
-- Jembatan meneruskan topic IRIS ke broker publik, jadi dashboard jarak jauh dan simulasi Wokwi tetap bisa ikut. Saat
+- Bridge meneruskan topic IRIS ke broker publik, jadi dashboard jarak jauh dan simulasi Wokwi tetap bisa ikut. Saat
   internet putus, bagian lokal jalan terus. `run --no-bridge` mematikannya.
 - Dari broker publik hanya `status` dan `event` yang boleh masuk. `detection` dan `override` tidak, karena siapa pun
   bisa menulis di sana dan pesan "PATUH" palsu akan membuka gerbang.
@@ -134,7 +134,7 @@ def run(bridge: bool, port: int) -> None:
     load_dotenv(ROOT / ".env")
     os.environ["MQTT_PORT"] = str(port)
     prefix = os.getenv("MQTT_TOPIC_PREFIX", "sic8-montblanc/iris")
-    print(f"[BROKER] port {port}, IP {lan_ip()}, prefix {prefix}, jembatan {'ke broker.hivemq.com' if bridge else 'mati'}", flush=True)
+    print(f"[BROKER] port {port}, IP {lan_ip()}, prefix {prefix}, bridge {'ke broker.hivemq.com' if bridge else 'mati'}", flush=True)
     broker = subprocess.Popen([tool("mosquitto"), "-c", str(write_config(prefix, port))])
     link = None
     try:

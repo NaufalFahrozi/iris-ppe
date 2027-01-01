@@ -22,7 +22,7 @@ lalu pilih kamera gerbang dan zona lewat tombol **Kamera dan data** di kanan ata
 Panel keputusannya mengikuti laporan ESP32, bukan tebakan model. Kalau data kamera berhenti 3 detik
 atau ESP32 diam 15 detik, layar menandainya dan tidak lagi menampilkan hasil lama.
 
-| Berkas | Tugasnya |
+| File | Tugasnya |
 |---|---|
 | [`app.py`](app.py), [`page.py`](page.py), [`api.py`](api.py) | pintu masuk Streamlit dan jalur data ke browser |
 | [`hub.py`](hub.py), [`store.py`](store.py) | menerima MQTT, menyimpan pesan terbaru, mencatat kejadian ke CSV |

@@ -20,7 +20,7 @@ if errorlevel 1 (
   goto :end
 )
 if not exist "models\iris-best.pt" (
-  echo [X] Model belum ada di models\iris-best.pt. Unduh dari GitHub Releases ^(lihat README.md^).
+  echo [X] Model belum ada di models\iris-best.pt. Download dari GitHub Releases ^(lihat README.md^).
   goto :end
 )
 
@@ -104,7 +104,7 @@ if errorlevel 1 (
   start "IRIS Dashboard" cmd /k ""%PY%" -m streamlit run dashboard\app.py %DASHARGS%"
   ping -n 7 127.0.0.1 >nul
 ) else (
-  echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti lewat ikon pengaturan di kanan atas.
+  echo Dashboard sudah berjalan. Sumber data ^(Live/Simulasi^) bisa diganti lewat tombol di kanan atas.
 )
 start "" "%DASH%"
 exit /b

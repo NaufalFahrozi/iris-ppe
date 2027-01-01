@@ -1,5 +1,5 @@
 // Halaman Model (mengikuti d/model.html): semua kalimat dan angka datang dari metrics.json lewat recap.model_page.
-// Semua gambar uji kurang APD adalah cekungan gelap; palang memisahkan yang ketahuan dari yang terlewat.
+// Semua gambar test set yang kurang APD adalah cekungan gelap; palang memisahkan yang ketahuan dari yang terlewat.
 // "Orang baru belum pernah diuji" dan "Aturan lama masih lebih sering benar" langsung terlihat tanpa klik.
 import { comma, html, openDrawer, text } from "./dom.js";
 
@@ -81,7 +81,7 @@ export function createModel(actions) {
     $("#rinci").hidden = !d.ready;
     if (!d.ready) {
       text($("h1"), "Belum ada hasil evaluasi");
-      text($(".sub"), "Berkas metrics.json belum tersedia atau belum lengkap.");
+      text($(".sub"), "File metrics.json belum tersedia atau belum lengkap.");
       $(".papan").replaceChildren(html(`<p class="hampa">Jalankan training/train_classifier.py untuk membuat evaluasi model.</p>`));
       for (const id of ["#baru", "#lama", "#tahan"]) $(id).hidden = true;
       return;
@@ -92,7 +92,7 @@ export function createModel(actions) {
     const per100 = totalBad > 0 ? Math.round((100 * missed) / totalBad) : 0;
     const mobile = matchMedia("(max-width: 760px)").matches;
 
-    text($("h1"), missed > 0 ? `Sekitar ${per100} dari 100 gambar pelanggaran masih terlewat` : "Tidak ada gambar pelanggaran yang terlewat di data uji");
+    text($("h1"), missed > 0 ? `Sekitar ${per100} dari 100 gambar pelanggaran masih terlewat` : "Tidak ada gambar pelanggaran yang terlewat di test set");
     text($(".sub"), `Hasil uji asli${d.tested_at ? `, ${d.tested_at}` : ""}: ${missed} dari ${totalBad} gambar orang tanpa helm atau rompi. Tetap lihat orangnya.`);
 
     const board = $(".papan");
@@ -114,7 +114,7 @@ export function createModel(actions) {
         baru.querySelector("small"),
         d.people_count
           ? `Baru ${d.people_count} orang, dan semuanya juga dipakai melatih`
-          : "Orang di data uji juga ada di data latih",
+          : "Orang di test set juga ada di training set",
       );
     }
 
@@ -135,7 +135,7 @@ export function createModel(actions) {
     tahan.hidden = !hasFalse;
     if (hasFalse) {
       text(tahan.querySelector("b"), "APD lengkap pun kadang tertahan");
-      text(tahan.querySelector("small"), `${d.false_alarm} dari ${d.ok_total} gambar uji. Minta menghadap kamera lagi`);
+      text(tahan.querySelector("small"), `${d.false_alarm} dari ${d.ok_total} gambar test set. Minta menghadap kamera lagi`);
     }
   }
 
@@ -143,11 +143,11 @@ export function createModel(actions) {
     const body = document.createElement("div");
 
     const intro = html(`<p></p>`);
-    text(intro, `${d.tested_at ? `Diuji ${d.tested_at}. ` : ""}${d.right} dari ${d.total} gambar ditebak benar.`);
+    text(intro, `${d.tested_at ? `Diuji ${d.tested_at}. ` : ""}${d.right} dari ${d.total} gambar diprediksi benar.`);
     body.append(intro);
 
-    const h1 = html(`<h3>Kenyataan dan tebakan</h3>`);
-    const mat = html(`<table class="angka"><thead><tr class="induk"><th></th><th>Tebakan model</th></tr><tr><th>Kenyataannya</th></tr></thead><tbody></tbody></table>`);
+    const h1 = html(`<h3>Confusion matrix</h3>`);
+    const mat = html(`<table class="angka"><thead><tr class="induk"><th></th><th>Prediksi model</th></tr><tr><th>Label asli</th></tr></thead><tbody></tbody></table>`);
     mat.querySelector(".induk th:last-child").colSpan = d.classes.length;
     const headTr = mat.querySelector("thead tr:last-child");
     for (const c of d.classes) {

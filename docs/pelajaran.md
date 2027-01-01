@@ -3,11 +3,11 @@
 Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuanya tercatat di
 [log pengujian](testing-log.md).
 
-- **Palang buka-tutup enam kali.** Waktu diuji dengan video, keyakinan model untuk helm hitam naik-turun di antara
-  0,16 dan 0,36, pas di sekitar ambang. Hasilnya, palang buka-tutup enam kali untuk satu orang yang sebenarnya patuh.
+- **Palang buka-tutup enam kali.** Waktu diuji dengan video, confidence model untuk helm hitam naik-turun di antara
+  0,16 dan 0,36, pas di sekitar threshold. Hasilnya, palang buka-tutup enam kali untuk satu orang yang sebenarnya patuh.
   Sekarang keputusan diambil lewat *voting* selama 1 detik. (uji V2)
-- **Helmnya terdeteksi, tapi dianggap tidak dipakai.** Saat pekerja berdiri sangat dekat dengan kamera, kotak helm
-  membungkus seluruh kepala, sehingga titik tengahnya jatuh di luar area kepala. Keyakinannya 0,87, tapi hasilnya
+- **Helmnya terdeteksi, tapi dianggap tidak dipakai.** Saat pekerja berdiri sangat dekat dengan kamera, bounding box helm
+  membungkus seluruh kepala, sehingga titik tengahnya jatuh di luar area kepala. Confidence-nya 0,87, tapi hasilnya
   tetap "tanpa helm". Aturannya kami ganti supaya melihat tepi atas helm. (uji V10)
 - **Benda merah dikira orang.** Sebuah benda merah di pinggir frame sempat terdeteksi sebagai orang selama kurang dari
   sedetik dan ikut dihitung sebagai pelanggar. Sekarang seseorang baru dihitung setelah terlacak minimal 1 detik.
@@ -19,7 +19,7 @@ Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuany
   ([metrik model](assets/model/metrics.md))
 - **Laptopnya mati mendadak.** Percobaan training dengan batch 8 membuat laptop mati total di tengah validasi. Kami
   turun ke batch 4, mencatat suhu dan daya GPU selama training, dan memastikan charger tercolok dengan kencang.
-- **Modelnya menghafal orang, bukan APD.** Model pertama di Stage 3 memakai 23 fitur dan skornya di data test cuma
+- **Modelnya menghafal orang, bukan APD.** Model pertama di Stage 3 memakai 23 fitur dan skornya di test set cuma
   0,649. Ternyata ukuran badan dan posisi berdiri sudah cukup untuk menebak segmen mana yang sedang dilihat. Enam
   fitur itu kami keluarkan dari model. (lihat [Hasil Stage 3](hasil-stage3.md))
 - **ESP32 tidak mau masuk hotspot.** Hotspot HP ternyata di 5 GHz dengan WPA3, sedangkan ESP32 cuma bisa 2,4 GHz.

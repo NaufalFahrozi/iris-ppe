@@ -4,8 +4,8 @@ Dibuat 2026-12-09T21:03:39 oleh `training/train_classifier.py`.
 
 ## Dataset
 
-- Baris mentah 3242, setelah dibersihkan **3235** (tanpa label/rusak/duplikat dibuang, segmen salah label & segmen < 20 baris dibuang, deteksi orang conf < batas dan orang terpotong dibuang).
-- Split: StratifiedGroupKFold per segmen (5 lipatan, 1 lipatan = test). Train 2521 baris (21 segmen), test 714 baris (7 segmen).
+- Baris mentah 3242, setelah dibersihkan **3235** (tanpa label/rusak/duplikat dibuang, segmen salah label & segmen < 20 baris dibuang, deteksi orang conf < threshold dan orang terpotong dibuang).
+- Split: StratifiedGroupKFold per segmen (5 fold, 1 fold = test). Train 2521 baris (21 segmen), test 714 baris (7 segmen).
 
 | Kelas | Train | Test |
 |---|---|---|
@@ -14,7 +14,7 @@ Dibuat 2026-12-09T21:03:39 oleh `training/train_classifier.py`.
 | Tanpa Rompi | 591 | 157 |
 | Tanpa APD | 534 | 146 |
 
-## Perbandingan model (data test)
+## Perbandingan model (test set)
 
 | Model | CV F1 (train) | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Dibuat 2026-12-09T21:03:39 oleh `training/train_classifier.py`.
 | **logistic_regression** (dipakai) | 0.756 | 0.808 | 0.819 | 0.791 | 0.790 |
 | aturan geometri stage 2 (pembanding) | - | 0.839 | 0.862 | 0.815 | 0.822 |
 
-Precision/recall/F1 = rata-rata makro 4 kelas. Model dipilih dari CV F1 di data train, bukan dari skor test.
+Precision/recall/F1 = macro average 4 kelas. Model dipilih dari CV F1 di training set, bukan dari skor test.
 
 ## Per kelas (logistic_regression)
 
@@ -36,7 +36,7 @@ Precision/recall/F1 = rata-rata makro 4 kelas. Model dipilih dari CV F1 di data 
 
 ## Akurasi vs cahaya kamera
 
-Cahaya diukur dari gambar kamera itu sendiri (rata-rata kecerahan frame, 0-100%), bukan dari sensor tambahan. Data test dibagi tiga kelompok sama besar menurut kecerahannya.
+Cahaya diukur dari gambar kamera itu sendiri (rata-rata brightness frame, 0-100%), bukan dari sensor tambahan. Test set dibagi tiga kelompok sama besar menurut brightness-nya.
 
 | Cahaya | Rentang | Baris | Accuracy | F1 | Accuracy aturan |
 |---|---|---|---|---|---|

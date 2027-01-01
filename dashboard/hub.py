@@ -23,7 +23,7 @@ def options(argv=None):
     ap.add_argument("--sim", action="store_true", help="mulai dengan data simulasi, tanpa internet, ESP32, dan kamera")
     ap.add_argument("--nodes", default=",".join(NODE_TITLE), help="node yang ditampilkan, mis. gate1")
     ap.add_argument("--preview-port", default="8765,8766",
-                    help="port pratinjau kamera dari run_vision.py --preview-port; 0 = mati")
+                    help="port preview kamera dari run_vision.py --preview-port; 0 = mati")
     opt, _ = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     opt.nodes = [n for n in opt.nodes.split(",") if n in NODE_TITLE] or list(NODE_TITLE)
     opt.preview_port = [int(p) for p in opt.preview_port.split(",") if p.strip().isdigit() and int(p)]

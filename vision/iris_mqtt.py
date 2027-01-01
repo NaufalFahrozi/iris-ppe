@@ -46,7 +46,7 @@ def secure(client: mqtt.Client) -> None:
 
 
 def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
-    """Buat client paho, sambung TLS ke broker, jalankan loop di thread latar.
+    """Buat client paho, sambung TLS ke broker, jalankan loop di background thread.
 
     subscriptions: {topic: fungsi(dict payload)}; di-subscribe ulang otomatis setiap kali (re)connect.
     """
@@ -59,7 +59,7 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
             for t in subscriptions or {}:
                 c.subscribe(t)
     client.on_connect = on_connect
-    client.reconnect_delay_set(1, 10)  # bawaan paho sampai 120 s; selama itu gerbang tetap terkunci
+    client.reconnect_delay_set(1, 10)  # default paho sampai 120 s; selama itu gerbang tetap terkunci
     secure(client)
     _warn_other_broker()
     client.connect(HOST, PORT, keepalive=30)
@@ -72,7 +72,7 @@ def connect(name: str, subscriptions: dict | None = None) -> mqtt.Client:
     return client
 
 
-_claims = {}  # nama kunci -> berkas, tetap terbuka selama proses hidup
+_claims = {}  # nama lock -> file, tetap terbuka selama proses hidup
 
 
 def claim_node(node: str) -> None:
@@ -85,7 +85,7 @@ def claim_node(node: str) -> None:
     try:
         f = open(path, "a+")
     except OSError as exc:
-        raise SystemExit(f"[MQTT] berkas kunci {path} tidak bisa dibuka ({exc.strerror}). Hapus berkas itu lalu coba lagi.") from None
+        raise SystemExit(f"[MQTT] lock file {path} tidak bisa dibuka ({exc.strerror}). Hapus file itu lalu coba lagi.") from None
     try:
         if os.name == "nt":
             import msvcrt

@@ -125,9 +125,9 @@ def test_logger_keeps_columns_of_old_csv():
                 lg.set_persons(["C"])
             finally:
                 lg.close()
-            raise AssertionError("harus menolak berkas lama tanpa kolom person")
+            raise AssertionError("harus menolak file lama tanpa kolom person")
         except SystemExit as exc:
-            assert "berkas baru" in str(exc)
+            assert "file baru" in str(exc)
 
 
 def test_frames_saved_only_while_labelled():

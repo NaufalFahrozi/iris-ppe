@@ -8,7 +8,7 @@ Topic (docs/design.md bagian 5), semua di bawah <prefix>/<node>/...:
   status, event, detection   -> dari stage 2 (ESP32 + server vision)
   detection.prediction       -> stage 3: hasil classifier sklearn {"cls","conf","model","violation_s"(,"probs")}
                                 cls: PATUH | TANPA_HELM | TANPA_ROMPI | TANPA_APD | KOSONG
-  detection.frame_brightness -> stage 3: kecerahan frame kamera 0..1 (kondisi cahaya dari kamera itu sendiri)
+  detection.frame_brightness -> stage 3: brightness frame kamera 0..1 (kondisi cahaya dari kamera itu sendiri)
   explain                    -> stage 4: alasan keputusan classifier untuk satu orang (maks. 2 Hz, boleh tidak ada)
   <prefix>/server/heartbeat  -> server vision hidup
 """
@@ -126,16 +126,16 @@ class Store:
         self.latest_fps: dict[str, tuple] = {}   # node -> (waktu terima, FPS); tiap titik punya proses vision sendiri
         self.detections: deque = deque()         # (t, node, person_count, compliant_count)
         self.events: deque = deque()             # event dict (+ "_rx", "node")
-        self.brightness: deque = deque()         # (t, node, kecerahan frame kamera 0..1)
+        self.brightness: deque = deque()         # (t, node, brightness frame kamera 0..1)
         self.predictions: deque = deque()        # (t, node, {"cls","conf","model",...})
         self.states: deque = deque()             # [mulai, node, state, terakhir terlihat]
-        self.latest_brightness: dict[str, tuple] = {}  # node -> (waktu terima, kecerahan)
+        self.latest_brightness: dict[str, tuple] = {}  # node -> (waktu terima, brightness)
         self.latest_prediction: dict[str, dict] = {}   # node -> prediksi terakhir (+ "_rx")
         self.latest_persons: dict[str, tuple] = {}     # node -> (waktu terima, daftar orang)
         self.latest_explain: dict[str, dict] = {}      # node -> alasan terakhir (+ "_rx")
-        self.version = 0                         # naik di tiap pesan masuk; aliran ke browser menunggunya
+        self.version = 0                         # naik di tiap pesan masuk; stream ke browser menunggunya
 
-    # ---- Masukan data (dipanggil MQTT atau simulator) ----
+    # ---- Input data (dipanggil MQTT atau simulator) ----
     def ingest(self, node: str, leaf: str, data: dict, retained: bool = False, now: float | None = None):
         now = time.time() if now is None else now
         with self.lock:
@@ -220,8 +220,8 @@ class Store:
             self._write_events()
 
     def _write_events(self):
-        """Tulis baris yang menunggu; dicoba di tiap pesan, tiap halaman digambar, dan saat dashboard ditutup. Galat
-        berkas tidak boleh keluar dari sini: di thread paho galat itu menghentikan semua data masuk."""
+        """Tulis baris yang menunggu; dicoba di tiap pesan, tiap halaman digambar, dan saat dashboard ditutup. Error
+        file tidak boleh keluar dari sini: di thread paho error itu menghentikan semua data masuk."""
         if not self._unsaved:
             return
         try:
@@ -266,7 +266,7 @@ class Store:
 
 class MqttSource:
     """Sambungan ke broker. Tidak memblokir: kalau internet/broker mati, dashboard tetap tampil dan paho
-    mencoba menyambung ulang sendiri di latar."""
+    mencoba menyambung ulang sendiri di background."""
 
     def __init__(self, store: Store):
         self.store = store
@@ -274,7 +274,7 @@ class MqttSource:
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   client_id=f"iris-dashboard-{uuid.uuid4().hex[:6]}")
         iris_mqtt.secure(self.client)
-        self.client.on_connect = self._on_connect  # langganan hilang saat putus, ulangi saat tersambung lagi
+        self.client.on_connect = self._on_connect  # subscription hilang saat putus, ulangi saat tersambung lagi
         self.client.on_message = self._on_message
         self.client.reconnect_delay_set(1, 10)
         try:
@@ -295,7 +295,7 @@ class MqttSource:
     def _on_message(self, client, userdata, msg):
         try:
             data = strict_json(msg.payload)
-        except (ValueError, RecursionError):  # termasuk JSON rusak, bukan UTF-8, dan sarang terlalu dalam
+        except (ValueError, RecursionError):  # termasuk JSON malformed, bukan UTF-8, dan nesting terlalu dalam
             return
         if not isinstance(data, dict):
             return

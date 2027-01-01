@@ -1,4 +1,4 @@
-"""Uji alat ukur latensi dan pembaca kamera, tanpa kamera, broker, GPU, atau ESP32.
+"""Uji alat ukur latency dan pembaca kamera, tanpa kamera, broker, GPU, atau ESP32.
 
     .venv\\Scripts\\python vision/test_latency.py
 """
@@ -163,7 +163,7 @@ def test_exposure_is_set_again_after_reopen():
     cam.close()
     assert calls[:2] == calls[2:4] == [(camera.cv2.CAP_PROP_AUTO_EXPOSURE, 0.25), (camera.cv2.CAP_PROP_EXPOSURE, -5)], calls
 
-    calls.clear()  # webcam mengingat setelan lama, jadi otomatis pun harus dipasang
+    calls.clear()  # webcam mengingat setting lama, jadi otomatis pun harus dipasang
     camera.webcam_opener(None, Settable)(0)
     assert calls == [(camera.cv2.CAP_PROP_AUTO_EXPOSURE, 0.75)], calls
 
@@ -256,7 +256,7 @@ def test_unusable_lock_file_is_explained():
                     raise AssertionError("harus ditolak")
                 except SystemExit as exc:
                     assert expected in str(exc), exc
-                assert all(f.closed for f in files[1:]), "berkas kunci yang gagal harus ditutup"
+                assert all(f.closed for f in files[1:]), "lock file yang gagal harus ditutup"
                 files[0].close()
                 lock.chmod(0o444)  # read-only
         finally:

@@ -1,4 +1,4 @@
-"""Evaluasi bobot IRIS untuk laporan: AP per kelas, ambang confidence F1-optimal, dan FPS.
+"""Evaluasi bobot IRIS untuk laporan: AP per kelas, threshold confidence F1-optimal, dan FPS.
 
 Contoh (dari root repo):
     .venv\\Scripts\\python training/evaluate.py --weights runs/train/all-yolo26m/weights/best.pt
@@ -96,7 +96,7 @@ def bench_video(model: YOLO, video: Path, imgsz: int, frames: int) -> dict:
             break
         imgs.append(f)
     cap.release()
-    for f in imgs[:10]:  # pemanasan GPU
+    for f in imgs[:10]:  # warmup GPU
         model.track(f, imgsz=imgsz, persist=True, verbose=False, tracker="bytetrack.yaml")
     t = time.perf_counter()
     for f in imgs:

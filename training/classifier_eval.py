@@ -3,7 +3,7 @@
 Dipakai train_classifier.py (opsi --holdout-person dan --leave-one-out) serta compare_classifiers.py.
 
 Baris dalam satu segmen rekaman berurutan waktu dan hampir sama, jadi satuan sampelnya adalah segmen, bukan baris.
-Karena itu fold selalu dibagi per kelompok dan rentang ketidakpastian dihitung dengan menarik ulang SEGMEN.
+Karena itu fold selalu dibagi per kelompok dan rentang ketidakpastian dihitung dengan resampling SEGMEN.
 """
 
 import sys
@@ -29,9 +29,9 @@ class PersonMapError(ValueError):
 
 def load_person_map(path: Path) -> dict[str, str]:
     """CSV berkolom segment,person[,evidence]. person kosong = belum diketahui sama sekali; "A/B" = salah satu dari A
-    atau B, tapi tidak jelas yang mana (boleh jadi data latih kalau yang diuji bukan A maupun B)."""
+    atau B, tapi tidak jelas yang mana (boleh jadi training set kalau yang diuji bukan A maupun B)."""
     if not Path(path).exists():
-        raise PersonMapError(f"berkas pemetaan orang tidak ada: {path}")
+        raise PersonMapError(f"file pemetaan orang tidak ada: {path}")
     m = pd.read_csv(path, dtype=str, keep_default_na=False)
     if not {"segment", "person"} <= set(m.columns):
         raise PersonMapError(f"{path} harus punya kolom segment dan person")
@@ -43,7 +43,7 @@ def load_person_map(path: Path) -> dict[str, str]:
 
 
 def person_of_rows(df: pd.DataFrame, map_path: Path) -> pd.Series:
-    """Kode orang per baris: kolom `person` dari perekam kalau ada, sisanya dari berkas pemetaan. "" = belum diketahui."""
+    """Kode orang per baris: kolom `person` dari perekam kalau ada, sisanya dari file pemetaan. "" = belum diketahui."""
     who = pd.Series("", index=df.index, dtype=object)
     if "person" in df:
         who = df["person"].map(lambda v: "" if pd.isna(v) else str(v).strip())
@@ -52,7 +52,7 @@ def person_of_rows(df: pd.DataFrame, map_path: Path) -> pd.Series:
         from_map = df["segment"].map(lambda s: mapping.get(s, ""))
         clash = df.loc[(who != "") & (from_map != "") & (who != from_map), "segment"].unique()
         if len(clash):
-            raise PersonMapError(f"kolom person di CSV berbeda dengan berkas pemetaan: {sorted(clash)}")
+            raise PersonMapError(f"kolom person di CSV berbeda dengan file pemetaan: {sorted(clash)}")
         who = who.where(who != "", from_map)
     mixed = who.groupby(df["segment"]).nunique()
     if (mixed > 1).any():
@@ -61,9 +61,9 @@ def person_of_rows(df: pd.DataFrame, map_path: Path) -> pd.Series:
 
 
 def require_persons(df: pd.DataFrame, map_path: Path, mapped_only: bool, tested: list[str] | None = None) -> pd.DataFrame:
-    """Tambahkan kolom `person` yang lengkap. `tested` = orang yang akan jadi data uji (None = semua bergiliran).
+    """Tambahkan kolom `person` yang lengkap. `tested` = orang yang akan jadi test set (None = semua bergiliran).
     Menolak kalau ada segmen yang mungkin milik orang yang diuji tapi tidak jelas, kecuali mapped_only: segmen itu
-    dibuang seluruhnya, dari data latih juga, supaya orang yang diuji tidak bocor ke latihan."""
+    dibuang seluruhnya, dari training set juga, supaya orang yang diuji tidak bocor ke latihan."""
     df = df.assign(person=person_of_rows(df, map_path))
     unclear = df["person"].map(lambda p: p == "" or ("/" in p and (tested is None or bool(set(p.split("/")) & set(tested)))))
     unknown = sorted(df.loc[unclear, "segment"].unique())
@@ -106,7 +106,7 @@ def segment_confusions(y, pred, seg) -> tuple[np.ndarray, np.ndarray]:
 
 
 def scores_from_cm(cm: np.ndarray) -> dict[str, np.ndarray]:
-    """cm (..., 4, 4), baris = label sebenarnya. Definisi sama dengan scikit-learn (makro, zero_division=0)."""
+    """cm (..., 4, 4), baris = label sebenarnya. Definisi sama dengan scikit-learn (macro, zero_division=0)."""
     tp = np.diagonal(cm, axis1=-2, axis2=-1)
     true, pred = cm.sum(-1), cm.sum(-2)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -128,8 +128,8 @@ def evaluate(y, pred, seg) -> dict:
 
 def segment_bootstrap(y, preds: dict[str, np.ndarray], seg, reference: str | None = None, n: int = 4000,
                       seed: int = 0) -> dict[str, dict]:
-    """Rentang 95% F1 makro & akurasi dengan menarik ulang segmen (di dalam kelasnya masing-masing, supaya keempat
-    kelas selalu ada). `reference`: selisih berpasangan terhadap prediksi ini, memakai tarikan segmen yang sama."""
+    """confidence interval 95% F1 macro & akurasi dengan resampling segmen (di dalam kelasnya masing-masing, supaya keempat
+    kelas selalu ada). `reference`: selisih berpasangan terhadap prediksi ini, memakai resample segmen yang sama."""
     rng = np.random.default_rng(seed)
     first = next(iter(preds.values()))
     lab, _ = segment_confusions(y, first, seg)
@@ -155,11 +155,11 @@ def segment_bootstrap(y, preds: dict[str, np.ndarray], seg, reference: str | Non
 
 def live_decisions(df: pd.DataFrame, probs: np.ndarray | None = None, classes: list[str] | None = None,
                    window_s: float = 1.0) -> np.ndarray:
-    """Kelas akhir setelah penghalusan yang sama dengan run_vision.py: rata-rata probabilitas per track dalam
+    """Kelas akhir setelah smoothing yang sama dengan run_vision.py: rata-rata probabilitas per track dalam
     `window_s`, lalu voting helm/rompi dalam `window_s`. probs None = aturan geometri (kolom rule_cls, hanya voting).
 
     Batas simulasi: CSV hanya 4 baris/detik (live sekitar 20 FPS), pewarisan state antar-track ID tidak ditiru, dan
-    label tidak pernah berganti di tengah segmen sehingga keterlambatan akibat penghalusan tidak ikut terukur."""
+    label tidak pernah berganti di tengah segmen sehingga keterlambatan akibat smoothing tidak ikut terukur."""
     out = np.empty(len(df), dtype=object)
     pos = pd.Series(np.arange(len(df)), index=df.index)
     for _, g in df.groupby("segment"):

@@ -86,7 +86,7 @@ def main() -> None:
                              lambda s: s.replace("gate1-20261209-", "")).to_dict()} for k, v in c.items()},
     }
 
-    # 2. Recall per kelas & salah paling berbahaya (pelanggar dianggap PATUH), setelah penghalusan live
+    # 2. Recall per kelas & salah paling berbahaya (pelanggar dianggap PATUH), setelah smoothing live
     live = {"rule": ce.live_decisions(df), "lr17": ce.live_decisions(df, p_lr, CLASSES)}
     bad = y != "PATUH"
     res["live_loso"] = {n: {"recall": {k: round(float(np.mean(p[y == k] == k)), 3) for k in CLASSES},
@@ -159,7 +159,7 @@ def write(path: Path, r: dict) -> None:
     num, c = cc.num, r["causes"]
     pct = lambda v: "-" if v is None else f"{v * 100:.0f}%"  # noqa: E731
     L = ["# Analisis kesalahan", "", "Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya "
-         "disisihkan dari data latih.", "", "## Sebab", "",
+         "disisihkan dari training set.", "", "## Sebab", "",
          f"- Di {c['rows_detection_conflict']} dari {c['rows']} baris, deteksi YOLO bertentangan dengan APD yang dipakai.",
          f"- Kesalahan aturan geometri: {c['rule_errors']} baris, {c['rule_errors_with_conflict']} di antaranya pada baris "
          "yang deteksinya bertentangan.",
@@ -169,7 +169,7 @@ def write(path: Path, r: dict) -> None:
          "baris yang tadinya benar.", "", "| Sebab | Baris | LR salah | Segmen terbanyak (baris) |", "|---|---|---|---|"]
     for k, v in c["by_cause"].items():
         L.append(f"| {k} | {v['rows']} | {v['lr17_wrong']} | " + ", ".join(f"{s} ({n})" for s, n in v["segments"].items()) + " |")
-    L += ["", "## Setelah penghalusan 1 s (satu segmen disisihkan)", "",
+    L += ["", "## Setelah smoothing 1 s (satu segmen disisihkan)", "",
           "| Model | " + " | ".join(f"Recall {k}" for k in CLASSES) + " | Pelanggar dianggap PATUH | PATUH ditolak |",
           "|---|" + "---|" * 6]
     for n, v in r["live_loso"].items():
@@ -181,7 +181,7 @@ def write(path: Path, r: dict) -> None:
         L.append(f"| {t['take']} | {pct(t['light'])} | {pct(t['person_height'])} | "
                  + " | ".join(f"{pct(t[f'rule_{k}'])} / {pct(t[f'lr17_{k}'])}" for k in CLASSES) + " |")
     for key, title in (("by_session", "Satu sesi disisihkan"), ("by_person", "Satu orang disisihkan (15 segmen terpetakan)")):
-        L += ["", f"## {title}", "", "| Model | Diuji di | Segmen latih | Segmen uji | F1 | Akurasi | F1 aturan | "
+        L += ["", f"## {title}", "", "| Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | "
               "Akurasi aturan |", "|---|---|---|---|---|---|---|---|"]
         for n, folds in r[key].items():
             for k, v in folds.items():
@@ -198,7 +198,7 @@ def write(path: Path, r: dict) -> None:
           "| Segmen | Label | Jeda | Deteksi |", "|---|---|---|---|"]
     for t in r["timeline"]:
         L.append(f"| {t['segment']} | {t['label']} | {'-' if t['gap_s'] is None else t['gap_s']} | `{t['detections']}` |")
-    L += ["", "Kalau tepi SEMUA segmen dipotong (latih dan uji), F1 setelah penghalusan live, satu segmen disisihkan:", "",
+    L += ["", "Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, satu segmen disisihkan:", "",
           "| Dipotong per ujung | Baris | Model | F1 | Rentang 95% | Selisih vs aturan (95%) | Recall TANPA_APD |",
           "|---|---|---|---|---|---|---|"]
     for sec, t in r["trim"].items():

@@ -44,7 +44,7 @@ def board(tall=False):
     rows = [("Peringkat Stage 2", "skor rata-rata 91; sekarang di tahap akhir", "2", "dari 88"),
             ("Skenario uji rakitan yang lulus penuh", "4 lainnya lulus sebagian, tidak ada yang gagal", "7", "dari 11"),
             ("Laptop sampai ESP32 bereaksi", "median, bolak-balik lewat broker publik", "0,42", "detik"),
-            ("Mengenali orang, kepala, helm, rompi", "mAP50 di gambar yang belum pernah dilihat", "0,846", "dari 1"),
+            ("Mengenali orang, kepala, helm, rompi", "mAP50 di test set publik", "0,846", "dari 1"),
             ("Kecepatan saat semuanya menyala", "kamera, classifier, rekam layar, dashboard", "21", "FPS"),
             ("Menilai APD-nya dipakai", "F1 classifier; aturan manual 0,82", "0,79", "dari 1"),
             ("Firmware Stage 4 di alat asli", "baru lulus di simulasi", "BELUM", "diuji")]

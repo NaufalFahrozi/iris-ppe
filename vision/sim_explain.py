@@ -1,6 +1,6 @@
 """Contoh data simulasi untuk peluang per kelas dan topic `<prefix>/<node>/explain`.
 
-Dipakai dashboard/sim.py dan sim_publisher.py. Angkanya karangan yang masuk akal, bukan keluaran model, jadi hanya
+Dipakai dashboard/sim.py dan sim_publisher.py. Angkanya karangan yang masuk akal, bukan output model, jadi hanya
 boleh dipakai di jalur simulasi (dashboard menandainya "SIMULASI"). Bentuk payload: docs/design.md bagian 5.
 """
 
@@ -9,7 +9,7 @@ import math
 from explain import ITEMS
 from features import CLASSES
 
-# kelas -> (benda, keyakinan deteksi contoh, dorongan ke kelas itu dalam logit), susunannya sama dengan explain.py
+# kelas -> (benda, confidence deteksi contoh, dorongan ke kelas itu dalam logit), susunannya sama dengan explain.py
 _TOP = {
     "PATUH": [("hel", 0.88, 2.10), ("vest", 0.91, 1.92), ("head", 0.21, -0.36)],
     "TANPA_HELM": [("hel", 0.00, 2.42), ("head", 0.82, 0.63), ("vest", 0.90, -0.28)],

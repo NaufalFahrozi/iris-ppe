@@ -59,7 +59,7 @@ def test_invalid(exe):
 
 
 def zone(exe, *steps, start=4000):
-    """steps: (durasi_detik, kelas[, violation_s awal]). Mengembalikan (jejak, daftar event tanpa fault/recovered)."""
+    """steps: (durasi_detik, kelas[, violation_s awal]). Mengembalikan (trace, daftar event tanpa fault/recovered)."""
     s, t = Scenario(ZONE), start
     for dur, cls, *v in steps:
         s.cls(t, t + dur * 1000, cls, violation0=v[0] if v else (0 if cls.startswith("TANPA") else None))
@@ -550,7 +550,7 @@ def test_dark(exe):
         ("OLED menulis TUNGGU", oled_titles(tr, 5200, 8900) == {"TUNGGU"}, oled_titles(tr, 5200, 8900)),
         ("lampu mati selagi terbuka: menutup di waktu biasa, tidak terbuka lagi", near(open_then_dark, [(5000, 90), (10000, 0)]), open_then_dark),
         ("tanpa helm saat gelap tetap ditolak", state_at(deny, 7000) == "DENIED", state_at(deny, 7000)),
-        ("isian `dark` yang bukan true dianggap tidak gelap", all(near(m, [(5000, 90)]) for m in odd), odd),
+        ("field `dark` yang bukan true dianggap tidak gelap", all(near(m, [(5000, 90)]) for m in odd), odd),
         ("zona gelap: hijau padam, OLED menulis GELAP", bool(green) and green[-1][1] == 0 and oled_titles(zone, 6200, 8900) == {"GELAP"},
          (green[-2:], oled_titles(zone, 6200, 8900))),
         ("zona gelap: alarm tetap jalan", any(k == "alarm" for _, k in events(zone)), events(zone)[-2:]),

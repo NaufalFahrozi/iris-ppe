@@ -12,7 +12,7 @@ enum class Hold { NONE, DATA, DARK, PEOPLE };  // kenapa izin baru ditahan
 // Hasil prediksi terakhir (dari MQTT atau dari tombol uji)
 struct Snapshot {
   String cls = "";                // kelas ternormalisasi; "" = belum ada data
-  float conf = -1;                // keyakinan model 0..1; -1 = tidak ada
+  float conf = -1;                // confidence model 0..1; -1 = tidak ada
   String model = "";
   Driver driver = Driver::ML;
   int personCount = 0;

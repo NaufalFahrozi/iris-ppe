@@ -1,4 +1,4 @@
-// Penanda waktu untuk mengukur latensi. Hanya ada di build uji (env `esp32uji`, -DIRIS_TRACE); di build biasa kosong.
+// Timestamp untuk mengukur latency. Hanya ada di build uji (env `esp32uji`, -DIRIS_TRACE); di build biasa kosong.
 // Untuk tiap detection yang membawa `seq`, node membalas ke <prefix>/<node>/trace dengan micros() di tiap titik.
 // Analisisnya: vision/latency.py
 #pragma once

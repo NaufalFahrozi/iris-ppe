@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 st.set_page_config(page_title="IRIS", page_icon=str(HERE / "static" / "favicon.png"), layout="wide",
                    initial_sidebar_state="collapsed")
 
-# Seluruh lebar layar dipakai komponen; bilah atas dan penanda "Running" milik Streamlit tidak dipakai
+# Seluruh lebar layar dipakai komponen; top bar dan penanda "Running" milik Streamlit tidak dipakai
 st.html("""<style>
 header.stAppHeader, [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
 .stMainBlockContainer { padding: 0; max-width: none; }

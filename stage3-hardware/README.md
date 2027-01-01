@@ -8,8 +8,8 @@ uji zona 10 Desember 2026.
 | Isi | Untuk apa |
 |---|---|
 | [`iris_hw_test/`](iris_hw_test/iris_hw_test.ino) | sketch tes LED, buzzer, OLED, servo, dan tombol lewat Serial Monitor, tanpa WiFi |
-| [`rakitan-iris.html`](rakitan-iris.html) | panduan merakit langkah demi langkah; unduh lalu buka di browser |
+| [`rakitan-iris.html`](rakitan-iris.html) | panduan merakit langkah demi langkah; download lalu buka di browser |
 | [`uji-zona/`](uji-zona/) | uji 10 Desember 2026: 5.107 pesan MQTT, ringkasannya, dan skrip untuk menghitung ulang |
 
 Sketch dan panduannya memakai susunan Stage 3, dengan tiga tombol uji di GPIO 25, 26, dan 27. Di Stage 4 ketiga pin itu dipakai
-layar LED, dan cek kabelnya memakai target [`esp32cek`](../firmware/README.md).
+LED matrix, dan cek kabelnya memakai target [`esp32cek`](../firmware/README.md).

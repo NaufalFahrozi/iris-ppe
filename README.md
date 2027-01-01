@@ -62,14 +62,14 @@ IRIS tidak mengenali wajah dan tidak menyimpan video. Yang lewat jaringan cuma a
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/assets/readme/papan-angka-tall.svg">
-  <img src="docs/assets/readme/papan-angka.svg" width="100%" alt="Papan angka IRIS. Peringkat 2 dari 88 tim di Stage 2. 7 dari 11 skenario rakitan lulus penuh, 4 sebagian, 0 gagal. 0,42 detik median dari laptop sampai ESP32 bereaksi. Mengenali orang, kepala, helm, dan rompi: mAP50 0,846 di gambar uji publik. 21 FPS saat semuanya menyala. F1 classifier 0,79, aturan manual 0,82. Firmware Stage 4 belum diuji di alat asli.">
+  <img src="docs/assets/readme/papan-angka.svg" width="100%" alt="Papan angka IRIS. Peringkat 2 dari 88 tim di Stage 2. 7 dari 11 skenario rakitan lulus penuh, 4 sebagian, 0 gagal. 0,42 detik median dari laptop sampai ESP32 bereaksi. Mengenali orang, kepala, helm, dan rompi: mAP50 0,846 di test set publik. 21 FPS saat semuanya menyala. F1 classifier 0,79, aturan manual 0,82. Firmware Stage 4 belum diuji di alat asli.">
 </picture>
 
 <sub>Sumber: <a href="docs/hasil-stage3.md">hasil Stage 3</a>, <a href="stage3-hardware/uji-zona/">data uji zona</a> (0,42 detik
 dan 21 FPS), <a href="docs/assets/model/metrics.md">metrik YOLO</a>, dan <a href="docs/assets/classifier/metrics.md">metrik
 classifier</a>. YOLO dan ByteTrack saja, tanpa bagian lain, mencapai sekitar 78 FPS di RTX 4050.
 Peringkat dari pengumuman panitia. Di validasi SH17 yang lebih sulit, mAP50-nya 0,748 dan rompi yang paling lemah, 0,51.
-Sebagian label orang dan kepala di gambar uji publik dibuat otomatis.</sub>
+Sebagian label orang dan kepala di test set publik dibuat otomatis.</sub>
 
 ## Coba antre
 
@@ -82,7 +82,7 @@ Kamu mau masuk area proyek. Pilih datang dengan cara apa, lalu lihat jawaban ger
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-ditenteng-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/antre-ditenteng-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-ditenteng-dark.svg">
-  <img src="docs/assets/readme/antre-ditenteng-light.svg" width="100%" alt="Layar bergantian menulis PAKAI dan HELM, lampu merah, palang tetap turun">
+  <img src="docs/assets/readme/antre-ditenteng-light.svg" width="100%" alt="Layar bergantian menulis PAKAI dan HELM, LED merah, palang tetap turun">
 </picture>
 
 Dibawa belum tentu dipakai. Classifier mengecek posisi helm terhadap kepala, jadi helm di tangan tetap ditolak. Ini sudah
@@ -96,10 +96,10 @@ diuji di rakitan Stage 3.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-dipegang-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/antre-dipegang-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-dipegang-dark.svg">
-  <img src="docs/assets/readme/antre-dipegang-light.svg" width="100%" alt="Layar bergantian menulis PAKAI dan ROMPI, lampu merah, palang tetap turun">
+  <img src="docs/assets/readme/antre-dipegang-light.svg" width="100%" alt="Layar bergantian menulis PAKAI dan ROMPI, LED merah, palang tetap turun">
 </picture>
 
-Sama saja. Rompi yang dipegang ditolak waktu diuji. Rompi yang disampirkan di bahu ada di data latih, tapi belum sempat
+Sama saja. Rompi yang dipegang ditolak waktu diuji. Rompi yang disampirkan di bahu ada di training set, tapi belum sempat
 kami uji di rakitan.
 </details>
 
@@ -110,7 +110,7 @@ kami uji di rakitan.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-berdua-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/antre-berdua-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-berdua-dark.svg">
-  <img src="docs/assets/readme/antre-berdua-light.svg" width="100%" alt="Dua orang, layar bergantian menulis PAKAI, HELM, dan ROMPI, lampu merah, palang tetap turun">
+  <img src="docs/assets/readme/antre-berdua-light.svg" width="100%" alt="Dua orang, layar bergantian menulis PAKAI, HELM, dan ROMPI, LED merah, palang tetap turun">
 </picture>
 
 Kalian berdua menunggu. Dari semua orang di depan gerbang, yang dikirim ke ESP32 adalah kondisi yang paling parah.
@@ -126,7 +126,7 @@ Kalian berdua menunggu. Dari semua orang di depan gerbang, yang dikirim ke ESP32
   <img src="docs/assets/readme/antre-gelap-light.svg" width="100%" alt="Ruangan gelap, layar menulis LAMPU, palang tetap turun">
 </picture>
 
-IRIS tidak mau menebak dalam gelap. Kalau kecerahan gambar di bawah 0,08 (skala 0 sampai 1), izin baru ditahan sampai
+IRIS tidak mau menebak dalam gelap. Kalau brightness gambar di bawah 0,08 (skala 0 sampai 1), izin baru ditahan sampai
 lampunya menyala. Orang yang terlihat kurang APD tetap ditolak.
 </details>
 
@@ -137,7 +137,7 @@ lampunya menyala. Orang yang terlihat kurang APD tetap ditolak.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-laptop-mati-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/antre-laptop-mati-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-laptop-mati-dark.svg">
-  <img src="docs/assets/readme/antre-laptop-mati-light.svg" width="100%" alt="Layar menulis TUTUP, lampu kuning berkedip, palang tetap turun">
+  <img src="docs/assets/readme/antre-laptop-mati-light.svg" width="100%" alt="Layar menulis TUTUP, LED kuning berkedip, palang tetap turun">
 </picture>
 
 Malah terkunci. Setelah 8 detik tanpa kabar dari laptop, ESP32 menutup gerbang sendiri. Sebelum itu pun izin baru sudah
@@ -151,7 +151,7 @@ ditahan, karena datanya harus berumur paling lama 2 detik.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-lengkap-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/antre-lengkap-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/antre-lengkap-dark.svg">
-  <img src="docs/assets/readme/antre-lengkap-light.svg" width="100%" alt="Layar menulis MASUK, lampu hijau, palang naik">
+  <img src="docs/assets/readme/antre-lengkap-light.svg" width="100%" alt="Layar menulis MASUK, LED hijau, palang naik">
 </picture>
 
 Silakan masuk. Palang terbuka paling lama 5 detik, lalu menutup lagi.
@@ -169,7 +169,7 @@ kata yang sama dengan yang dilihat pekerja.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/alur-utama-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/alur-utama-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/alur-utama-dark.svg">
-  <img src="docs/assets/readme/alur-utama-light.svg" width="100%" alt="Flowchart 1, alur utama. Laptop: ambil gambar, YOLO26m dan ByteTrack, kalau ada orang hitung 17 angka lalu classifier, ambil yang paling parah, kirim lewat MQTT. ESP32: cek pesan, kalau 8 detik tanpa pesan OFFLINE, selain itu jalankan aturan gerbang atau zona, gerakkan alat, lalu lapor ke dashboard.">
+  <img src="docs/assets/readme/alur-utama-light.svg" width="100%" alt="Flowchart 1, alur utama. Laptop: ambil gambar, YOLO26m dan ByteTrack, kalau ada orang hitung 17 fitur lalu classifier, ambil yang paling parah, kirim lewat MQTT. ESP32: cek pesan, kalau 8 detik tanpa pesan OFFLINE, selain itu jalankan aturan gerbang atau zona, gerakkan alat, lalu lapor ke dashboard.">
 </picture>
 
 <details open>
@@ -209,13 +209,13 @@ Di firmware tidak ada tumpukan `if-else` soal APD. ESP32 mencari kelas yang dite
 | `TANPA_APD` | ditolak, LED merah, buzzer | alarm setelah 1 detik |
 | kelas yang tidak dikenal | ditolak | diperlakukan seperti `TANPA_APD` |
 
-Di Stage 2, "helm dipakai" ditentukan aturan manual: tepi atas helm harus berada di 20% teratas kotak orang. Sejak Stage 3
+Di Stage 2, "helm dipakai" ditentukan aturan manual: tepi atas helm harus berada di 20% teratas bounding box orang. Sejak Stage 3
 batasnya dipelajari dari rekaman kami sendiri, termasuk orang yang menenteng helm atau menyampirkan rompi. Kalau file
 modelnya tidak ada, sistem kembali ke aturan lama.
 
 </details>
 
-Versi diam untuk dicetak ada di [`docs/assets/flowchart/`](docs/assets/flowchart/). Alasan di balik tiap ambang, format
+Versi diam untuk dicetak ada di [`docs/assets/flowchart/`](docs/assets/flowchart/). Alasan di balik tiap threshold, format
 pesan MQTT, dan pin ada di [dokumen desain](docs/design.md).
 
 ## Yang dilihat petugas
@@ -246,8 +246,8 @@ orang lain belum pernah diuji.
 
 | Cara menguji (F1 macro) | Aturan manual | Classifier |
 |---|---|---|
-| Data uji yang disisihkan, 7 segmen | **0,822** | 0,790 |
-| Tiap segmen bergiliran jadi data uji | 0,785 | 0,780 |
+| Test set yang disisihkan, 7 segmen | **0,822** | 0,790 |
+| Tiap segmen bergiliran jadi test set | 0,785 | 0,780 |
 | Orang yang belum pernah dilihat model | 0,789 | 0,781 |
 | Sesi rekaman yang belum pernah dilihat model | **0,785** | 0,682 |
 
@@ -266,18 +266,18 @@ Di Stage 4 kami membereskan bug dan titik rawan dari uji Stage 3.
 
 | Yang diperbaiki | Sebelum | Sesudah |
 |---|---|---|
-| Pesan rusak yang bisa membuka palang | 8 dari 32 jenis | **0 dari 32** |
+| Pesan malformed yang bisa membuka palang | 8 dari 32 jenis | **0 dari 32** |
 | Palang terbuka dari data lama setelah sambungan putus | 5 dari 5 cara putus | **0 dari 6** |
 | Alarm zona yang padam dalam 2 detik | 21 kali | **2 kali** |
-| Waktu kirim laptop ke laptop, tanpa WiFi (median) | 502 ms, broker publik | **0,6 ms**, broker lokal |
+| Latency kirim laptop ke laptop, tanpa WiFi (median) | 502 ms, broker publik | **0,6 ms**, broker lokal |
 | Umur gambar saat deteksi selesai (median) | 38 ms | **19 ms** |
 
 <sub>Baris 1 dan 2: firmware dijalankan di laptop; palang masih boleh naik dari data yang umurnya paling lama 2 detik.
 Baris 3: memutar ulang rekaman uji 10 Desember, termasuk status peringatan. Baris 4: diukur di hari lain
-dan dengan cara lain dari 0,42 detik di papan angka, jadi jangan dibandingkan langsung. Baris 5: webcam tiruan 30 FPS.</sub>
+dan dengan cara lain dari 0,42 detik di papan angka, jadi jangan dibandingkan langsung. Baris 5: webcam virtual 30 FPS.</sub>
 
 Dashboard-nya juga dibuat ulang, laptop bisa jadi broker sendiri saat internet putus (baru diuji di laptop), dan firmware-nya
-sudah siap untuk layar LED besar yang bisa dibaca pekerja dari jauh. Layarnya sendiri belum dipasang.
+sudah siap untuk LED matrix besar yang bisa dibaca pekerja dari jauh. Layarnya sendiri belum dipasang.
 
 > [!IMPORTANT]
 > Firmware Stage 4 **belum diuji di board asli**. Angka di atas dari uji di laptop; cara mengulanginya ada di
@@ -286,12 +286,12 @@ sudah siap untuk layar LED besar yang bisa dibaca pekerja dari jauh. Layarnya se
 
 ## Yang sempat bikin repot
 
-- **Palang buka-tutup enam kali untuk satu orang yang patuh.** Keyakinan model untuk helm hitam naik-turun tepat di
-  sekitar ambang. Sekarang keputusannya dirata-rata selama 1 detik.
+- **Palang buka-tutup enam kali untuk satu orang yang patuh.** Confidence model untuk helm hitam naik-turun tepat di
+  sekitar threshold. Sekarang keputusannya dirata-rata selama 1 detik.
 - **Modelnya menghafal orang, bukan APD.** Dengan 23 fitur, ukuran badan dan posisi berdiri sudah cukup untuk menebak
-  segmennya. Setelah enam fitur itu dibuang, F1 di data uji naik dari 0,649 ke 0,790.
+  segmennya. Setelah enam fitur itu dibuang, F1 di test set naik dari 0,649 ke 0,790.
 - **Pesan setengah jadi bisa membuka gerbang.** Satu pesan berisi `{"person_count":1}` tanpa hasil model dianggap
-  patuh. Ketemunya baru di Stage 4, saat kami sengaja mengirimi firmware pesan rusak.
+  patuh. Ketemunya baru di Stage 4, saat kami sengaja mengirimi firmware pesan malformed.
 - **OLED diam total.** Ternyata cuma satu kabel jumper yang putus.
 
 Cerita lainnya, termasuk laptop yang mati di tengah training, ada di [docs/pelajaran.md](docs/pelajaran.md).
@@ -311,7 +311,7 @@ Cerita lainnya, termasuk laptop yang mati di tengah training, ada di [docs/pelaj
 
 ## Coba sendiri
 
-Mode simulasi cukup satu perintah: tanpa ESP32, kamera, model, atau internet setelah paketnya terunduh (sekitar 60 MB).
+Mode simulasi cukup satu perintah: tanpa ESP32, kamera, model, atau internet setelah paketnya ter-download (sekitar 60 MB).
 Siapkan [Git](https://git-scm.com/) dan [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`), lalu:
 
 ```powershell
@@ -327,7 +327,7 @@ Dashboard terbuka di http://localhost:8501 dan memainkan contoh kejadian sendiri
 <br>
 
 ```powershell
-# 1. lingkungan Python, PyTorch menyesuaikan GPU-nya
+# 1. environment Python, PyTorch menyesuaikan GPU-nya
 uv venv --python 3.12 .venv
 uv pip install --python .venv torch torchvision --torch-backend=auto
 uv pip install --python .venv -r requirements.txt
@@ -341,7 +341,7 @@ curl.exe -L -o models/iris-best.pt https://github.com/naufalfahrozi/iris-ppe/rel
 .venv\Scripts\python training/train_classifier.py
 ```
 
-Langkah 3 menghasilkan `models/ppe-clf.joblib`, model yang sama dengan F1 0,790 di atas. Tanpa berkas itu sistem kembali ke
+Langkah 3 menghasilkan `models/ppe-clf.joblib`, model yang sama dengan F1 0,790 di atas. Tanpa file itu sistem kembali ke
 aturan manual.
 
 Klik dua kali **`start-iris.bat`**, pilih nomor 4, lalu tekan **Kamera dan data** di kanan atas dashboard. Di situ tiap titik
@@ -369,7 +369,7 @@ Mau memasang ke ESP32? Mulai dari [`firmware/README.md`](firmware/README.md).
 <img src="docs/assets/readme/rakitan.webp" alt="Rakitan IRIS di breadboard dengan label: OLED, buzzer, LED merah hijau kuning, tombol RESET PERSON HELMET VEST, servo SG90, dan kabel ke ESP32" width="100%">
 
 <sub>Rakitan Stage 3. Tiga tombol uji (PERSON, HELMET, VEST) akan dicabut sebelum firmware Stage 4
-dipasang, karena pinnya dipakai layar LED.</sub>
+dipasang, karena pinnya dipakai LED matrix.</sub>
 
 Satu-satunya sensor IRIS adalah kamera. PIR, LDR, DHT11, dan relay dari kit sempat masuk rancangan, lalu kami cabut: tidak
 ada yang membantu menjawab "APD-nya dipakai atau tidak?". Cahaya diukur langsung dari gambar kamera. Biaya di luar kit
@@ -400,7 +400,7 @@ satu ada di [`stage3-hardware/`](stage3-hardware/).
 | Folder | Isinya |
 |---|---|
 | [`vision/`](vision/) | kamera, YOLO, fitur, classifier, dan pengirim MQTT |
-| [`firmware/`](firmware/) | firmware ESP32, rangkaian Wokwi, dan uji di ESP32 tiruan |
+| [`firmware/`](firmware/) | firmware ESP32, rangkaian Wokwi, dan uji di ESP32 virtual |
 | [`dashboard/`](dashboard/) | layar petugas dan rekap K3, mode live dan simulasi |
 | [`broker/`](broker/) | broker MQTT lokal, supaya gerbang jalan tanpa internet |
 | [`training/`](training/) | training dan evaluasi YOLO dan classifier |
@@ -408,8 +408,8 @@ satu ada di [`stage3-hardware/`](stage3-hardware/).
 | [`data/ppe-clf/`](data/ppe-clf/) | dataset classifier: angka saja, tanpa gambar atau wajah |
 | [`docs/`](docs/) | desain, log uji, dan panduan |
 
-Setiap *push* menjalankan tes vision, classifier, dan dashboard, membangun firmware untuk empat target, lalu mengirimi
-firmware pesan rusak di ESP32 tiruan. Yang butuh kamera, WiFi, dan alat asli diuji dengan tangan. Semua hasilnya, termasuk
+Setiap *push* menjalankan tes vision, classifier, dan dashboard, mem-build firmware untuk empat target, lalu mengirimi
+firmware pesan malformed di ESP32 virtual. Yang butuh kamera, WiFi, dan alat asli diuji manual. Semua hasilnya, termasuk
 yang sempat gagal, ada di [log pengujian](docs/testing-log.md).
 
 ## Tim Montblanc

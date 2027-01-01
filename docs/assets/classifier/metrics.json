@@ -11,7 +11,7 @@
     "after_person_conf": 3242,
     "after_min_size": 3235
   },
-  "split": "StratifiedGroupKFold per segmen (5 lipatan, 1 lipatan = test)",
+  "split": "StratifiedGroupKFold per segmen (5 fold, 1 fold = test)",
   "rows": {
     "clean": 3235,
     "train": 2521,

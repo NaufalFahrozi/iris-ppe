@@ -1,4 +1,4 @@
-"""Pratinjau kamera untuk dashboard: satu gambar JPEG terbaru lewat HTTP, hanya di laptop ini.
+"""Preview kamera untuk dashboard: satu gambar JPEG terbaru lewat HTTP, hanya di laptop ini.
 
     preview = open_preview("gate1", 8765)   # None kalau port terpakai
     if preview.wants_frame():        # True hanya kalau ada yang menonton dan sudah waktunya
@@ -9,8 +9,8 @@ Alamat: http://127.0.0.1:<port>/<node>/frame.jpg
 Gambarnya polos. Kotak dan status orang di frame yang sama ikut di header X-Iris-Marks (JSON).
 
 Batas yang disengaja:
-  - Terikat ke 127.0.0.1, jadi perangkat lain di jaringan yang sama tidak bisa membukanya.
-  - Permintaan dari situs lain ditolak (Host dan Sec-Fetch-Site), supaya halaman web asing tidak bisa menempelkan
+  - Di-bind ke 127.0.0.1, jadi perangkat lain di jaringan yang sama tidak bisa membukanya.
+  - Request dari situs lain ditolak (Host dan Sec-Fetch-Site), supaya halaman web asing tidak bisa menempelkan
     gambar kamera ini.
   - Frame hanya ada di memori: tidak ditulis ke disk dan tidak dikirim lewat MQTT (brokernya publik).
   - Loop inferensi tidak pernah menunggu: update() cuma menukar referensi, dan frame lama yang belum sempat di-encode
@@ -27,7 +27,7 @@ import cv2
 
 HOST = "127.0.0.1"
 LOOPBACK = ("127.0.0.1", "localhost")
-WATCH_S = 2.0   # dianggap masih ditonton selama ini sejak permintaan terakhir
+WATCH_S = 2.0   # dianggap masih ditonton selama ini sejak request terakhir
 STALE_S = 2.0   # frame lebih tua dari ini tidak dikirim, supaya gambar beku tidak terlihat seperti siaran langsung
 
 
@@ -58,7 +58,7 @@ class PreviewServer:
         return self
 
     def wants_frame(self) -> bool:
-        """Murah dipanggil tiap frame. False = tidak perlu menggambar anotasi untuk pratinjau."""
+        """Murah dipanggil tiap frame. False = tidak perlu menggambar anotasi untuk preview."""
         now = time.monotonic()
         return not self._closed and now - self._last_request <= WATCH_S and now - self._taken_at >= self.interval
 
@@ -89,7 +89,7 @@ class PreviewServer:
                                        interpolation=cv2.INTER_AREA)
                 ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.quality])
                 info = json.dumps(list(marks), separators=(",", ":"))
-            except Exception as exc:  # satu frame rusak tidak boleh mematikan pratinjau, apalagi vision
+            except Exception as exc:  # satu frame rusak tidak boleh mematikan preview, apalagi vision
                 print(f"[PREVIEW] frame dilewati: {exc}", flush=True)
                 continue
             if ok:
@@ -112,13 +112,13 @@ class PreviewServer:
 
 
 def open_preview(node: str, port: int | None) -> PreviewServer | None:
-    """Untuk run_vision.py: None kalau tidak diminta atau port terpakai. Pratinjau tidak boleh menggagalkan gerbang."""
+    """Untuk run_vision.py: None kalau tidak diminta atau port terpakai. Preview tidak boleh menggagalkan gerbang."""
     if not port:
         return None
     try:
         preview = PreviewServer(node, port).start()
     except (OSError, OverflowError) as exc:
-        print(f"[PREVIEW] port {port} tidak bisa dipakai, lanjut tanpa pratinjau: {exc}", flush=True)
+        print(f"[PREVIEW] port {port} tidak bisa dipakai, lanjut tanpa preview: {exc}", flush=True)
         return None
     print(f"[PREVIEW] {preview.url} (hanya laptop ini)", flush=True)
     return preview

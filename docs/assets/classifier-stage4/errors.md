@@ -1,6 +1,6 @@
 # Analisis kesalahan
 
-Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya disisihkan dari data latih.
+Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya disisihkan dari training set.
 
 ## Sebab
 
@@ -18,7 +18,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 | rompi dipakai, terdeteksi di luar zona | 1 | 1 | 200558-09 (1) |
 | rompi tidak dipakai, terdeteksi di zona pakai | 226 | 184 | 205440-03 (65), 200558-26 (64), 205440-04 (39) |
 
-## Setelah penghalusan 1 s (satu segmen disisihkan)
+## Setelah smoothing 1 s (satu segmen disisihkan)
 
 | Model | Recall PATUH | Recall TANPA_HELM | Recall TANPA_ROMPI | Recall TANPA_APD | Pelanggar dianggap PATUH | PATUH ditolak |
 |---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 
 ## Satu sesi disisihkan
 
-| Model | Diuji di | Segmen latih | Segmen uji | F1 | Akurasi | F1 aturan | Akurasi aturan |
+| Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | Akurasi aturan |
 |---|---|---|---|---|---|---|---|
 | `lr17` | sesi1.csv | 5 | 23 | 0,670 | 0,677 | 0,800 | 0,814 |
 | `lr17` | sesi2.csv | 23 | 5 | 0,704 | 0,722 | 0,709 | 0,727 |
@@ -51,7 +51,7 @@ Dibuat oleh `training/error_analysis.py`. Prediksi LR Stage 3 = saat segmennya d
 
 ## Satu orang disisihkan (15 segmen terpetakan)
 
-| Model | Diuji di | Segmen latih | Segmen uji | F1 | Akurasi | F1 aturan | Akurasi aturan |
+| Model | Diuji di | Segmen train | Segmen test | F1 | Akurasi | F1 aturan | Akurasi aturan |
 |---|---|---|---|---|---|---|---|
 | `lr17` | A | 7 | 8 | 0,722 | 0,754 | 0,726 | 0,757 |
 | `lr17` | B | 8 | 7 | 0,871 | 0,871 | 0,886 | 0,887 |
@@ -103,9 +103,9 @@ Deteksi sepanjang segmen (20 bagian): H = helm terlihat, V = rompi, B = dua-duan
 | 205440-04 | TANPA_APD | 7.3 | `......VV.......HBBBB` |
 | 205440-05 | PATUH | 0.3 | `BBHHBHHHHBBBBBBBBBBB` |
 
-Kalau tepi SEMUA segmen dipotong (latih dan uji), F1 setelah penghalusan live, satu segmen disisihkan:
+Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, satu segmen disisihkan:
 
-| Dipotong per ujung | Baris | Model | F1 | Rentang 95% | Selisih vs aturan (95%) | Recall TANPA_APD |
+| Dipotong per ujung | Baris | Model | F1 | CI 95% | Selisih vs aturan (95%) | Recall TANPA_APD |
 |---|---|---|---|---|---|---|
 | 0 s | 3235 | aturan geometri | 0,794 | 0,732 s.d. 0,853 | - | 0,872 |
 | 0 s | 3235 | `lr17` | 0,806 | 0,742 s.d. 0,866 | -0,008 s.d. 0,033 | 0,898 |

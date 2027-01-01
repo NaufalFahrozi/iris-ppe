@@ -25,7 +25,7 @@ def main() -> None:
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--batch", type=float, default=-1, help="-1 = autobatch, 0.x = fraksi VRAM")
     ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--fraction", type=float, default=1.0, help="porsi data train, untuk uji cepat")
+    ap.add_argument("--fraction", type=float, default=1.0, help="porsi training set, untuk uji cepat")
     ap.add_argument("--name", default="sh17-yolo26m")
     ap.add_argument("--optimizer", default="auto", help="mis. AdamW untuk melanjutkan fine-tune")
     ap.add_argument("--lr0", type=float, default=None, help="learning rate awal (abaikan jika optimizer=auto)")

@@ -25,7 +25,7 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     duration = pd.to_numeric(df["duration_s"], errors="coerce")
     df["duration_s"] = duration.where(duration.between(0, 86400), 0.0)  # di luar sehari pasti baris rusak
     df["missing"] = df["missing"].fillna("").astype(str).map(lambda m: "+".join(sorted(set(filter(None, m.split("+"))))))
-    # dua dashboard yang terbuka di laptop yang sama menulis event yang sama ke satu berkas
+    # dua dashboard yang terbuka di laptop yang sama menulis event yang sama ke satu file
     df = df.dropna(subset=["time"]).drop_duplicates()
     return df.sort_values("time", kind="stable").reset_index(drop=True)
 
@@ -36,7 +36,7 @@ def _read(path: str, _mtime: float, _size: int) -> pd.DataFrame:
 
 
 def load_csv(path: Path) -> pd.DataFrame:
-    """Log event dari berkas; dibaca ulang hanya kalau berkasnya berubah. Kosong kalau tidak ada."""
+    """Log event dari file; dibaca ulang hanya kalau file-nya berubah. Kosong kalau tidak ada."""
     try:
         st = path.stat()
         return _read(str(path), st.st_mtime, st.st_size).copy()

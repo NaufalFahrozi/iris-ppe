@@ -1,5 +1,5 @@
-// Kerangka layar IRIS (mengikuti d/iris.js): kepala navigasi, tab status keras, pemilih keadaan simulasi,
-// menu sumber data, SSE, dan pengawas layar berhenti diperbarui.
+// Kerangka layar IRIS (mengikuti d/iris.js): header navigasi, tab status keras, pemilih keadaan simulasi,
+// menu sumber data, SSE, dan watchdog layar berhenti diperbarui.
 import { duration, html, sync, text } from "./dom.js";
 import { createLive } from "./live.js";
 import { createModel } from "./model.js";
@@ -46,7 +46,7 @@ const MARKUP = `
   <p class="toast" role="status" hidden></p>
 </div>`;
 
-// @font-face di dalam shadow DOM diabaikan browser, jadi hurufnya didaftarkan ke dokumen.
+// @font-face di dalam shadow DOM diabaikan browser, jadi font-nya didaftarkan ke dokumen.
 async function loadFont() {
   const font = new FontFace("Iris", 'url("/iris/ui/huruf/instrument-sans.woff2")', { weight: "400 700" });
   document.fonts.add(await font.load());

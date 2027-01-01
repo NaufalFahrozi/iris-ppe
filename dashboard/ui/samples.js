@@ -6,7 +6,7 @@ export const SAMPLE_LABEL = "Contoh, bukan kamera langsung";
 export const NO_PEOPLE_LABEL = "Latar contoh, orangnya tidak digambar";
 export const EMPTY_PHOTO = "/iris/ui/contoh/kosong.jpg";
 
-// Kunci: "h,v|h,v|..." dari kiri ke kanan (1 = pakai, 0 = tidak)
+// Key: "h,v|h,v|..." dari kiri ke kanan (1 = pakai, 0 = tidak)
 const CATALOG = {
   "": { src: EMPTY_PHOTO, boxes: [] },
   "1,1": {

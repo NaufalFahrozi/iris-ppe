@@ -178,7 +178,7 @@ def main_flow(theme, tall=False):
         dict(say="Laptopnya mati", person=None, words=["TUTUP"], route=["dead", "check", "e3", "fresh", "e9", "offline", "e10", *out[1:]]),
     ]
     c = Flow(theme, 608 if tall else 1180, 2424 if tall else 1330, "Flowchart 1: alur utama IRIS", "Laptop mengambil gambar, mencari orang, helm, dan rompi, lalu mengirim kelas terberat lewat MQTT. "
-             "ESP32 menjalankan aturan gerbang atau zona, menggerakkan palang, lampu, buzzer, dan layar, lalu melapor ke dashboard. "
+             "ESP32 menjalankan aturan gerbang atau zona, menggerakkan palang, LED, buzzer, dan layar, lalu melapor ke dashboard. "
              "Kalau laptop diam lebih dari 8 detik, ESP32 mengunci gerbang sendiri.", stories)
     c.header("Contoh yang sedang jalan")
     for x, y, name in ((36, 172, "Laptop"), (608 + ox, 172 + oy, "ESP32")):
@@ -189,7 +189,7 @@ def main_flow(theme, tall=False):
     c.node("shot", "io", x, 306, 320, 56, "Ambil gambar dari kamera", size=20)
     c.node("yolo", "do", x, 406, 320, 78, "*YOLO26m + ByteTrack", "cari orang, kepala, helm, rompi", size=20)
     c.node("any", "ask", x, 536, 300, 112, "Ada orang", "di area?")
-    c.node("features", "do", x, 660, 320, 54, "Hitung 17 angka tiap orang", size=20)
+    c.node("features", "do", x, 660, 320, 54, "Hitung 17 fitur tiap orang", size=20)
     c.node("model", "do", x, 784, 320, 108, "*Classifier scikit-learn", "patuh, tanpa helm,", "tanpa rompi, atau tanpa APD", size=20)
     c.node("worst", "do", x, 910, 320, 56, "Ambil yang paling parah", size=20)
     c.node("send", "io", x, 1046, 344, 112, "*Kirim lewat MQTT", "kelas, kondisi cahaya,", "orang yang belum dinilai", size=20)
@@ -223,7 +223,7 @@ def main_flow(theme, tall=False):
     edge("e7z", (964, 878), (964, 912))
     edge("e10", (1118, 649), (1118, 956), (1018, 956))
     c.screen("act", x, 956 + oy, ["MASUK"], None, "", pitch=8)
-    c.note(x, 1032 + oy, "atur palang, lampu, buzzer, dan layar")
+    c.note(x, 1032 + oy, "atur palang, LED, buzzer, dan layar")
     c.node("report", "io", x, 1112 + oy, 330, 56, "Kirim status dan kejadian", size=20)
     edge("e8", (876, 1044), (876, 1084))
     edge("again2", (721, 1112), (632, 1112), (632, 426), (720, 426))

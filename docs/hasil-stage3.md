@@ -15,41 +15,41 @@ dikepit, rompinya disampirkan di bahu, karena kasus seperti itulah yang bisa men
 | Per kelas | PATUH 999 · TANPA_HELM 808 · TANPA_ROMPI 748 · TANPA_APD 680 |
 | Kondisi | 2 aktor, 2 set helm dan rompi (warna rompi beda), 1 lokasi, 2 kondisi cahaya: lampu nyala dan sebagian dimatikan |
 | Split | per segmen, bukan per baris: 21 segmen (2.521 baris) untuk train, 7 segmen (714 baris) untuk test |
-| Fitur | 17 angka per orang dari hasil YOLO (posisi dan keyakinan helm, rompi, kepala, relatif terhadap badan) |
+| Fitur | 17 fitur per orang dari hasil YOLO (posisi dan confidence helm, rompi, kepala, relatif terhadap badan) |
 
 Kenapa split per segmen? Frame yang berurutan dari satu klip hampir kembar. Kalau dibagi acak, model seperti melihat
 bocoran soal ujian. Dengan split per segmen, satu klip utuh selalu ada di train atau di test, tidak pernah di keduanya.
 
-| Model (data test) | F1 macro | Akurasi |
+| Model (test set) | F1 macro | Akurasi |
 |---|---|---|
 | Decision Tree | 0,582 | 0,587 |
 | Random Forest | 0,725 | 0,738 |
 | **Logistic Regression** (dipakai) | **0,790** | **0,808** |
 | Aturan geometri Stage 2 (pembanding) | 0,822 | 0,839 |
 
-Model dipilih dari skor *cross-validation* di data train (0,756), bukan dari skor test. Sebagai cek kedua, kami
-menjalankan uji *leave-one-segment-out*: setiap segmen bergiliran jadi data uji, jadi seluruh 3.235 baris pernah
+Model dipilih dari skor *cross-validation* di training set (0,756), bukan dari skor test. Sebagai cek kedua, kami
+menjalankan uji *leave-one-segment-out*: setiap segmen bergiliran jadi test set, jadi seluruh 3.235 baris pernah
 diuji. Hasilnya model 0,780, aturan 0,785. Kesimpulan jujurnya: **dengan data ini, model setara dengan aturan buatan
-tangan, belum lebih baik.** Bedanya, model sampai ke angka itu tanpa satu pun ambang yang kami tulis sendiri.
+tangan, belum lebih baik.** Bedanya, model sampai ke angka itu tanpa satu pun threshold yang kami tulis sendiri.
 
 <div align="center">
-<img src="assets/classifier/confusion_matrix.png" width="49%" alt="Confusion matrix Logistic Regression di data test">
-<img src="assets/classifier/confusion_matrix_rule.png" width="49%" alt="Confusion matrix aturan geometri Stage 2 di data test yang sama">
+<img src="assets/classifier/confusion_matrix.png" width="49%" alt="Confusion matrix Logistic Regression di test set">
+<img src="assets/classifier/confusion_matrix_rule.png" width="49%" alt="Confusion matrix aturan geometri Stage 2 di test set yang sama">
 
-<sub>Kiri: Logistic Regression. Kanan: aturan Stage 2 di data test yang sama. Titik lemah model ada di baris bawah:
+<sub>Kiri: Logistic Regression. Kanan: aturan Stage 2 di test set yang sama. Titik lemah model ada di baris bawah:
 dari 146 baris TANPA_APD, cuma 74 yang benar, 40 dikira TANPA_HELM (recall 0,51).</sub>
 </div>
 
 <br>
 
 **Kenapa cuma 17 fitur, padahal yang dicatat 23?** Enam fitur sisanya menggambarkan orangnya, bukan APD-nya: ukuran
-badan, posisi kaki di frame, keyakinan deteksi orang, dan kecerahan area badan. Dengan hanya dua aktor, angka-angka
+badan, posisi kaki di frame, confidence deteksi orang, dan brightness area badan. Dengan hanya dua aktor, angka-angka
 itu lebih menandai siapa berdiri di mana dan di bawah lampu apa. Modelnya jadi menghafal segmen. Setelah enam fitur
-itu dibuang, F1 *leave-one-segment-out* naik dari 0,751 ke 0,780, dan F1 di data test dari 0,649 ke 0,790. Keenamnya
+itu dibuang, F1 *leave-one-segment-out* naik dari 0,751 ke 0,780, dan F1 di test set dari 0,649 ke 0,790. Keenamnya
 tetap dicatat di CSV ([`vision/features.py`](../vision/features.py), `MODEL_FEATURES`).
 
-**Pengaruh cahaya.** Cahaya kami ukur dari gambar kamera (`frame_brightness`), bukan dari sensor. Data test dibagi
-tiga kelompok sama besar menurut kecerahannya:
+**Pengaruh cahaya.** Cahaya kami ukur dari gambar kamera (`frame_brightness`), bukan dari sensor. Test set dibagi
+tiga kelompok sama besar menurut brightness-nya:
 
 | Cahaya kamera | Akurasi model | Akurasi aturan Stage 2 |
 |---|---|---|
@@ -58,7 +58,7 @@ tiga kelompok sama besar menurut kecerahannya:
 | terang (59–64%) | 0,790 | 0,819 |
 
 Saat lampu sebagian dimatikan, model dan aturan turun dengan pola yang sama. Kelompok sedang dan terang sama-sama
-lampu nyala dan cuma beda beberapa persen kecerahan, jadi selisih di antara keduanya lebih mungkin karena segmennya,
+lampu nyala dan cuma beda beberapa persen brightness, jadi selisih di antara keduanya lebih mungkin karena segmennya,
 bukan cahayanya.
 
 Semua angka, grafik, dan perbandingan ketiga model ada di
@@ -92,7 +92,7 @@ angkanya.</sub>
 
 Uji zona juga menunjukkan kelemahannya. Karena posisi kamera, orang beberapa kali hilang sesaat dari deteksi, dan ESP32
 menganggap area yang terbaca `KOSONG` sebagai tanda pelanggaran selesai. Selain itu, `TANPA_APD` langsung memicu alarm
-tanpa ambang, jadi orang yang baru masuk frame (helm dan rompinya belum terlihat) sempat membunyikan alarm sesaat.
+tanpa threshold durasi, jadi orang yang baru masuk frame (helm dan rompinya belum terlihat) sempat membunyikan alarm sesaat.
 Keduanya belum kami ubah di firmware; catatannya ada di [hasil uji zona](../stage3-hardware/uji-zona/README.md).
 
 ## Skenario uji

@@ -2,7 +2,7 @@
 
 Semua kalimat dan keputusan tampilan dibuat di sini, bukan di JavaScript, supaya bisa diuji tanpa browser
 (test_view.py). Aturan yang dijaga:
-  - Papan putusan mengikuti state yang DILAPORKAN ESP32, bukan tebakan dari prediksi model.
+  - Papan putusan mengikuti state yang DILAPORKAN ESP32, bukan dari prediksi model.
   - Data kamera/model yang sudah lama tidak ditampilkan sebagai data langsung.
   - Tidak ada angka pengganti: yang tidak ada dikirim sebagai None dan digambar "belum ada data".
 """
@@ -56,7 +56,7 @@ def _read_metrics(path: str, _mtime: float) -> dict:
 
 
 def load_metrics(path: Path = METRICS_JSON) -> dict:
-    """metrics.json hasil training, dibaca ulang kalau berkasnya berubah. {} kalau tidak ada."""
+    """metrics.json hasil training, dibaca ulang kalau file-nya berubah. {} kalau tidak ada."""
     try:
         return _read_metrics(str(path), path.stat().st_mtime)
     except OSError:
@@ -120,7 +120,7 @@ def vision_on(snap: dict, now: float) -> bool:
 
 
 def fps(snap: dict, node: str, now: float) -> float | None:
-    """Gambar per detik kamera titik ini. Vision versi lama tidak menyebut titiknya, jadi dipakai heartbeat terakhir."""
+    """FPS kamera titik ini. Vision versi lama tidak menyebut titiknya, jadi dipakai heartbeat terakhir."""
     if not vision_on(snap, now):
         return None
     known = snap.get("latest_fps") or {}
@@ -472,7 +472,7 @@ def _model(pred, explain, metrics):
     score = ""
     chosen = (metrics.get("models") or {}).get(name) if name and name == metrics.get("selected_model") else None
     if chosen and isinstance(chosen.get("f1_macro"), (int, float)):
-        score = f"F1 {chosen['f1_macro']:.2f} di data uji".replace(".", ",")
+        score = f"F1 {chosen['f1_macro']:.2f} di test set".replace(".", ",")
     empty = pred["cls"] == "KOSONG"
     # Keputusan mengikuti mayoritas 1 detik terakhir, jadi sesaat bisa berbeda dari peluang tertinggi. Itu ditulis apa adanya
     known = {c: probs[c] for c in order if isinstance(probs[c], (int, float))}
@@ -505,7 +505,7 @@ def _no_probs():
 
 
 def _device(zone, node, state, status, now, sim=False, pred=None):
-    """Keluaran alat menurut tabel state di docs/design.md 4.1-4.2. ESP32 hanya melaporkan state, palang, dan kelas."""
+    """Output alat menurut tabel state di docs/design.md 4.1-4.2. ESP32 hanya melaporkan state, palang, dan kelas."""
     if state in (None, "OFFLINE"):
         age = now - status["_rx"] if "_rx" in status else None
         return {"known": False, "age": None if age is None or age > 3000 else f"Status terakhir {age:.0f} detik lalu"}
@@ -529,7 +529,7 @@ def _on_device(status, pred) -> dict:
 
 
 def oled_lines(node, state, status, sim=False) -> list[str]:
-    """Isi OLED menurut drawDisplay() di firmware/src/display.cpp: [kepala, judul, baris 1, baris 2]."""
+    """Isi OLED menurut drawDisplay() di firmware/src/display.cpp: [header, judul, baris 1, baris 2]."""
     missing, cls, conf = status.get("missing") or [], str(status.get("cls") or ""), status.get("conf")
     item = " + ".join(n for k, n in (("helmet", "HELM"), ("vest", "ROMPI")) if k in missing) or f"kelas {cls}"
     ml = {"ml": "ML", "rule": "RULE", "test": "TEST"}.get(status.get("driver"), "ML")

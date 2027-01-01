@@ -1,8 +1,8 @@
 // Gambar kamera dari vision/preview_server.py. Hanya dicoba kalau dashboard dibuka di laptop yang menjalankan vision:
-// servernya terikat ke 127.0.0.1, jadi gambar tidak pernah keluar dari laptop itu.
+// servernya di-bind ke 127.0.0.1, jadi gambar tidak pernah keluar dari laptop itu.
 
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const NEXT_MS = 40;  // server yang membatasi jumlah gambar per detik
+const NEXT_MS = 40;  // server yang membatasi FPS
 
 export function createPreview(canvas, { onChange, onFrame }) {
   const ctx = canvas.getContext("2d", { alpha: false });

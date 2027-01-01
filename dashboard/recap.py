@@ -77,7 +77,7 @@ def _raw_table(snap, *, sim: bool, span: str, now: pd.Timestamp) -> pd.DataFrame
 def filter_events(df: pd.DataFrame, *, part: str | None = None, apd: str | None = None,
                   hour: int | None = None, day: str | None = None,
                   from_day: str | None = None, to_day: str | None = None) -> pd.DataFrame:
-    """Saring tambahan untuk bagian hari (pagi/siang/sore), jenis APD, jam tertentu, atau satu/rentang tanggal."""
+    """Filter tambahan untuk bagian hari (pagi/siang/sore), jenis APD, jam tertentu, atau satu/rentang tanggal."""
     if df.empty:
         return df
     out = df
@@ -252,7 +252,7 @@ def _working_hours(df: pd.DataFrame, part: str | None) -> list[int]:
 
 def daily_history(raw_nodes: pd.DataFrame, *, span: str, now: pd.Timestamp,
                   date: str | None = None, limit: int = 14) -> list[dict]:
-    """Riwayat pelanggaran per hari (paling banyak 14 hari terakhir) mengikuti saringan lokasi.
+    """Riwayat pelanggaran per hari (paling banyak 14 hari terakhir) mengikuti filter lokasi.
 
     Hari tanpa catatan sama sekali di lokasi terpilih diberi has_data=False dan violations=None
     supaya tidak keliru digambar sebagai 0.
@@ -354,7 +354,7 @@ def findings(df: pd.DataFrame, *, span: str, titles: dict, now: pd.Timestamp,
     - Rentang multi-hari (7, 14, 30, semua): minimal 3 kejadian di lebih dari 1 hari berbeda.
     - Rentang 1 hari (hari, kemarin, tanggal) dan sesi (30 menit): minimal 2 kejadian pada lokasi & APD yang sama.
     - Kejadian tanpa helm sekaligus rompi ikut dihitung pada helm maupun rompi.
-    - Paling banyak `limit` temuan (bawaan 4, bergantian lewat tombol "Berikutnya").
+    - Paling banyak `limit` temuan (default 4, bergantian lewat tombol "Berikutnya").
     """
     viol = df[df["type"].isin(history.VIOLATIONS)]
     if viol.empty:
@@ -426,7 +426,7 @@ def findings(df: pd.DataFrame, *, span: str, titles: dict, now: pd.Timestamp,
 
 
 def summary(df: pd.DataFrame, span: str) -> dict:
-    """Rangkuman yang disusun dari templat: tiap kalimat hanya muncul kalau angkanya ada."""
+    """Rangkuman yang disusun dari template: tiap kalimat hanya muncul kalau angkanya ada."""
     hours, (episodes, _) = history.per_hour(df), history.zone_episodes(df)
     kinds, per = hours.sum(), history.hour_totals(df)
     total = int(per.sum())
@@ -484,7 +484,7 @@ def session_series(snap, nodes, now: float) -> dict:
 
 
 def violation_rows(df: pd.DataFrame, titles: dict, episodes=None, limit: int = LOG_ROWS) -> list[dict]:
-    """Daftar pelanggaran (denied & alarm) terbaru di atas untuk lembar 'Semua catatan'."""
+    """Daftar pelanggaran (denied & alarm) terbaru di atas untuk drawer 'Semua catatan'."""
     viol = df[df["type"].isin(history.VIOLATIONS)]
     rows = []
     for e in viol.iloc[::-1].head(limit).itertuples():
@@ -522,7 +522,7 @@ def recap(snap, *, sim: bool, span: str, nodes, titles, now: float,
     span_df = _select_span(raw_nodes, span, stamp, date=date)
     df = filter_events(span_df, part=part, apd=apd, hour=hour, day=day, from_day=from_day, to_day=to_day)
     episodes, cut = history.zone_episodes(df)
-    # Lama tiap alarm dicari sebelum disaring: event `cleared` tidak menyebut APD, jadi ikut terbuang oleh saringan APD
+    # Lama tiap alarm dicari sebelum disaring: event `cleared` tidak menyebut APD, jadi ikut terbuang oleh filter APD
     lasted = history.zone_episodes(span_df)[0]
     hours = history.per_hour(df)
     hourly_totals = history.hour_totals(df).tolist()
@@ -628,17 +628,17 @@ def model_page(metrics: dict, snap, nodes, titles, now: float) -> dict:
     weakest = f"{view.class_label(weak)} hanya {report[weak]['recall'] * 100:.0f}% yang dikenali tepat{note}."
     reason = ""
     if isinstance(rule.get("f1_macro"), float) and rule["f1_macro"] > chosen.get("f1_macro", 0):
-        reason = "Aturan geometri lama masih sedikit lebih baik di data uji ini, tapi tidak bisa menyebut seberapa yakin tebakannya."
+        reason = "Aturan geometri lama masih sedikit lebih baik di test set ini, tapi tidak bisa menyebut confidence prediksinya."
     split_same_people = "segmen" in str(metrics.get("split") or "")
     if split_same_people:
-        lines.append("Orang di data uji juga ada di data latih, jadi hasil untuk orang baru belum diketahui.")
+        lines.append("Orang di test set juga ada di training set, jadi hasil untuk orang baru belum diketahui.")
     basis = "Satu baris adalah satu orang di satu gambar. Di gerbang, keputusan diambil dari rata-rata 1 detik."
     people_count = metrics.get("people_count")
     if not isinstance(people_count, int) or isinstance(people_count, bool) or people_count < 1:
         people_count = None
     return {
         **out, "ready": True, "ok_at": ok_at,
-        "title": f"Model benar pada {right} dari {total} baris uji ({100 * right / total:.0f}%)",
+        "title": f"Model benar pada {right} dari {total} baris test set ({100 * right / total:.0f}%)",
         "lines": lines, "basis": basis, "weakest": weakest, "reason": reason,
         "classes": [view.class_label(c) for c in classes], "matrix": matrix,
         "recall": [report[c]["recall"] for c in classes], "compare": rows,

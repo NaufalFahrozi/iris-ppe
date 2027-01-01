@@ -60,7 +60,7 @@ static void readTestButtons() {
 
   Snapshot s;
   s.personCount = testPerson ? 1 : 0;
-  s.cls = classFromPpe(testPerson, testHelmet, testVest);  // tombol meniru keluaran classifier
+  s.cls = classFromPpe(testPerson, testHelmet, testVest);  // tombol meniru output classifier
   s.driver = Driver::TEST;
   s.receivedMs = millis();  // tombol selalu "segar"
   app.snap = s;

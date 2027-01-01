@@ -1,9 +1,9 @@
-"""Bandingkan pembaca kamera lama (bawaan Ultralytics) dan baru (camera.py) dengan webcam tiruan 30 FPS.
+"""Bandingkan pembaca kamera lama (bawaan Ultralytics) dan baru (camera.py) dengan webcam virtual 30 FPS.
 
     .venv\\Scripts\\python vision/bench_camera.py --video datasets/videos/pexels-11798561.mp4
 
-Webcam tiruan = file video yang frame-nya dilepas sesuai jam, seperti kamera asli. Yang diukur: FPS pemrosesan, dan
-umur frame saat YOLO + tracking selesai. Eksposur sensor dan kabel USB tidak ikut terukur.
+Webcam virtual = file video yang frame-nya dilepas sesuai jam, seperti kamera asli. Yang diukur: FPS pemrosesan, dan
+umur frame saat YOLO + tracking selesai. Exposure sensor dan kabel USB tidak ikut terukur.
 """
 
 import argparse
@@ -56,7 +56,7 @@ class FakeWebcam:
         self.cap.release()
 
 
-WARMUP_S = 2  # pemanasan GPU, tidak dihitung
+WARMUP_S = 2  # warmup GPU, tidak dihitung
 STAMPS: dict[int, float] = {}
 KW = dict(persist=True, tracker="bytetrack.yaml", conf=0.3, imgsz=640, verbose=False)
 
