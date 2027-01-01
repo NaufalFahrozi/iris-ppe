@@ -241,5 +241,5 @@ class Simulator:
         return round(max(0.0, min(1.0, base + drift + random.uniform(-0.01, 0.01))), 3)
 
     def send_reset(self, node):
-        """Sama seperti firmware: reset hanya membungkam buzzer, state tidak berubah."""
+        """Sama seperti firmware: reset hanya mute buzzer, state tidak berubah."""
         return True

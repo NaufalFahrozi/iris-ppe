@@ -407,7 +407,7 @@ def main() -> None:
         seg = test["segment"].to_numpy(dtype=object)
         preds = {best_name: best.predict(Xte), "aturan geometri stage 2": rule_pred}
         boot = ce.segment_bootstrap(yte, preds, seg, reference="aturan geometri stage 2")
-        note = [f"## Rentang ketidakpastian ({split_desc})", "", "Bootstrap 95% per segmen, bukan per baris."
+        note = [f"## Confidence interval ({split_desc})", "", "Bootstrap 95% per segmen, bukan per baris."
                 + (" CV tidak bisa dijalankan, jadi jenis model ditetapkan sebelum melihat skor test set." if n_cv < 2 else ""), ""]
         for n in preds:
             lo, hi = boot[n]["f1_macro"]

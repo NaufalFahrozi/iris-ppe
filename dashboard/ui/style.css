@@ -1,5 +1,5 @@
 /* Tampilan IRIS: dipindahkan dari prototype arah-rekap/d/ (iris.css, pantau.css, model.html).
-   Satu grid untuk empat halaman: tepi 64, jarak kelipatan 8, lima font size (--s1..--s5).
+   Satu grid untuk empat halaman: tepi 64, jarak kelipatan 8, lima ukuran font (--s1..--s5).
    u = 1 px di jendela 1900x910 dan mengecil bersama layarnya. */
 
 .iris, .iris * { box-sizing: border-box; margin: 0; }
@@ -66,7 +66,7 @@
 .simulasi { background: #fff; border: 1px solid var(--redup); border-radius: 4px; padding: calc(4 * var(--u)) calc(10 * var(--u)); color: var(--tinta); cursor: pointer; transition: border-color .15s, background-color .15s; }
 .simulasi:hover { border-color: var(--tinta); background: var(--kabut); }
 
-/* Menu sumber data (popover, diturunkan dari gaya kartu/control d/) */
+/* Menu sumber data (popover, diturunkan dari gaya kartu dan control di d/) */
 .menu { position: fixed; inset: calc(var(--kepala) + 8px) var(--tepi) auto auto; width: min(360px, calc(100vw - 32px)); padding: 20px 24px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; color: var(--tinta); font-size: var(--s1); box-shadow: 0 12px 32px rgb(19 36 44 / .14); }
 .menu fieldset { border: 0; padding: 0; }
 .menu fieldset + fieldset { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--garis); }

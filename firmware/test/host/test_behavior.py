@@ -209,7 +209,7 @@ def test_random_gate(exe, seeds=150):
 
 
 def test_ack(exe):
-    """RESET membungkam pelanggaran yang sedang berlangsung, bukan pelanggaran orang berikutnya."""
+    """RESET mute alarm pelanggaran yang sedang berlangsung, bukan pelanggaran orang berikutnya."""
     def beeps(*after, first="TANPA_APD"):
         s, t = Scenario(ZONE).cls(4000, 10000, first, violation0=0).press(7000, "reset"), 10000
         for dur, cls, v in after:
@@ -220,7 +220,7 @@ def test_ack(exe):
         return (on or [None])[0], [k for at, k in events(tr) if at > 7200 and k in ("alarm", "warning", "cleared")]
 
     cases = [  # nama, langkah setelah detik 10, buzzer harus mulai lagi di rentang ini (None = tetap diam), event
-        ("orang yang sama tetap dibungkam", [(20, "TANPA_APD", 6)], None, []),
+        ("orang yang sama tetap di-mute", [(20, "TANPA_APD", 6)], None, []),
         ("orang yang sama, helm sudah dipakai", [(20, "TANPA_ROMPI", 6)], None, []),
         ("orang yang sama hilang 1 s dari kamera", [(1, "KOSONG", None), (10, "TANPA_APD", 7)], None, []),
         ("pelanggar baru tanpa helm, orang lama sudah patuh", [(20, "TANPA_HELM", 0)], (18000, 18500), ["alarm"]),
@@ -234,7 +234,7 @@ def test_ack(exe):
         ok = got == want_events and (at is None if want is None else at is not None and want[0] <= at <= want[1])
         bad += not ok
         print(f"  {'LULUS' if ok else 'GAGAL'}  {name}" + ("" if ok else f": buzzer mulai {at}, event {got}"))
-    print(f"bungkam alarm: {len(cases) - bad}/{len(cases)} lulus")
+    print(f"mute alarm: {len(cases) - bad}/{len(cases)} lulus")
     return bad
 
 
@@ -322,7 +322,7 @@ def test_hold(exe):
         ("jeda berulang: tertutup dan akhirnya FAULT", all(t > 50000 for t in slow_opens) and state_at(slow_trace, 49000) == "FAULT",
          f"{slow_opens}, {state_at(slow_trace, 49000)}"),
         ("jeda berulang selesai: palang melayani lagi", any(50000 < t < 54000 for t in slow_opens), slow_opens),
-        ("jeda berulang tidak membungkam alarm zona", state_at(run(exe, zone_slow.text(40000)), 39000) == "ALARM", ""),
+        ("jeda berulang tidak mute alarm zona", state_at(run(exe, zone_slow.text(40000)), 39000) == "ALARM", ""),
     ]
     s = stalled(28000)
     trace = run(exe, s.cls(28000, 40000, "PATUH").text(40000))
@@ -355,10 +355,10 @@ def test_ack_hidden(exe):
     same, _ = beeps(lambda t: [old(t)] if t < 14 else [old(t), (2, "PATUH", 0)])
     _, tr = beeps(lambda t: [(1, "PATUH", 10 + t), (2, "TANPA_HELM", max(0, t - 9))], end=10500)
     calm = [k for _, k in events(tr) if k in ("warning", "alarm")]
-    return report("bungkam dan orang lain", [
+    return report("mute dan orang lain", [
         ("pelanggar baru yang tertutup orang lain tetap berbunyi", bool(hidden) and 22000 <= hidden[0] <= 22500, hidden[:2]),
-        ("pelanggar baru di samping yang dibungkam tetap berbunyi", bool(beside) and 22000 <= beside[0] <= 22500, beside[:2]),
-        ("orang yang sama tetap dibungkam", same == [], same[:2]),
+        ("pelanggar baru di samping yang di-mute tetap berbunyi", bool(beside) and 22000 <= beside[0] <= 22500, beside[:2]),
+        ("orang yang sama tetap di-mute", same == [], same[:2]),
         ("durasi milik orang patuh tidak dihitung", calm == [], calm)])
 
 
@@ -472,7 +472,7 @@ def test_review_v2(exe):
         ("pelanggar langsung ditolak begitu data pulih", bool(denied) and denied[-1] < 42100, denied),
         ("dua pesan lama berjarak 2 s tidak membuka palang", not servo_opened(pair), None),
         ("satu pesan setelah pindah ke gerbang tidak membuka palang", not servo_opened(role), None),
-        ("RESET kedua tetap membungkam", len(twice) == 1, twice),
+        ("RESET kedua tetap mute", len(twice) == 1, twice),
     ])
 
 
@@ -496,7 +496,7 @@ def test_review_v3(exe):
     passing = closes(gate((5000, 7000, "PATUH", 0), (7000, 7800, "KOSONG", 0), (7800, 8000, "PATUH", 1), (8000, 12000, "KOSONG", 0), end=12000))
     beside = closes(gate((5000, 6000, "PATUH", 0), (6000, 7000, "PATUH", 1), (7000, 12000, "PATUH", 0), end=12000))
 
-    s = Scenario(ZONE).press(10000, "reset")  # A tanpa APD dibungkam; B tanpa APD masuk di detik 11 dan selalu tertutup A
+    s = Scenario(ZONE).press(10000, "reset")  # A tanpa APD di-mute; B tanpa APD masuk di detik 11 dan selalu tertutup A
     for t in range(4000, 20000, 200):
         ps = [{"id": 1, "helmet": False, "vest": False, "cls": "TANPA_APD", "violation_s": t / 1000 - 4}]
         if t >= 11000:
@@ -515,7 +515,7 @@ def test_review_v3(exe):
         ("orang lain di tempat orang yang pergi: langsung menutup", bool(swap) and swap[0] <= 7260, swap),
         ("orang lain yang cuma melintas tidak memperpanjang", bool(passing) and passing[0] <= 7860, passing),
         ("orang kedua masuk di samping yang patuh: tetap terbuka", bool(beside) and beside[0] >= 10000, beside),
-        ("tanpa APD kedua yang tertutup yang dibungkam: bunyi setelah 1 s", bool(hidden) and 12000 <= hidden[0] <= 12300, hidden[:2]),
+        ("tanpa APD kedua yang tertutup yang di-mute: bunyi setelah 1 s", bool(hidden) and 12000 <= hidden[0] <= 12300, hidden[:2]),
         ("kedip tanpa APD 0,2 s setelah RESET tidak berbunyi", flicker == [], flicker[:2]),
         ("dashboard langsung tahu izin ditahan dan dilepas", bool(told and cleared) and told[0] <= 5060 and cleared[0] <= 6060, held),
     ])

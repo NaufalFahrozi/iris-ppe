@@ -3,7 +3,7 @@
 Dipakai train_classifier.py (opsi --holdout-person dan --leave-one-out) serta compare_classifiers.py.
 
 Baris dalam satu segmen rekaman berurutan waktu dan hampir sama, jadi satuan sampelnya adalah segmen, bukan baris.
-Karena itu fold selalu dibagi per kelompok dan rentang ketidakpastian dihitung dengan resampling SEGMEN.
+Karena itu fold selalu dibagi per kelompok dan confidence interval dihitung dengan resampling SEGMEN.
 """
 
 import sys
@@ -63,7 +63,7 @@ def person_of_rows(df: pd.DataFrame, map_path: Path) -> pd.Series:
 def require_persons(df: pd.DataFrame, map_path: Path, mapped_only: bool, tested: list[str] | None = None) -> pd.DataFrame:
     """Tambahkan kolom `person` yang lengkap. `tested` = orang yang akan jadi test set (None = semua bergiliran).
     Menolak kalau ada segmen yang mungkin milik orang yang diuji tapi tidak jelas, kecuali mapped_only: segmen itu
-    dibuang seluruhnya, dari training set juga, supaya orang yang diuji tidak bocor ke latihan."""
+    dibuang seluruhnya, dari training set juga, supaya orang yang diuji tidak bocor ke training set."""
     df = df.assign(person=person_of_rows(df, map_path))
     unclear = df["person"].map(lambda p: p == "" or ("/" in p and (tested is None or bool(set(p.split("/")) & set(tested)))))
     unknown = sorted(df.loc[unclear, "segment"].unique())

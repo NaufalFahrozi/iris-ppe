@@ -199,7 +199,7 @@ def write(path: Path, r: dict) -> None:
     for t in r["timeline"]:
         L.append(f"| {t['segment']} | {t['label']} | {'-' if t['gap_s'] is None else t['gap_s']} | `{t['detections']}` |")
     L += ["", "Kalau tepi SEMUA segmen dipotong (train dan test), F1 setelah smoothing live, leave-one-segment-out:", "",
-          "| Dipotong per ujung | Baris | Model | F1 | Rentang 95% | Selisih vs aturan (95%) | Recall TANPA_APD |",
+          "| Dipotong per ujung | Baris | Model | F1 | CI 95% | Selisih vs aturan (95%) | Recall TANPA_APD |",
           "|---|---|---|---|---|---|---|"]
     for sec, t in r["trim"].items():
         for n, v in t["models"].items():

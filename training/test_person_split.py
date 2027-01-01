@@ -70,7 +70,7 @@ def test_holdout_person_from_csv_column():
         assert run(d, "--holdout-person", "C", "--person-map", str(d / "tidak_ada.csv")) == ""  # peta tidak dibutuhkan
         m = json.loads((d / "out" / "metrics.json").read_text(encoding="utf-8"))
         assert m["segments"] == {"train": 16, "test": 8} and m["split"] == "per orang: uji C, latih A+B"
-        assert "Rentang ketidakpastian" in (d / "out" / "metrics.md").read_text(encoding="utf-8")
+        assert "Confidence interval" in (d / "out" / "metrics.md").read_text(encoding="utf-8")
         assert "tidak ada rekaman" in run(d, "--holdout-person", "Z")
 
 
