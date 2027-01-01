@@ -29,8 +29,8 @@ bocoran soal ujian. Dengan split per segmen, satu klip utuh selalu ada di train 
 
 Model dipilih dari skor *cross-validation* di training set (0,756), bukan dari skor test. Sebagai cek kedua, kami
 menjalankan uji *leave-one-segment-out*: setiap segmen bergiliran jadi test set, jadi seluruh 3.235 baris pernah
-diuji. Hasilnya model 0,780, aturan 0,785. Kesimpulan jujurnya: **dengan data ini, model setara dengan aturan buatan
-tangan, belum lebih baik.** Bedanya, model sampai ke angka itu tanpa satu pun threshold yang kami tulis sendiri.
+diuji. Hasilnya model 0,780, aturan 0,785. Kesimpulan jujurnya: **dengan data ini, model setara dengan aturan
+geometri, belum lebih baik.** Bedanya, model sampai ke angka itu tanpa satu pun threshold yang kami tulis sendiri.
 
 <div align="center">
 <img src="assets/classifier/confusion_matrix.png" width="49%" alt="Confusion matrix Logistic Regression di test set">

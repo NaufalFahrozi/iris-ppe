@@ -24,7 +24,7 @@ flowchart LR
         LED[LED hijau/kuning/merah]
         BUZ[Buzzer]
         OLED[OLED SSD1306<br/>untuk petugas]
-        MAT[Layar MAX7219 32x8<br/>untuk pekerja]
+        MAT[LED matrix MAX7219 32x8<br/>untuk pekerja]
         SER[Serial Monitor]
     end
     DASH[Dashboard Streamlit<br/>paho-mqtt]
@@ -59,8 +59,8 @@ urutan `TANPA_APD`, `TANPA_HELM`, `TANPA_ROMPI`, lalu `PATUH`.
 | LED hijau, kuning, merah (`wokwi-led`) + resistor 220 Ω | 3 + 3 | Status patuh / peringatan & gangguan / pelanggaran | Indikator murah, terbaca dari jauh; resistor membatasi arus ±(3,3−2)/220 ≈ 6 mA |
 | Buzzer piezo (`wokwi-buzzer`) | 1 | Alarm audio | Peringatan yang tetap terdengar walau pekerja tidak melihat LED; nada diatur PWM (LEDC) |
 | OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Status, kelas, dan confidence model untuk petugas | Muat empat baris rincian; I2C hanya butuh 2 pin |
-| Layar MAX7219 4-in-1, 32×8 titik merah (rakitan fisik saja) | 1 | Satu kata besar untuk pekerja: SIAP, MASUK, HELM, ROMPI | Huruf OLED terlalu kecil dibaca dari 2,5 m; huruf di layar ini setinggi ±28 mm (hitungan, belum diukur) |
-| Push button (`wokwi-pushbutton`) | 1 (Wokwi: 4) | `RESET` untuk petugas; di Wokwi ditambah `PERSON`, `HELMET`, `VEST` | Bungkam alarm tetap bisa dilakukan tanpa laptop |
+| LED matrix MAX7219 4-in-1, 32×8 titik merah (rakitan fisik saja) | 1 | Satu kata besar untuk pekerja: SIAP, MASUK, HELM, ROMPI | Huruf OLED terlalu kecil dibaca dari 2,5 m; huruf di layar ini setinggi ±28 mm (hitungan, belum diukur) |
+| Push button (`wokwi-pushbutton`) | 1 (Wokwi: 4) | `RESET` untuk petugas; di Wokwi ditambah `PERSON`, `HELMET`, `VEST` | Mute alarm tetap bisa dilakukan tanpa laptop |
 | Slide switch (`wokwi-slide-switch`) | 2 (rakitan fisik: satu kabel `ROLE`) | `ROLE` (GATE/ZONE); `SOURCE` (LIVE/TEST) hanya di Wokwi | Satu rangkaian bisa mendemokan kedua mode |
 | Label teks (`wokwi-text`) | 4 | Keterangan INPUT/OUTPUT dan fungsi slide switch | Hanya visual di Wokwi, agar rangkaian mudah dibaca |
 | Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD, sekaligus satu-satunya sensor IRIS. Tingkat cahaya juga diukur dari gambar kamera (`frame_brightness`), jadi tidak perlu sensor cahaya terpisah |
@@ -81,7 +81,7 @@ dengan stage 2.
 
 Set dasarnya final sejak 2026-10-30. Layar pekerja (25–27) ditambahkan 25 Desember 2026 dan **belum diuji di board**.
 
-Prinsip tata letak: **input di sisi kiri board, output di sisi kanan**, dan urutan komponen di diagram mengikuti
+Prinsip layout: **input di sisi kiri board, output di sisi kanan**, dan urutan komponen di diagram mengikuti
 urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmware/diagram.json`).
 
 | GPIO | Sisi | Arah | Terhubung ke | Catatan |
@@ -125,8 +125,8 @@ servo.
 |---|---|---|
 | ESP32 saat memancarkan WiFi | 240 mA puncak | [Datasheet ESP32](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf), tabel 5-4 |
 | Layar, brightness 3 dari 15 | ±130 mA untuk kata terboros | 330 mA per chip kalau semua menyala ([datasheet MAX7219](https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf)), dikali duty cycle 7/32 dan titik yang menyala di huruf kami |
-| Servo bergerak tanpa beban | 100–250 mA | [Datasheet penjual](https://www.nznelectronics.co.nz/apps/nzn/doc/sg90-micro-servo-9g/46760462090336); barang tiruan bisa lebih besar |
-| Servo macet | ±700 mA | Sama |
+| Servo bergerak tanpa beban | 100–250 mA | [Datasheet penjual](https://www.nznelectronics.co.nz/apps/nzn/doc/sg90-micro-servo-9g/46760462090336); versi clone bisa lebih besar |
+| Servo macet (stall) | ±700 mA | Sama |
 | OLED, satu LED, buzzer | ±60 mA | Perkiraan |
 
 Jumlahnya ±440 mA saat diam, ±680 mA saat palang bergerak, dan ±1,1 A kalau servo macet. Port USB 2.0 laptop hanya
@@ -263,7 +263,7 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 **Penahan alarm (Stage 4).** Di uji zona 10 Desember alarm sering berkedip: 29 dari 43 event `cleared` terjadi karena
 orang hilang sesaat dari deteksi. Sekarang selama `WARNING`/`ALARM` state tidak turun sebelum semua orang patuh atau
 kamera kosong 2 detik penuh, dan `tanpa_apd` harus bertahan 1 detik sebelum alarm. Memakai helm saja saat alarm
-`tanpa_apd` juga belum memadamkannya. Hasil putar ulang rekaman aslinya ada di `docs/testing-log.md`.
+`tanpa_apd` juga belum memadamkannya. Hasil replay rekaman aslinya ada di `docs/testing-log.md`.
 
 **Mute lewat `RESET` hanya untuk pelanggaran yang sedang berlangsung.** Selama alarm ditahan, orangnya bisa berganti tanpa
 state berubah. Karena itu ESP32 menghitung kapan pelanggaran sekarang dimulai (waktu terima dikurangi `violation_s`).
@@ -287,7 +287,7 @@ dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 
 | `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
 | `ZONE_NO_PPE_HOLD_MS` | 1000 | `tanpa_apd` harus bertahan selama ini sebelum alarm |
 | `ZONE_EMPTY_HOLD_MS` | 2000 | Orang hilang dari kamera kurang dari ini tidak mengakhiri peringatan/alarm |
-| `STATUS_PERIOD_MS` | 5000 | Publikasi status periodik |
+| `STATUS_PERIOD_MS` | 5000 | Publish status periodik |
 | `MATRIX_INTENSITY` | 3 (0–15) | Brightness layar pekerja |
 | `MATRIX_WORD_MS` | 800 | Lama tiap kata saat bergantian |
 | `MATRIX_DIN_LEFT` | false | Konektor DIN di kanan kalau dilihat dari depan; ganti kalau tulisannya terbalik |
@@ -327,7 +327,7 @@ Satu baris per kejadian, diawali tag:
 [ML] cls=tanpa_helm conf=0.67 model=logistic_regression driver=ml persons=1
 ```
 
-## 5. MQTT (final irisan 2)
+## 5. MQTT (final slice 2)
 
 Broker `broker.hivemq.com:8883` (TLS). ESP32 memverifikasi sertifikat server dengan **Amazon Root CA 1**
 (`firmware/src/ca_cert.h`; rantai: `Amazon RSA 2048 M04` → `Amazon Root CA 1`), bukan `setInsecure()`.
@@ -351,9 +351,9 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
 - Bridge (`broker/bridge.py`) meneruskan semua topic ke broker publik supaya dashboard jarak jauh dan Wokwi tetap bisa
   ikut. Dari arah sebaliknya hanya `status` dan `event` yang masuk, jadi pesan `PATUH` palsu di broker publik tidak
   sampai ke gerbang. Node yang sedang aktif di broker lokal juga tidak bisa ditimpa dari publik.
-- Bridge-nya tidak memakai yang bawaan Mosquitto. Yang itu mencari alamat broker publik di thread pengirim pesan, jadi
+- Bridge-nya tidak memakai yang bawaan Mosquitto. Yang itu melakukan DNS lookup broker publik di thread pengirim pesan, jadi
   saat internet mati pesan lokal ikut tertahan (uji H14).
-- ESP32 mencoba broker lokal dulu (dicari lewat mDNS, cadangannya IP saat `setup`, batas 3 detik), lalu broker publik.
+- ESP32 mencoba broker lokal dulu (dicari lewat mDNS, fallback-nya IP saat `setup`, timeout 3 detik), lalu broker publik.
   Selama ESP32 memakai broker publik, gerbang tetap rentan terhadap pesan palsu seperti di Stage 3.
 - Setelah tersambung ke satu broker, ESP32 baru berpindah kalau sambungannya putus. Jadi vision harus memakai broker
   yang sama; kalau broker lokal menyala tapi vision memakai yang publik, `iris_mqtt.py` menulis peringatan.
@@ -416,10 +416,10 @@ ESP32 tidak berubah. ESP32 tidak subscribe topic ini.
         {"feature":"vest","label":"rompi","value":0.7419,"contrib":-0.208}]}
 ```
 
-- Orangnya sama dengan yang menentukan `prediction` (pelanggaran terberat, lalu terlama). `p` sudah dihaluskan 1 s,
+- Orangnya sama dengan yang menentukan `prediction` (pelanggaran terberat, lalu terlama). `p` sudah di-smoothing 1 s,
   sedangkan `top` dihitung dari frame saat itu.
 - `top` berisi tiga benda (helm, rompi, kepala), urut `|contrib|` terbesar. `contrib` dalam logit: jumlah koefisien ×
-  nilai terskala dari semua fitur benda itu. Dijumlah per benda karena fitur dari benda yang sama saling berkaitan dan
+  nilai setelah scaling dari semua fitur benda itu. Dijumlah per benda karena fitur dari benda yang sama saling berkaitan dan
   tandanya sering berlawanan. Untuk pelanggaran, pembandingnya kelas `PATUH` ("kenapa bukan patuh?"); untuk `PATUH`,
   rata-rata keempat kelas. Positif = mendorong ke kelas terpilih.
 - `value` = confidence deteksi benda itu, 0 kalau tidak terlihat. Baca `top` sebagai "cara model menghitung", bukan sebab.
@@ -437,7 +437,7 @@ ESP32 tidak berubah. ESP32 tidak subscribe topic ini.
 - ESP32 memakai PubSubClient, yang hanya bisa publish QoS 0; karena itu `event` QoS 0.
 - `vision/iris_mqtt.py` = modul koneksi Python bersama; `vision/sim_publisher.py` = simulator server vision.
 
-**Keterbatasan diketahui:** saat (re)connect TLS, `loop()` tertahan beberapa detik (handshake dibatasi 30 s karena
+**Keterbatasan yang diketahui:** saat (re)connect TLS, `loop()` tertahan beberapa detik (handshake dibatasi 30 s karena
 simulator browser wokwi.com lambat). Pada mode LIVE, ESP32 masuk `FAULT` sebelum menyambung ulang, jadi palang selalu
 tertutup selama itu; pada mode TEST aktuator mempertahankan state terakhir dan timer lokal ikut berjalan. Pada mode
 LIVE durasi pelanggaran dihitung server, jadi timer zona tidak terpengaruh.
@@ -456,7 +456,7 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 
 | Halaman | Isi | Sumber data |
 |---|---|---|
-| Gerbang, Zona | Gambar kamera, lalu satu panel putusan: keadaan, helm dan rompi tiap orang, dan tindakan petugas. Di bawahnya palang (rebah atau berdiri sesuai laporan ESP32) atau garis waktu menuju alarm. Tombol **Rincian** membuka angka kamera, peluang tiap kelas, benda yang paling menentukan, dan output kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
+| Gerbang, Zona | Gambar kamera, lalu satu panel putusan: keadaan, helm dan rompi tiap orang, dan tindakan petugas. Di bawahnya palang (rebah atau berdiri sesuai laporan ESP32) atau timeline menuju alarm. Tombol **Rincian** membuka angka kamera, probabilitas tiap kelas, benda yang paling menentukan, dan output kotak ESP32 | `status`, `detection`, `explain`, `event`, `heartbeat` |
 | Rekap K3 | Satu temuan yang perlu dicek dan jamnya, rak per lokasi (satu gambar = satu APD yang tidak dipakai, satu papan = satu jam), perbandingan dengan rentang sebelumnya, grafik per hari 14 hari, catatan kejadian, download CSV | `dashboard/data/events.csv`; pilihan "30 menit" dari memori |
 | Model | Berapa dari 100 gambar pelanggaran yang terlewat, dan tiga batas model yang diketahui. **Rincian uji** berisi confusion matrix dan perbandingan dengan cara lain | `docs/assets/classifier/metrics.json` |
 
@@ -467,7 +467,7 @@ Aturan tampilannya:
   `state` itu dengan aturan yang sama seperti firmware; ESP32 tidak mengirim isi OLED-nya, jadi `oled_lines` di `view.py`
   harus ikut diubah kalau teks firmware berubah.
 - Semua kalimat dibuat di `view.py`, bukan di JavaScript, supaya bisa diuji tanpa browser.
-- Data kamera dianggap basi setelah 3 s, status ESP32 setelah 15 s. Kalau gambarnya berhenti atau alatnya putus, papannya
+- Data kamera dianggap stale setelah 3 s, status ESP32 setelah 15 s. Kalau gambarnya berhenti atau alatnya putus, papannya
   bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.
   Broker yang terputus diperlakukan sama: status terakhir langsung dianggap tidak diketahui.
 - Broker publik bisa ditulisi siapa pun, jadi isi pesan yang jenisnya salah dibuang dan tidak menghentikan layar.
@@ -528,27 +528,27 @@ Kamera yang dinyalakan dari dashboard otomatis mengirim gambarnya. Untuk vision 
 Dashboard mencoba kedua port itu sendiri (`-- --preview-port 0` untuk mematikan). Tanpa preview, layarnya
 menulis "Gambar kamera belum dikirim" dan panel putusannya tetap jalan.
 
-- Hanya di-bind ke `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Permintaan dari situs lain ditolak.
+- Hanya di-bind ke `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Request dari situs lain ditolak.
 - Gambar hanya ada di memori: tidak ditulis ke disk dan tidak lewat MQTT.
 - Encoding JPEG di thread sendiri, paling banyak 24 FPS, hanya frame terbaru, dan hanya kalau ada yang menonton. Loop
   inferensi tidak menunggu.
-- Frame yang lebih tua dari 2 s tidak dikirim, supaya gambar beku tidak dikira live stream.
+- Frame yang lebih tua dari 2 s tidak dikirim, supaya gambar yang freeze tidak dikira live stream.
 
 ## 7. Classifier APD scikit-learn (stage 3)
 
-YOLO26 tetap pendeteksi utama (person, head, helmet, safety-vest). Keputusan "APD dipakai atau tidak" per orang, yang
+YOLO26 tetap detektor utama (person, head, helmet, safety-vest). Keputusan "APD dipakai atau tidak" per orang, yang
 di stage 2 dibuat oleh aturan geometri (`compliance.py`), di stage 3 dibuat oleh classifier scikit-learn yang dilatih
 dari rekaman webcam tim.
 
 | Bagian | Isi |
 |---|---|
 | Kelas | `PATUH`, `TANPA_HELM`, `TANPA_ROMPI`, `TANPA_APD` (4 kelas; `KOSONG` hanya dari pipeline) |
-| Fitur (23 dicatat, 17 masuk model; `vision/features.py`) | **Masuk model (17, `MODEL_FEATURES`):** helm & rompi terbaik milik orang itu (conf, posisi vertikal relatif badan, geser horizontal, lebar/tinggi relatif, porsi di dalam bounding box orang, jumlah) dan kepala (conf, posisi, IoU kepala-helm). **Hanya dicatat (6):** conf orang, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, brightness area orang. Keenamnya dikeluarkan dari model 9 Desember karena dengan 2 aktor nilainya menandai segmen rekaman, bukan APD (F1 leave-one-segment-out 0,751 → 0,780) |
+| Fitur (23 dicatat, 17 masuk model; `vision/features.py`) | **Masuk model (17, `MODEL_FEATURES`):** helm & rompi terbaik milik orang itu (conf, posisi vertikal relatif badan, offset horizontal, lebar/tinggi relatif, porsi di dalam bounding box orang, jumlah) dan kepala (conf, posisi, IoU kepala-helm). **Hanya dicatat (6):** conf orang, lebar/tinggi relatif frame, rasio tinggi/lebar, posisi kaki, brightness area orang. Keenamnya dikeluarkan dari model 9 Desember karena dengan 2 aktor nilainya menandai segmen rekaman, bukan APD (F1 leave-one-segment-out 0,751 → 0,780) |
 | Data | CSV per sesi di `data/ppe-clf/raw/` dari `run_vision.py --log-csv` (label lewat argumen/tombol 1-4, hanya frame berisi satu orang); kolom tambahan: `rule_cls` (hasil aturan stage 2), `frame_brightness` (brightness seluruh frame kamera), dan sejak Stage 4 `person` (kode orang, opsional) |
 | Training | `training/train_classifier.py`: bersihkan → split per segmen rekaman (StratifiedGroupKFold) → Decision Tree, Random Forest, Logistic Regression → pilih CV-F1 terbaik di train → evaluasi test (accuracy, precision, recall, F1, confusion matrix) + pembanding aturan stage 2 + akurasi per tingkat cahaya kamera (redup/sedang/terang) |
 | Hasil (9 Des) | 3.235 baris bersih dari 28 segmen (2 aktor). Terpilih **Logistic Regression**: F1 macro 0,790 di test, aturan stage 2 0,822 di data yang sama (leave-one-segment-out 0,780 vs 0,785), jadi setara, belum lebih baik. Rincian: `docs/assets/classifier/metrics.md` |
 | Evaluasi Stage 4 (23 Des) | 22 calon model dibandingkan dengan nested CV per segmen; tidak ada yang menang meyakinkan, model tidak diganti. Uji per orang, per sesi, dan confidence interval per segmen: `docs/assets/classifier-stage4/README.md` |
-| Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas dihaluskan 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
+| Inferensi | `run_vision.py` memuat `models/ppe-clf.joblib`; probabilitas di-smoothing 1 s per track, lalu voting helm/rompi 1 s seperti stage 2 |
 
 **Cahaya:** IRIS tidak memakai sensor cahaya. Brightness diukur dari gambar kamera dengan dua cara: brightness area
 orang (`brightness`) dan brightness seluruh frame (`frame_brightness`) sama-sama hanya dicatat di CSV (yang kedua juga

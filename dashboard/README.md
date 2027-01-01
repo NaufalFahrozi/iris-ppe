@@ -9,7 +9,7 @@ uv run --python 3.12 --with-requirements requirements-sim.txt streamlit run dash
 Dashboard terbuka di http://localhost:8501. Hapus `-- --sim` untuk memakai data asli dari MQTT,
 lalu pilih kamera gerbang dan zona lewat tombol **Kamera dan data** di kanan atas.
 
-<img src="../docs/assets/readme/dashboard-zona.webp" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan garis waktu menuju alarm di detik 8">
+<img src="../docs/assets/readme/dashboard-zona.webp" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan timeline menuju alarm di detik 8">
 
 <sub>Mode simulasi. Orangnya foto stok (<a href="ui/contoh/SUMBER.md">sumber</a>).</sub>
 
@@ -19,12 +19,12 @@ lalu pilih kamera gerbang dan zona lewat tombol **Kamera dan data** di kanan ata
 | Rekap K3 | Jam berapa dan di mana APD paling sering tidak dipakai? |
 | Model | Seberapa sering kameranya keliru? |
 
-Panel keputusannya mengikuti laporan ESP32, bukan tebakan model. Kalau data kamera berhenti 3 detik
+Panel keputusannya mengikuti laporan ESP32, bukan prediksi model. Kalau data kamera berhenti 3 detik
 atau ESP32 diam 15 detik, layar menandainya dan tidak lagi menampilkan hasil lama.
 
 | File | Tugasnya |
 |---|---|
-| [`app.py`](app.py), [`page.py`](page.py), [`api.py`](api.py) | pintu masuk Streamlit dan jalur data ke browser |
+| [`app.py`](app.py), [`page.py`](page.py), [`api.py`](api.py) | entry point Streamlit dan data stream ke browser |
 | [`hub.py`](hub.py), [`store.py`](store.py) | menerima MQTT, menyimpan pesan terbaru, mencatat kejadian ke CSV |
 | [`inputs.py`](inputs.py) | menyalakan, mengganti, dan mematikan kamera tiap titik |
 | [`view.py`](view.py), [`recap.py`](recap.py) | semua kalimat dan angka di layar, bisa dites tanpa browser |

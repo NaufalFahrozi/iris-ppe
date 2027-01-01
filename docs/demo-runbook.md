@@ -25,8 +25,8 @@ Semua output menyala bergiliran tanpa WiFi dan kamera. Setelah itu pasang lagi f
    vision. Webcam USB biasanya nomor 1, dan bergeser kalau HP ikut tersambung; pastikan dari gambarnya.
 
 Sebelum vision mengirim data, OLED menulis `OFFLINE` dan LED kuning berkedip. Itu benar, karena gerbang memang terkunci
-tanpa server. Beberapa detik setelah jendela "IRIS vision" muncul, OLED berubah menjadi `SIAP` (gerbang) atau `AMAN`
-(zona). Tekan `q` di jendela itu untuk berhenti. Kalau launcher bermasalah, perintah manualnya ada di
+tanpa server. Beberapa detik setelah window "IRIS vision" muncul, OLED berubah menjadi `SIAP` (gerbang) atau `AMAN`
+(zona). Tekan `q` di window itu untuk berhenti. Kalau launcher bermasalah, perintah manualnya ada di
 [menjalankan.md](menjalankan.md).
 
 ## 3. Skenario
@@ -53,11 +53,11 @@ Deteksi paling stabil kalau orangnya menghadap kamera, helmnya berwarna terang, 
 | Serial tidak pernah `[MQTT] connected` | Hotspot 5 GHz atau internet putus | Pindahkan hotspot ke 2,4 GHz; firmware mencoba lagi tiap 5 detik |
 | Layar pekerja `TUNGGU` | Ada orang yang baru terlihat, atau data tersendat. OLED menulis yang mana | Tunggu 1–8 detik. Kalau terus muncul, cek jaringan |
 | Layar pekerja terbalik | Modulnya berbeda, atau konektor DIN terpasang di kiri | Ubah `MATRIX_DIN_LEFT` di `firmware/src/config.h` |
-| Jendela vision tidak muncul | Webcam dipakai aplikasi lain, atau nomornya bergeser | Tutup aplikasi itu, coba nomor kamera lain |
+| Window vision tidak muncul | Webcam dipakai aplikasi lain, atau nomornya bergeser | Tutup aplikasi itu, coba nomor kamera lain |
 | Helm atau rompi tidak terdeteksi (`H:N`, `V:N`) | Terlalu jauh, gelap, atau membelakangi kamera | Maju ke 2–3 meter, tambah cahaya |
 | Vision menolak jalan karena node sudah dipakai | Vision lain masih mengirim ke node yang sama | Tutup yang lama dulu |
 | FPS di bawah 10 | GPU hilang atau dipakai training | Cek CUDA seperti di bagian 1 |
 | `No Python at '...cpython-3.12.12...'` | Base Python untuk `.venv` belum terpasang | `uv python install 3.12.12` |
-| Simulasi Wokwi melambat lalu `OFFLINE` | Jendela Wokwi tertutup jendela lain | Tampilkan jendelanya, tekan ⟳, geser `SOURCE` ke LIVE |
+| Simulasi Wokwi melambat lalu `OFFLINE` | Window Wokwi tertutup window lain | Tampilkan window-nya, tekan ⟳, geser `SOURCE` ke LIVE |
 
 Membuka port serial me-reset ESP32. Saat demo, pantau lewat dashboard.

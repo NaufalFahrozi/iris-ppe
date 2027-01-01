@@ -1,6 +1,6 @@
 # Testing Log — IRIS
 
-Setiap irisan dicatat di sini: Test Case, Input/Condition, Expected Result, Actual Result, Status, Bukti.
+Setiap slice (potongan kerja end-to-end) dicatat di sini: Test Case, Input/Condition, Expected Result, Actual Result, Status, Bukti.
 
 Skrip wokwi-cli dari Stage 2 (`firmware/test/run_tests.py`, `mqtt_e2e.py`, `vision_e2e.py`, `*.test.yaml`) sudah dihapus
 karena tugasnya digantikan `firmware/test/host/run_host.py`. Salinannya ada di commit `07177b7`.
@@ -11,9 +11,9 @@ karena tugasnya digantikan `firmware/test/host/run_host.py`. Salinannya ada di c
 |---|---|---|---|---|---|---|
 | F0 | ESP32 + LED + tombol di Wokwi CLI (2026-10-29) | Scenario `firmware/test/feasibility.test.yaml`: tekan lalu lepas `btn1` (GPIO27, pull-up) | Log `[BOOT]`, lalu `button=PRESSED led=ON`, lalu `button=RELEASED led=OFF`; LED GPIO26 mengikuti tombol | Ketiga log cocok, wokwi-cli v0.29.1 "Scenario completed successfully", exit 0 | Lulus (verifikasi visual rangkaian di editor Wokwi belum) | `docs/assets/step0/feasibility-serial.log` |
 
-F0 memakai sketch langkah 0 (commit `d5879cc`); sketch itu sudah digantikan firmware irisan 1.
+F0 memakai sketch langkah 0 (commit `d5879cc`); sketch itu sudah digantikan firmware slice 1.
 
-## Irisan 1 — Gerbang & zona tanpa YOLO (mode TEST, wokwi-cli)
+## Slice 1 — Gerbang & zona tanpa YOLO (mode TEST, wokwi-cli)
 
 Dijalankan dengan `.venv\Scripts\python firmware/test/run_tests.py` (wokwi-cli v0.29.1, 2026-10-29). Hasil deteksi
 disimulasikan tombol `PERSON/HELMET/VEST`. Ini menguji **logic ESP32**, belum pipeline vision/MQTT.
@@ -21,7 +21,7 @@ disimulasikan tombol `PERSON/HELMET/VEST`. Ini menguji **logic ESP32**, belum pi
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
 |---|---|---|---|---|---|---|
 | I1-1 | Gerbang: T2 (logic) | person=1, helmet=0, vest=0 | `IDLE -> DENIED`, missing helmet+vest, palang tertutup, OLED "DITOLAK" | Sesuai; event `denied`; OLED "Kurang: HELM + ROMPI" | Lulus | `docs/assets/irisan1/gate-serial.log`, `oled-gate-denied.png` |
-| I1-2 | Gerbang: reset supervisor | `RESET` saat DENIED | Buzzer dibungkam, palang tetap tertutup | `reset -> alarm acknowledged`, state tetap DENIED | Lulus | `gate-serial.log` |
+| I1-2 | Gerbang: reset supervisor | `RESET` saat DENIED | Buzzer di-mute, palang tetap tertutup | `reset -> alarm acknowledged`, state tetap DENIED | Lulus | `gate-serial.log` |
 | I1-3 | Gerbang: T1 (logic) | helmet=1, vest=1 | `DENIED -> GRANTED`, servo 90°, LED hijau (GPIO25=1) | Sesuai; `expect-pin esp:25 == 1` lulus | Lulus | `gate-serial.log`, `oled-gate-granted.png` |
 | I1-4 | Gerbang: T5 (logic) | Rompi dilepas saat palang terbuka | `GRANTED -> DENIED`, servo 0°, LED merah (GPIO27=1) | Sesuai | Lulus | `gate-serial.log` |
 | I1-5 | Gerbang: open window terbatas | Tetap patuh setelah izin | Palang menutup setelah `OPEN_WINDOW_MS` (5 s), buka lagi setelah `GATE_REARM_MS` (2 s) | `GRANTED -> IDLE -> GRANTED` | Lulus | `gate-serial.log` |
@@ -30,12 +30,12 @@ disimulasikan tombol `PERSON/HELMET/VEST`. Ini menguji **logic ESP32**, belum pi
 | I1-8 | Fail-safe tanpa data (bagian T3) | `SOURCE=LIVE`, belum ada data vision | Tetap FAULT, palang tertutup, OLED "OFFLINE" | Status periodik `"state":"FAULT","gate":"closed"` | Lulus | `failsafe-serial.log`, `oled-gate-fault.png` |
 
 Verifikasi visual (2026-10-29): rangkaian dibuka di editor wokwi.com. Versi pertama terhubung benar tapi semrawut;
-tata letak dirapikan (input kiri, output kanan, label `wokwi-text`, bus GND) dan pin dipetakan ulang (GPIO v2,
+layout dirapikan (input kiri, output kanan, label `wokwi-text`, bus GND) dan pin dipetakan ulang (GPIO v2,
 `docs/design.md` bagian 3). Bukti: `docs/assets/irisan1/wokwi-circuit-first-look.jpg` (sebelum) dan
 `docs/assets/irisan1/wokwi-circuit.png` (sesudah). Setelah pemetaan ulang, I1-1..I1-8 diulang dan **lulus**
-(LED dicek di GPIO 18/17/16). T3 penuh diuji di irisan 2.
+(LED dicek di GPIO 18/17/16). T3 penuh diuji di slice 2.
 
-## Irisan 2 — End-to-end MQTT (ESP32 LIVE ↔ broker.hivemq.com:8883 TLS ↔ Python)
+## Slice 2 — End-to-end MQTT (ESP32 LIVE ↔ broker.hivemq.com:8883 TLS ↔ Python)
 
 Dijalankan dengan `.venv\Scripts\python firmware/test/mqtt_e2e.py gate|zone` (2026-10-29). Python berperan sebagai
 server vision (heartbeat 1 Hz, detection 2 Hz) **tanpa kamera/YOLO**; ESP32 berjalan di Wokwi mode LIVE dan status
@@ -49,7 +49,7 @@ balasannya dibaca kembali dari broker. Latency = publish detection → status ES
 | T3b | Server pulih | heartbeat & detection kembali | Keluar FAULT, event `recovered` | `state=IDLE` | 1,09 s | Lulus |
 | T4 | Dua orang, satu tidak patuh | orang 2 `helmet=false` | Palang tetap tertutup | `state=DENIED persons=2` | 1,12 s | Lulus |
 | T5 | Pelanggar masuk saat palang terbuka | GRANTED lalu orang 2 tanpa rompi | Palang menutup + alarm | `GRANTED -> DENIED gate=closed` | 0,84 s | Lulus |
-| OV | Override reset dari dashboard | publish `{"cmd":"reset"}` saat DENIED | Buzzer dibungkam | log `reset (mqtt) -> alarm acknowledged` | – | Lulus |
+| OV | Override reset dari dashboard | publish `{"cmd":"reset"}` saat DENIED | Buzzer di-mute | log `reset (mqtt) -> alarm acknowledged` | – | Lulus |
 | T6a | Zona: helm dilepas | `helmet=false`, `violation_s` dari server | WARNING setelah ≥ 3 s | `state=WARNING` | 4,39 s | Lulus |
 | T6b | Zona: helm dilepas lama | `violation_s` terus naik | ALARM setelah ≥ 8 s + event `alarm` | `state=ALARM` | +5,13 s | Lulus |
 | T6c | Zona: patuh kembali | `helmet=true` | NORMAL otomatis + event `cleared` | `state=NORMAL` | 1,23 s | Lulus |
@@ -66,11 +66,11 @@ mati. Run ulang pada firmware yang sama: 9/9 lulus.
 Diulang setelah GPIO v2 (rangkaian dirapikan): gate 9/9 dan zone 4/4 tetap lulus (latency 0,9–1,4 s; T3 9,6 s);
 `e2e-gate.md`/`e2e-zone.md` berisi hasil run terakhir.
 
-Regresi mode TEST (irisan 1) setelah kode jaringan ditambahkan: gate, zone, failsafe **lulus**. Ditemukan bahwa
+Regresi mode TEST (slice 1) setelah kode jaringan ditambahkan: gate, zone, failsafe **lulus**. Ditemukan bahwa
 handshake TLS menahan `loop()` beberapa detik; scenario kini menunggu `[MQTT] connected` sebelum menekan tombol, dan
 handshake dibatasi 8 s (lihat `docs/design.md` bagian 5, keterbatasan).
 
-## Irisan 4 — Dashboard (Plotly Dash)
+## Slice 4 — Dashboard (Plotly Dash)
 
 Diuji 2026-10-29 dengan dua ESP32 di Wokwi (gate1 & zoneA, mode LIVE) + `vision/sim_publisher.py` sebagai server vision,
 lewat broker.hivemq.com. Dashboard: `.venv\Scripts\python dashboard/app.py`.
@@ -79,15 +79,15 @@ lewat broker.hivemq.com. Dashboard: `.venv\Scripts\python dashboard/app.py`.
 |---|---|---|---|---|---|---|
 | D1 | Status node live | 2 node ESP32 publish status | Kartu gate1/zoneA menampilkan state, palang, APD kurang, umur data | gate1 `GRANTED` (palang terbuka), zoneA `NORMAL`, sumber live | Lulus | `docs/assets/irisan4/dashboard-live-top.jpg` |
 | D2 | Compliance rate | detection 2 Hz dari simulator | Garis % orang patuh per 30 s + stat tile sesi | Grafik terisi; tile 43–44 % (sesuai skenario demo) | Lulus | `dashboard-compliance-chart.jpg` |
-| D3 | Pelanggaran per waktu | event `denied`/`alarm` dari ESP32 | Bar bertumpuk helm/rompi per 30 s | Bar muncul sesuai event | Lulus | `dashboard-live-top.jpg` |
-| D4 | Reset alarm dari dashboard | klik **Reset alarm** gate1 | Override `{"cmd":"reset"}` terkirim | Notifikasi "Perintah reset dikirim ke gate1"; penerimaan di ESP32 dibuktikan uji OV irisan 2 | Lulus | screenshot sesi, `docs/assets/irisan2/e2e-gate.md` |
+| D3 | Pelanggaran per waktu | event `denied`/`alarm` dari ESP32 | Stacked bar helm/rompi per 30 s | Bar muncul sesuai event | Lulus | `dashboard-live-top.jpg` |
+| D4 | Reset alarm dari dashboard | klik **Reset alarm** gate1 | Override `{"cmd":"reset"}` terkirim | Notifikasi "Perintah reset dikirim ke gate1"; penerimaan di ESP32 dibuktikan uji OV slice 2 | Lulus | screenshot sesi, `docs/assets/irisan2/e2e-gate.md` |
 | D5 | Server vision berhenti | simulator dihentikan | Indikator "Server vision offline", node zona FAULT, event Gangguan | Sesuai | Lulus | `dashboard-fault-after-sim-stop.jpg` |
 
 Temuan saat uji: (1) tombol di kartu node sempat hilang-muncul tiap refresh sehingga klik bisa terlewat; diperbaiki
 dengan merender kerangka kartu sekali dan hanya memperbarui isinya. (2) Satu kali run demo kedua node Wokwi tidak
 berjalan (penyebab tidak terekam); run ulang dengan log wokwi-cli disimpan berjalan normal.
 
-## Irisan 3 — Pipeline vision (video → YOLO + tracking → aturan → MQTT → ESP32)
+## Slice 3 — Pipeline vision (video → YOLO + tracking → aturan → MQTT → ESP32)
 
 Diuji 2026-10-29 dengan bobot sementara (run 2, epoch 10) dan video stok Pexels (lisensi Pexels, tidak di-commit):
 `pexels-5423610` (1 pekerja, helm hitam + rompi, tampak belakang) dan `pexels-8965561` (pekerja berhelm tanpa rompi).
@@ -106,7 +106,7 @@ ESP32 di Wokwi mode LIVE gate1, lewat broker.hivemq.com. Skrip: `firmware/test/v
 | V8 | Resolusi inferensi untuk kamera jauh | Video 11798561 (orang ±60–100 px), imgsz 640 / 960 / 1280 | Pilih resolusi per mode | Helm terdeteksi 9 / 11 / **20**, rompi 2 / 2 / **11**, FPS 34 / 33 / **15,5** (GPU berbagi training) | Keputusan: gerbang 640, zona/CCTV jauh 1280 | output uji |
 | V9 | Model final run 3 + threshold per kelas | Video 5423610 (patuh) dan 8965561 (tanpa rompi), threshold helm/rompi 0,3/0,3, 0,4/0,4, 0,3/0,4 | Patuh: tanpa pelanggar; tanpa rompi: pelanggar | 0,3/0,3 dan **0,3/0,4**: sesuai di kedua video; 0,4/0,4: video patuh sempat dihitung pelanggar (helm gelap). Pipeline ±75 FPS (GPU tidak lagi berbagi training) | Lulus; dipakai helm 0,3, rompi 0,4 | `docs/assets/model/metrics.md` |
 | V10 | Helm pada close-up (pekerja dekat kamera) | Video 8965561 (kepala ±75% tinggi frame; bounding box helm model run 3 membungkus seluruh kepala) | helmet=True, vest=False | Sebelum perbaikan: **helmet=False** walau helm terdeteksi (conf 0,87), karena pusat bounding box helm jatuh di luar zona kepala (0–35%). Aturan diubah: tepi atas helm harus di 20% teratas bounding box orang. Sesudah: helmet=True, vest=False | Lulus setelah perbaikan | unit test 10/10 (`test_closeup_whole_head_helmet_counts`, `test_helmet_held_at_chest_does_not_count`) |
-| V11 | Deteksi orang palsu sesaat | Video 5423610: benda merah di tepi frame terdeteksi sebagai person (conf 0,31–0,49, < 1 s) | Tidak memengaruhi keputusan gerbang | Sebelum: muncul sebagai pelanggar (#8) di payload. Orang kini baru dihitung setelah track bertahan ≥ 1 s (`MIN_TRACK_AGE_S`; track yang diwariskan saat ID berganti langsung terhitung). Sesudah: tidak muncul lagi. Sisa: helm hitam tampak belakang melawan cahaya sesaat tidak terdeteksi (±3 s video; sama dengan aturan lama: 32 vs 34 pesan) | Lulus; sisa dicatat sebagai keterbatasan | unit test 12/12 |
+| V11 | False positive orang sesaat | Video 5423610: benda merah di tepi frame terdeteksi sebagai person (conf 0,31–0,49, < 1 s) | Tidak memengaruhi keputusan gerbang | Sebelum: muncul sebagai pelanggar (#8) di payload. Orang kini baru dihitung setelah track bertahan ≥ 1 s (`MIN_TRACK_AGE_S`; track yang diwariskan saat ID berganti langsung terhitung). Sesudah: tidak muncul lagi. Sisa: helm hitam tampak belakang melawan cahaya sesaat tidak terdeteksi (±3 s video; sama dengan aturan lama: 32 vs 34 pesan) | Lulus; sisa dicatat sebagai keterbatasan | unit test 12/12 |
 | V13 | Dashboard pulih setelah koneksi MQTT putus | Socket MQTT dashboard diputus paksa, heartbeat dikirim terus | Data masuk lagi tanpa restart | Sebelum perbaikan: tidak ada heartbeat selama 45 s setelah putus. Sesudah subscribe ulang saat tersambung: heartbeat masuk 2 s setelah putus | Lulus setelah perbaikan | uji `Store` (`dashboard/store.py`) |
 | V12 | Regresi semua video + FPS (GPU, charger tercolok) | 4 video uji, imgsz 640 (gerbang) dan 1280 (zona) | Real-time | 78–85 FPS (640), 27–28 FPS (1280) | Lulus | output uji |
 
@@ -117,7 +117,7 @@ agar timer pelanggaran tidak reset; unit test 8/8 lulus.
 Regresi setelah fail-safe 8 s (2026-10-29 pagi): uji video gerbang diulang (bukti di atas dibuat ulang: DENIED awal → GRANTED → open window 5 s → GRANTED lagi → FAULT; tanpa rompi → DENIED → FAULT) dan mode TEST gate/zone/failsafe lulus (gate sempat gagal sekali karena koneksi API Wokwi terputus, kode 1006; lulus saat diulang).
 
 Temuan: deteksi helm hitam tampak belakang lemah pada bobot sementara (DENIED awal di V2). Ditindaklanjuti dengan run 3
-(data helm ×19) dan threshold per kelas yang akan dihitung dari kurva F1 validasi.
+(data helm ×19) dan threshold per kelas yang akan dihitung dari kurva F1 di validation set.
 
 Regresi setelah handshake TLS 30 s + FAULT selama (re)connect MQTT (2026-10-29 siang): build sukses, mode TEST gate dan
 zone lulus di wokwi-cli. Uji failsafe tidak selesai karena **kuota menit CI gratis Wokwi bulan ini habis** ("You have used up
@@ -139,7 +139,7 @@ Uji resmi 2026-10-30 dengan webcam USB, helm, dan rompi asli saat rekaman video 
 | T6 | Zona kerja: pekerja melepas helm makin lama | Zona: A melepas helm lalu memakainya lagi | Abaikan → peringatan → alarm + event dashboard, reset saat patuh | WARNING 3,1 s, ALARM 8,4 s, `cleared` saat patuh | Lulus | Video demo; log `docs/assets/demo/events-rekaman.csv` |
 
 Pemeriksaan ulang menyeluruh (2026-10-29 malam): unit test 12/12, build firmware sukses (flash 93,4%), vision → broker
-diverifikasi dengan subscriber (detection + heartbeat), dashboard berjalan, webcam terbaca (1280×720). Temuan lingkungan:
+diverifikasi dengan subscriber (detection + heartbeat), dashboard berjalan, webcam terbaca (1280×720). Temuan environment:
 setelah laptop sleep, GPU RTX 4050 hilang dari sistem (status PHANTOM) dan vision diam-diam berjalan di CPU (±7 FPS) →
 restart Windows; saat demo laptop harus tercolok charger dan sleep dimatikan. Proyek wokwi.com ternyata masih memakai batas
 handshake TLS 8 s (repo: 30 s) → diperbarui dan disimpan; isi sketch, config, diagram, dan library lalu dicocokkan dengan
@@ -184,7 +184,7 @@ event `cleared` terjadi karena orang sesaat tidak terdeteksi (`KOSONG`), dan ala
 selesai dalam 2 s). Firmware belum diubah untuk keduanya.
 
 **Log event selama syuting (9 Des 22.12–22.23 WITA).** 88 event gerbang: 44 `granted`, 41 `denied`, 1 `fault`, 2
-`recovered` (`docs/assets/stage3/`). Event tidak membawa ground truth, jadi angka ini membuktikan rantai kamera → model
+`recovered` (`docs/assets/stage3/`). Event tidak membawa ground truth, jadi angka ini membuktikan pipeline kamera → model
 → MQTT → ESP32 → dashboard berjalan terus, bukan akurasi model. Akurasi classifier: `docs/assets/classifier/metrics.md`
 (Logistic Regression F1 macro 0,790, aturan Stage 2 0,822 di test set yang sama).
 
@@ -208,7 +208,7 @@ firmware Stage 3 (commit `a82e9d9`).
 | H1 | Pecah `main.cpp` jadi modul | 8 skenario tetap + 300 skenario acak (kelas, tombol, jumper, WiFi/broker/heartbeat putus) | Log Serial, payload MQTT, pin, servo, dan OLED sama persis dengan versi lama | 134.767 baris trace dan 5.942 perpindahan state sama persis; tiga threshold yang sengaja digeser sedikit semuanya ketahuan | Lulus di laptop, **belum diuji di board** | `run_host.py --base a82e9d9` pada commit `5520bc5` |
 | H2 | Data invalid, firmware lama | 32 jenis pesan `detection` malformed atau tidak masuk akal, 5 kali per detik selama 10 detik, di gerbang dan zona | Gerbang tidak terbuka, alarm tidak padam, node masuk FAULT | 14 dari 32 lulus. **8 jenis pesan membuka palang**, misalnya `{"person_count":1}` tanpa prediksi | Gagal, ditemukan bug | `run_host.py --rev a82e9d9` |
 | H3 | Data invalid, firmware baru | Sama dengan H2 | Sama dengan H2 | 32 dari 32 lulus; jalur pesan valid tetap identik dengan versi lama | Lulus di laptop, **belum diuji di board** | `run_host.py` |
-| H4 | Alarm zona berkedip | Putar ulang pesan asli uji zona 10 Desember (`mqtt-20261210-1802.jsonl`), detik 82–857 saat board online | Alarm tidak menyala atau padam karena deteksi berkedip | Lihat tabel di bawah | Lulus di laptop, **belum diuji di board** | `replay_zone.py` |
+| H4 | Alarm zona berkedip | Replay pesan asli uji zona 10 Desember (`mqtt-20261210-1802.jsonl`), detik 82–857 saat board online | Alarm tidak menyala atau padam karena deteksi berkedip | Lihat tabel di bawah | Lulus di laptop, **belum diuji di board** | `replay_zone.py` |
 | H5 | LED saat gerbang terkunci karena broker putus | Gerbang terbuka, lalu broker putus | LED hijau padam begitu gerbang terkunci | Firmware lama: LED hijau tetap menyala selama ESP32 mencoba menyambung lagi. Firmware baru: langsung padam (3 dari 3 pemeriksaan LED) | Lulus di laptop, **belum diuji di board** | `run_host.py` |
 | H6 | Pindah broker | Broker lokal ada, tidak ada, atau mati di tengah; internet mati atau putus di tengah; dua-duanya mati | Broker lokal didahulukan, pindah ke publik kalau gagal, terkunci kalau dua-duanya mati | 6 dari 6 | Lulus di laptop, **belum diuji di board** | `run_host.py` |
 | H7 | Bridge broker lokal | 10 pesan per topic dari tiap sisi, lewat Mosquitto di laptop dan broker publik sungguhan | Semua topic keluar; dari broker publik hanya `status` dan `event` yang masuk; tidak ada pesan berputar | Keluar 10/10 di lima topic. Masuk: `status` dan `event` 10/10; `detection`, `override`, `explain` 0/10. Tidak ada pesan ganda | Lulus | `broker/local_broker.py` |
@@ -221,10 +221,10 @@ temuan dibuat tesnya dulu, dipastikan gagal di versi lama, baru diperbaiki.
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
 |---|---|---|---|---|---|---|
 | H10 | Palang setelah data berhenti | Hotspot mati, server vision mati, broker putus sesaat atau seterusnya, pindah broker. Semua gerakan servo diperiksa, bukan hanya keadaan akhir | Palang tidak terbuka lagi sebelum ada data baru | Firmware Stage 3: 0 dari 5, palang terbuka lagi 1–6 detik setelah data terakhir, tergantung kapan datanya berhenti. Sesudah diperbaiki: 6 dari 6 | Lulus di laptop, **belum diuji di board** | `run_host.py`, bandingkan `--rev a82e9d9` |
-| H11 | Sama, 150 skenario acak | Jaringan putus-putus, tombol, dan jumper acak | Tiap palang terbuka, broker tersambung dan datanya paling tua 2 detik | Firmware Stage 3: terbuka 745 kali, salah di 40 skenario. Sesudah: terbuka 691 kali, semuanya dari data segar | Lulus di laptop, **belum diuji di board** | `run_host.py`, bandingkan `--rev a82e9d9` |
+| H11 | Sama, 150 skenario acak | Jaringan putus-putus, tombol, dan jumper acak | Tiap palang terbuka, broker tersambung dan datanya paling tua 2 detik | Firmware Stage 3: terbuka 745 kali, salah di 40 skenario. Sesudah: terbuka 691 kali, semuanya dari data fresh | Lulus di laptop, **belum diuji di board** | `run_host.py`, bandingkan `--rev a82e9d9` |
 | H12 | Gerbang selama data mengalir | 302 skenario tanpa putus | Sama persis dengan firmware Stage 3 | 92.529 baris trace dan 5.495 perpindahan state sama persis | Lulus di laptop | `run_host.py --base a82e9d9 --gate-only --no-leds --steady` |
-| H13 | Alarm yang dibungkam `RESET` | Pelanggar baru datang selama alarm lama masih ditahan | Buzzer berbunyi lagi untuk pelanggaran baru, tetap diam untuk yang sudah dibungkam | Sebelum: buzzer diam di 3 dari 7 kasus (bug dari penahan alarm Stage 4). Sesudah: 7 dari 7 | Lulus di laptop, **belum diuji di board** | `run_host.py` |
-| H14 | Bridge saat internet mati | Broker publik mati dan pencarian alamatnya menggantung 3 detik tiap percobaan | Pesan lokal tidak ikut tertahan | Bridge lama (bawaan Mosquitto): pesan lokal tertahan sampai 2,6 detik saat pencarian memakan 2,8 detik. Bridge baru: 100 pesan, tidak ada yang telat lebih dari 1 ms | Lulus di laptop | `broker/test_bridge.py` (9 dari 9) |
+| H13 | Alarm yang di-mute lewat `RESET` | Pelanggar baru datang selama alarm lama masih ditahan | Buzzer berbunyi lagi untuk pelanggaran baru, tetap diam untuk yang sudah di-mute | Sebelum: buzzer diam di 3 dari 7 kasus (bug dari penahan alarm Stage 4). Sesudah: 7 dari 7 | Lulus di laptop, **belum diuji di board** | `run_host.py` |
+| H14 | Bridge saat internet mati | Broker publik mati dan DNS lookup-nya menggantung 3 detik tiap percobaan | Pesan lokal tidak ikut tertahan | Bridge lama (bawaan Mosquitto): pesan lokal tertahan sampai 2,6 detik saat DNS lookup memakan 2,8 detik. Bridge baru: 100 pesan, tidak ada yang telat lebih dari 1 ms | Lulus di laptop | `broker/test_bridge.py` (9 dari 9) |
 | H15 | Bridge baru lewat broker publik sungguhan | 10 pesan per topic dari tiap sisi | Sama dengan H7, dan node yang aktif di lokal tidak bisa ditimpa dari publik | Keluar 10/10 di lima topic. Masuk: `status` dan `event` 10/10; `detection`, `override`, `explain` 0/10; `status` node lokal 0/10. Tidak ada pesan ganda | Lulus | prefix uji acak |
 
 Trace H10 juga ada di log board asli Stage 3 (`docs/assets/stage3/events-2026-12-09.csv`, 9 Desember): `granted` pukul
@@ -232,10 +232,10 @@ Trace H10 juga ada di log board asli Stage 3 (`docs/assets/stage3/events-2026-12
 22:20:45 dan izin itu keluar kira-kira 2 detik sesudahnya. Catatan waktunya hanya teliti sampai detik, jadi ini cocok
 dengan bug-nya, belum bukti mutlak.
 
-Hasil H4. Putar ulang firmware lama menghasilkan angka yang sama dengan yang dikirim board waktu direkam, jadi cara
+Hasil H4. Replay firmware lama menghasilkan angka yang sama dengan yang dikirim board waktu direkam, jadi cara
 ujinya bisa dipercaya untuk rekaman ini. Batasnya: orang di rekaman bereaksi terhadap alarm versi lama.
 
-| | Board saat direkam | Putar ulang firmware lama | Putar ulang firmware baru |
+| | Board saat direkam | Replay firmware lama | Replay firmware baru |
 |---|---|---|---|
 | Event `warning` | 20 | 20 | 13 |
 | Event `alarm` | 32 | 32 | 12 |
@@ -276,8 +276,8 @@ keluar kamera sampai YOLO dan tracking selesai. FPS tidak berubah, sekitar 30.
 | Cara baca baru (`vision/camera.py`) | 19 ms | 21 ms |
 
 **Berapa kamera untuk satu laptop** (RTX 4050 Laptop, YOLO26m dan classifier asli, satu proses `run_vision.py` per
-kamera). Kameranya virtual: video 640x480 30 FPS diputar secepat webcam. Tanpa MQTT, jendela, dan dashboard. Umur gambar
-= dari gambar keluar kamera sampai keputusan jadi. Jendela ukur 25–30 detik.
+kamera). Kameranya virtual: video 640x480 30 FPS diputar secepat webcam. Tanpa MQTT, window, dan dashboard. Umur gambar
+= dari gambar keluar kamera sampai keputusan jadi. Window pengukuran 25–30 detik.
 
 | Kamera | FPS tiap kamera | Umur gambar, median | p90 | GPU | Suhu tertinggi | RAM laptop tersisa |
 |---|---|---|---|---|---|---|
@@ -308,10 +308,10 @@ Tanpa webcam dan ESP32. Uji MQTT memakai prefix terpisah (`sic8-montblanc/s4clf`
 
 | ID | Test Case | Input/Condition | Expected Result | Actual Result | Status | Bukti |
 |---|---|---|---|---|---|---|
-| C1 | Kontribusi fitur cocok dengan model | Model Stage 3, 3.235 baris dataset | Jumlah kontribusi + intersep = logit (terpusat); softmax = `predict_proba` | Cocok di semua baris (toleransi 1e-8) | Lulus | `vision/test_explain.py` |
+| C1 | Kontribusi fitur cocok dengan model | Model Stage 3, 3.235 baris dataset | Jumlah kontribusi + intercept = logit (centered); softmax = `predict_proba` | Cocok di semua baris (toleransi 1e-8) | Lulus | `vision/test_explain.py` |
 | C2 | Topic `explain` lewat broker | Video 577 frame, node `gate1`, 2 orang | ≤ 2 pesan/s, kelas sama dengan `prediction`, payload `detection` tidak berubah | 21 pesan, 1,96 Hz, jeda terpendek 0,501 s, kelas cocok 21/21, maks. 600 byte | Lulus | log uji lokal |
-| C3 | `explain` tidak mengganggu vision | Broker putus, state rusak, model non-linear, mode aturan | Loop tetap jalan, tidak ada pesan | Sesuai; beban 0,06 ms per pesan | Lulus | `vision/test_explain.py` |
-| C4 | Perilaku bawaan `train_classifier.py` | Versi lama vs baru, output ke folder sementara | Angka sama persis | `metrics.json` (selain jam), CSV bersih, koefisien model, dan semua grafik identik | Lulus | dibandingkan per byte |
+| C3 | `explain` tidak mengganggu vision | Broker putus, state rusak, model non-linear, mode aturan | Loop tetap jalan, tidak ada pesan | Sesuai; overhead 0,06 ms per pesan | Lulus | `vision/test_explain.py` |
+| C4 | Perilaku default `train_classifier.py` | Versi lama vs baru, output ke folder sementara | Angka sama persis | `metrics.json` (selain jam), CSV bersih, koefisien model, dan semua grafik identik | Lulus | dibandingkan per byte |
 | C5 | Uji per orang | `--holdout-person`, `--leave-one-out person` | Menolak kalau orangnya tidak jelas; tidak ada orang yang sama di training set dan test set | Sesuai (data sintetis); data asli jalan dengan 15 dari 28 segmen | Lulus | `training/test_person_split.py` |
 
 Belum diuji: topic `explain` dengan webcam, dua orang asli, dan dashboard yang membacanya; tombol `p` dan `--persons` saat
@@ -338,20 +338,20 @@ model asli, dari file video. MQTT memakai prefix terpisah `sic8-montblanc/s4dash
 | B10 | `run_vision.py` dengan dan tanpa `--preview-port` | Video 480 frame, YOLO26m + classifier, tanpa MQTT | Preview berisi frame beranotasi; selesai normal dan port lepas | 40 frame diterima (±52 FPS terbaca di gambar); port bebas setelah selesai | Lulus (video) |
 | B11 | Klik tombol halaman (25 Des) | Klik mouse otomatis di Edge, 1920x1080 dan 1366x768, Streamlit 1.68.0 | Setiap tombol halaman dan tombol panel kiri bisa diklik | Awalnya gagal: wrapper header Streamlit yang tidak terlihat menangkap semua klik. Diperbaiki di `app.css`, lalu 5 dari 5 tombol halaman dan panel kiri bisa diklik | Lulus setelah diperbaiki (simulasi) |
 
-Yang ditemukan dan diperbaiki saat menguji: preview di port kedua bisa tidak pernah muncul karena jeda coba ulang lebih
+Yang ditemukan dan diperbaiki saat menguji: preview di port kedua bisa tidak pernah muncul karena jeda retry lebih
 lama dari umur frame; dua dashboard yang terbuka bersamaan menulis event yang sama dua kali ke `events.csv`, jadi rekap
 sekarang membuang baris yang persis sama (22 baris di log lama).
 
-## Stage 4 — Rantai gabungan tanpa internet (23 Desember 2026)
+## Stage 4 — Pipeline gabungan tanpa internet (23 Desember 2026)
 
 Semua bagian baru dijalankan bersama: `run_vision.py` dengan YOLO dan classifier asli dari file video, broker lokal
 tanpa bridge, ESP32 virtual, dan dashboard. Webcam dan board fisik belum ikut.
 
 | ID | Test Case | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
-| G1 | Rantai penuh lewat broker lokal, tanpa broker publik | Prediksi, `explain`, status ESP32, dan preview tampil di satu layar | Sesuai; vision ±50 FPS; ESP32 virtual menolak saat ada orang tanpa helm | Lulus di laptop, **belum diuji di board** |
+| G1 | Pipeline penuh lewat broker lokal, tanpa broker publik | Prediksi, `explain`, status ESP32, dan preview tampil di satu layar | Sesuai; vision ±50 FPS; ESP32 virtual menolak saat ada orang tanpa helm | Lulus di laptop, **belum diuji di board** |
 | G2 | Dashboard memakai broker lokal | Tersambung dengan sertifikat dan login broker lokal | Dari pembacaan kode, dashboard belum memuat sertifikat broker lokal. Sekarang memakai setting yang sama dengan vision | Lulus setelah diperbaiki |
-| G3 | Peluang model berbalik, putusan masih ditahan voting 1 detik | Layar tidak tampak bertentangan | Awalnya tertulis "Tanpa helm, yakin 41%" padahal patuh 55%. Sekarang tertulis "Mulai berubah ke patuh 55%" | Lulus setelah diperbaiki |
+| G3 | Probabilitas model berbalik, keputusan masih ditahan voting 1 detik | Layar tidak tampak bertentangan | Awalnya tertulis "Tanpa helm, yakin 41%" padahal patuh 55%. Sekarang tertulis "Mulai berubah ke patuh 55%" | Lulus setelah diperbaiki |
 | G4 | Dashboard dari perangkat lain di WiFi | Tidak bisa dibuka, karena ada tombol Reset alarm tanpa login | Awalnya terbuka ke jaringan. Sekarang hanya listen di 127.0.0.1 | Lulus setelah diperbaiki |
 | G5 | Jalan terus 1 jam | Tidak ada bagian yang mati, tersendat, atau makin boros memori | Lihat di bawah | Lulus di laptop, **belum diuji di board** |
 
@@ -366,10 +366,10 @@ ke-48 browser Zen juga dipakai memutar musik.
 | Jeda antar-keputusan di atas 0,1 detik | 2 kali berurutan di menit ke-43, paling lama 0,31 detik; sebabnya belum diketahui |
 | Status ESP32 virtual | 0 `FAULT`; palang terbuka 353 kali, ditolak 333 kali; jeda status paling lama 5 detik, sesuai jadwalnya |
 | Exception di halaman dashboard | 0 dari 60 pemeriksaan |
-| Memori privat, menit 22–61 | vision 2.817 → 2.775 MB, dashboard 600 → 604 MB, broker 2 MB, ESP32 virtual 16 MB |
+| Private memory, menit 22–61 | vision 2.817 → 2.775 MB, dashboard 600 → 604 MB, broker 2 MB, ESP32 virtual 16 MB |
 | GPU | median 40%, suhu 51–61 °C |
 
-Memori privat baru dicatat sejak menit ke-22, karena angka sebelumnya ikut turun saat Windows memangkas memori. Uji ini
+Private memory baru dicatat sejak menit ke-22, karena angka sebelumnya ikut turun saat Windows memangkas memori. Uji ini
 membuktikan sisi laptop saja: ESP32, WiFi, webcam, dan suhu rakitan belum ikut.
 
 ## Stage 4 — Bersih-bersih, perbaikan bug, dan layar pekerja (25 Desember 2026)
@@ -380,17 +380,17 @@ MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. B
 | ID | Test Case | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
 | J1 | Antrean pesan lama datang setelah jaringan tersendat | Palang tidak terbuka dari data lama; orang yang masih menunggu tetap dibukakan | 11 dari 11 | Lulus di laptop |
-| J2 | Tinjauan ulang J1: pelanggaran tetap ditolak selama ditahan, dua pesan lama berjarak 2 detik, pindah `ROLE` | Palang tidak terbuka, `DENIED` tidak ikut tertahan | 4 dari 4; keempatnya ditemukan reviewer di versi pertama perbaikan J1 | Lulus di laptop |
+| J2 | Review ulang J1: pelanggaran tetap ditolak selama ditahan, dua pesan lama berjarak 2 detik, pindah `ROLE` | Palang tidak terbuka, `DENIED` tidak ikut tertahan | 4 dari 4; keempatnya ditemukan reviewer di versi pertama perbaikan J1 | Lulus di laptop |
 | J3 | Orang yang baru terlihat (`pending`) dan orang yang hilang sekejap | Palang menunggu orang yang belum dinilai, dan tidak menutup karena deteksi hilang 0,8 detik | 7 dari 7 | Lulus di laptop |
 | J4 | Firmware rakitan fisik: kata di layar pekerja, pin yang dilepas, tanpa mode tombol | Kata sesuai state; D33 yang lepas tidak berpengaruh | 8 dari 8 | Lulus di laptop |
 | J5 | Selama data mengalir, dengan `GATE_EMPTY_HOLD_MS` = 0 | Sama persis dengan firmware Stage 3 | 282 skenario sama persis | Lulus di laptop |
-| J6 | 150 skenario acak jaringan putus-putus | Palang hanya terbuka dari data segar | Terbuka 614 kali, semuanya dari data segar | Lulus di laptop |
+| J6 | 150 skenario acak jaringan putus-putus | Palang hanya terbuka dari data fresh | Terbuka 614 kali, semuanya dari data fresh | Lulus di laptop |
 | J7 | Helm dan rompi patuh di waktu berbeda | Baru patuh kalau dua-duanya terpakai bersamaan | Sesuai (`test_compliance.py`, 21 dari 21) | Lulus |
-| J8 | Gambar kamera beku, dan dua vision di satu node | Dianggap kamera putus; vision kedua menolak jalan | Sesuai | Lulus |
-| J9 | Tinjauan gabungan: orang lain menempati tempat orang patuh yang baru pergi, dua orang tanpa APD setelah `RESET`, kedip 0,2 detik setelah `RESET`, `held` di dashboard | Palang menutup, alarm berbunyi sesuai batasnya, dashboard langsung tahu | Sebelum diperbaiki 1 dari 6, sesudahnya 6 dari 6 | Lulus di laptop |
+| J8 | Gambar kamera freeze, dan dua vision di satu node | Dianggap kamera putus; vision kedua menolak jalan | Sesuai | Lulus |
+| J9 | Review gabungan: orang lain menempati tempat orang patuh yang baru pergi, dua orang tanpa APD setelah `RESET`, kedip 0,2 detik setelah `RESET`, `held` di dashboard | Palang menutup, alarm berbunyi sesuai batasnya, dashboard langsung tahu | Sebelum diperbaiki 1 dari 6, sesudahnya 6 dari 6 | Lulus di laptop |
 | J10 | Kecepatan vision sebelum dan sesudah semua perubahan | Tidak lebih lambat | Lihat tabel di bawah | Lulus di laptop |
 | J11 | Lama palang mau terbuka lagi setelah data berhenti | Ditahan 2–8 detik sesuai rancangan | Lihat tabel di bawah | Lulus di laptop |
-| J12 | Dashboard dibuka lewat alamat WiFi laptop, lebar layar 390 px (browser di laptop, belum HP asli) | Terbaca tanpa geser ke samping, tidak ada Reset alarm; di `localhost` Reset tetap ada | Sesuai | Lulus di laptop |
+| J12 | Dashboard dibuka lewat alamat WiFi laptop, lebar layar 390 px (browser di laptop, belum HP asli) | Terbaca tanpa scroll ke samping, tidak ada Reset alarm; di `localhost` Reset tetap ada | Sesuai | Lulus di laptop |
 | J13 | Layar pekerja dengan konektor DIN di kanan, sesuai posisinya di kotak | Huruf tegak | 8 dari 8 (`run_host.py`) | Lulus di laptop |
 | J14 | WiFi, broker, atau kamera putus 4 dan 12 detik, lalu kembali | Pulih sendiri tanpa ada yang dinyalakan ulang | 18 dari 18 pulih. Lihat tabel di bawah | Lulus di laptop |
 | J15 | Tanpa kamera: `sim_publisher.py` skenario `demo` dan `zone-escalation`, kabel D33 dilepas | Palang naik untuk orang patuh, ditolak untuk yang tidak; zona 3 dan 8 detik; `FAULT` setelah simulator berhenti | Sesuai di kedua mode | Lulus di laptop |
@@ -404,7 +404,7 @@ MAX7219 belum dibeli, jadi yang diuji adalah bit yang keluar dari tiga pinnya. B
 | Gambar diambil sampai keputusan jadi, median | 21 dan 21 ms | 20 dan 21 ms |
 | p90 | 33 dan 39 ms | 30 dan 35 ms |
 
-Karena kameranya yang jadi batas, tidak ada bagian program yang perlu dipercepat.
+Karena kameranya yang jadi bottleneck, tidak ada bagian program yang perlu dipercepat.
 
 **J11.** Diukur lewat broker lokal, satu kali per jeda.
 
@@ -493,7 +493,7 @@ patuh. Batasnya 0,08 (brightness rata-rata gambar, 0 sampai 1) dan bisa dimatika
 | L5 | Selama gambar tidak gelap, perilaku firmware dibanding sebelum perubahan ini, dan gerbangnya dibanding Stage 3 | 308 dan 282 skenario sama persis | Lulus di laptop |
 | L6 | Video stok digelapkan 5 detik di tengah, dibaca `run_vision.py` | Tanda gelap menyala lalu padam lagi setelah gambar terang | Lulus (video) |
 | L7 | Webcam JETE W7 asli, ruangan dalam rumah, tanpa menyimpan gambar | Auto exposure: 15 gambar baru per detik di 640x480, 1280x720, dan 1920x1080. OpenCV lewat MSMF melaporkan 30 karena setiap gambar diberikan dua kali; pembaca kamera IRIS sudah membuang gandanya. Angka 28 FPS di E7 dan D7 berasal dari stream video 30 FPS, jadi **bukan** hasil webcam ini | Perlu lampu lebih terang |
-| L8 | Exposure webcam dikunci (`--exposure -5`) di ruangan yang sama | 27 gambar baru per detik, tetapi brightness turun dari 0,42 ke 0,08, tepat di batas gelap. Setting ini menempel di webcam setelah program ditutup, jadi mode otomatis sekarang dipasang ulang setiap kali kamera dibuka | Bawaan tetap otomatis |
+| L8 | Exposure webcam dikunci (`--exposure -5`) di ruangan yang sama | 27 gambar baru per detik, tetapi brightness turun dari 0,42 ke 0,08, tepat di batas gelap. Setting ini menempel di webcam setelah program ditutup, jadi mode otomatis sekarang dipasang ulang setiap kali kamera dibuka | Default tetap otomatis |
 
 Ukuran firmware setelah perubahan ini: `esp32dev` flash 63,2% (1.241.865 B) dan RAM 16,0% (52.316 B); `wokwi` flash 91,9%
 (1.205.113 B) dan RAM 15,3% (50.220 B).
@@ -516,7 +516,7 @@ brokernya lokal, jadi bagian ini belum menguji rakitan.
 | K9 | Proses macet, gagal, dan ganti kamera beruntun (`dashboard/test_inputs.py`) | 7/7 | Lulus (vision virtual) |
 | K10 | Tampilan dengan dua kamera menyala: 13 judul papan di layar 1280, 1536, dan 1920; label orang yang bounding box-nya keluar frame; header halaman di lebar HP 390 | Semua judul muat, label selalu di dalam frame, header satu baris. Sebelumnya "Alarm 6 menit 23 detik" dan "Peringatan" terpotong | Lulus setelah diperbaiki |
 | K11 | Perintah kamera yang datang hampir bersamaan (review kode, 30 Des) | Tiga tes baru di `dashboard/test_inputs.py` gagal di kode lama dan lulus di kode baru: perintah lama tidak lagi mematikan kamera pilihan terakhir, kamera yang pindah titik selalu dilepas dulu, dan titik yang gagal melepas kameranya. Dengan webcam asli, ganti cepat JETE-W7 → PC Camera → JETE-W7 berakhir di JETE-W7. "Menyala" baru dilaporkan setelah gambar pertama selesai dinilai. Belum ditangani: kamera kembar yang dicolok belakangan lalu kamera pertamanya dicabut | Lulus |
-| K12 | Highlight di daftar kamera meloncat sendiri (rekaman layar 30 Des) | Penyebabnya daftar bawaan browser yang digambar ulang. Diganti daftar di dalam halaman: highlight diam 11 detik selama data terus masuk, dan memilih lewat klik mematikan lalu menyalakan kamera zona. Diuji di Chrome 152 | Lulus |
+| K12 | Highlight di daftar kamera meloncat sendiri (rekaman layar 30 Des) | Penyebabnya dropdown bawaan browser yang digambar ulang. Diganti daftar di dalam halaman: highlight diam 11 detik selama data terus masuk, dan memilih lewat klik mematikan lalu menyalakan kamera zona. Diuji di Chrome 152 | Lulus |
 
 Belum diuji: kabel kamera dicabut sungguhan selama jalan, dua kamera kembar yang asli, dan rakitan asli.
 
@@ -564,7 +564,7 @@ Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi masih ada sis
 
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
-**Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan layar MAX7219 belum pernah jalan
+**Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan
 di ESP32 sungguhan; bukti sebelum ini semuanya dari laptop (H, K, dan gladi dengan ESP32 virtual).
 
 Cara mengisi: tulis yang terlihat, termasuk yang gagal. Status cuma `Lulus`, `Sebagian`, `Gagal`, atau `Belum diuji`. Yang tidak
@@ -588,7 +588,7 @@ Wajib 2 Januari:
 | U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | | | Belum diuji | |
 | U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | | | Belum diuji | |
 | U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di OLED | | | Belum diuji | |
-| U3b-L | Layar MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
+| U3b-L | LED matrix MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
 | U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali, OFFLINE ±8 detik setelah simulasi berhenti | | | Belum diuji | |
 | U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | | | Belum diuji | |
 | U3c-2 | Firmware baru: hotspot mati saat palang terbuka | Palang turun dan tidak naik lagi, LED hijau padam | | | Belum diuji | |

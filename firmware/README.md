@@ -1,7 +1,7 @@
 <img src="../docs/assets/readme/plat-firmware.svg" width="100%" alt="IRIS, firmware">
 
-Program di ESP32 yang menggerakkan palang, lampu, buzzer, OLED, dan layar LED. ESP32 tidak mengenali helm. Ia menerima kelas dari
-laptop, lalu mencarinya di [`CLASS_TABLE`](src/ppe_class.cpp). Kalau pesannya rusak, terlambat, atau berhenti, palang tidak
+Firmware ESP32 yang menggerakkan palang, LED, buzzer, OLED, dan LED matrix. ESP32 tidak mengenali helm. Ia menerima kelas dari
+laptop, lalu mencarinya di [`CLASS_TABLE`](src/ppe_class.cpp). Kalau pesannya malformed, terlambat, atau berhenti, palang tidak
 dibuka.
 
 > [!IMPORTANT]
@@ -28,7 +28,7 @@ pio run -d firmware -e esp32dev -t upload
 | [`detection`](src/detection.cpp) | membaca pesan dan menolak yang tidak masuk akal |
 | [`state_machine`](src/state_machine.cpp) | aturan gerbang dan zona, sama dengan [flowchart-nya](../README.md#cara-kerjanya) |
 | [`actuators`](src/actuators.cpp), [`inputs`](src/inputs.cpp) | LED, buzzer, servo; tombol `RESET` dan kabel `ROLE` |
-| [`display`](src/display.cpp), [`matrix`](src/matrix.cpp) | OLED untuk petugas, layar LED untuk pekerja |
+| [`display`](src/display.cpp), [`matrix`](src/matrix.cpp) | OLED untuk petugas, LED matrix untuk pekerja |
 | [`net_mqtt`](src/net_mqtt.cpp), [`report`](src/report.cpp) | WiFi, MQTT, dan laporan balik ke dashboard |
 | [`config.h`](src/config.h) | semua pin dan threshold di satu tempat |
 
@@ -39,6 +39,6 @@ pio pkg install -d firmware                             # sekali, mengambil Ardu
 .venv\Scripts\python firmware/test/host/run_host.py    # butuh g++
 ```
 
-Source yang sama dikompilasi di laptop dengan simulasi API Arduino (mock) dan jam buatan, lalu dikirimi pesan malformed, data lama, dan
+Source yang sama dikompilasi di laptop dengan mock API Arduino dan jam simulasi, lalu dikirimi pesan malformed, data lama, dan
 sambungan yang putus. CI menjalankannya di setiap *push*. Pin dan daya ada di
 [dokumen desain](../docs/design.md#3-pemetaan-gpio).

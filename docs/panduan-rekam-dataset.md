@@ -90,7 +90,7 @@ Pas giliran Delima, Nopal yang pegang laptop.
    sudah ada, jadi nama lama akan mencampur data baru dengan data sebelumnya.
 3. **Tes APD (1 menit):** satu orang pakai helm + rompi. Harus muncul kotak tipis **helm** dan **rompi**, kotak badan
    **hijau**. Coba juga rompi yang satunya. Barang yang nggak pernah dapat kotak, jangan dipakai.
-4. Klik jendela "IRIS vision" sekali biar tombol masuk. Pojok kiri bawah harus **JEDA**.
+4. Klik window "IRIS vision" sekali biar tombol masuk. Pojok kiri bawah harus **JEDA**.
 
 ## 2. Ronde 1: lampu nyala (±7 menit)
 

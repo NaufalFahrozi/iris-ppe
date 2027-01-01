@@ -14,7 +14,7 @@ Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuany
   (uji V11)
 - **Broker publik kadang telat.** Sesekali jeda jaringan lebih dari 5 detik, cukup untuk memicu `FAULT` palsu. Batas
   fail-safe kami naikkan menjadi 8 detik. (uji V6)
-- **Rompi susah dikenali.** Di training pertama, AP50 rompi di validasi SH17 cuma 0,33. Setelah kami menambah empat
+- **Rompi susah dikenali.** Di training pertama, AP50 rompi di validation set SH17 cuma 0,33. Setelah kami menambah empat
   dataset publik, angkanya naik ke 0,51, dan di test set publik mencapai 0,93.
   ([metrik model](assets/model/metrics.md))
 - **Laptopnya mati mendadak.** Percobaan training dengan batch 8 membuat laptop mati total di tengah validasi. Kami
@@ -28,7 +28,7 @@ Sebagian besar keputusan desain IRIS datang dari kesalahan di bawah ini. Semuany
   diganti, OLED langsung jalan.
 - **Alarm zona putus-sambung.** Di uji zona, orang yang sesaat hilang dari deteksi dianggap sudah selesai melanggar.
   29 dari 43 event `cleared` ternyata karena itu, bukan karena orangnya patuh lagi. Di Stage 4 firmware
-  menunggu 2 detik sebelum menganggap orangnya pergi; di putar ulang rekaman yang sama, alarmnya turun dari 32 menjadi 12.
+  menunggu 2 detik sebelum menganggap orangnya pergi; di replay rekaman yang sama, alarmnya turun dari 32 menjadi 12.
   Di board belum diuji. (uji H4)
 - **Programnya membuka kamera yang salah.** Begitu HP disambungkan sebagai kamera kedua untuk merekam rangkaian, nomor
   webcam bergeser dan vision malah membuka kamera HP. Sekarang kamera dipilih lewat namanya, di dashboard

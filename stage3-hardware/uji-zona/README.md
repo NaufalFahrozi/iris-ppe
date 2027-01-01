@@ -17,7 +17,7 @@ Data mentah dan ringkasannya ada di [`hasil/`](hasil/):
 
 | Yang diukur | Hasil |
 |---|---|
-| FPS server vision | rata-rata 21,2, median 19,8, 5% terendah 16,6 (863 heartbeat). Classifier, jendela anotasi, OBS, dan dashboard jalan bersamaan di laptop yang sama |
+| FPS server vision | rata-rata 21,2, median 19,8, 5% terendah 16,6 (863 heartbeat). Classifier, window anotasi, OBS, dan dashboard jalan bersamaan di laptop yang sama |
 | Server → ESP32 | median 423 ms, 90% di bawah 592 ms, terlama 1,27 s (65 perubahan state). Sudah termasuk perjalanan bolak-balik lewat broker publik |
 | `WARNING` (LED kuning) | 14 kali muncul di 3,0–3,2 s untuk pelanggaran yang baru mulai (threshold 3 s) |
 | `ALARM` (LED merah + buzzer) | 10 kali muncul di 8,0–8,1 s sejak pelanggaran mulai (threshold 8 s) |
@@ -31,7 +31,7 @@ Dua kelemahan yang ketahuan dari uji ini, dan belum kami ubah di firmware:
   terbaca `KOSONG` sebentar, bukan karena orangnya patuh lagi. Timer di server tetap jalan, jadi alarm langsung
   kembali begitu orangnya terlihat lagi (di laporan terlihat durasi sampai lebih dari 30 s). Rencananya ESP32 menunggu
   ±2 s sebelum menganggap area kosong.
-- **`TANPA_APD` langsung alarm tanpa threshold.** 16 dari 21 alarm `TANPA_APD` selesai dalam 2 s, kemungkinan karena helm
+- **`TANPA_APD` langsung alarm tanpa threshold durasi.** 16 dari 21 alarm `TANPA_APD` selesai dalam 2 s, kemungkinan karena helm
   dan rompi orang yang baru masuk frame belum terdeteksi.
 
 Sekali ESP32 tidak menerima pesan ±20 s (18.04), masuk `FAULT`, lalu pulih sendiri. Akurasi model tidak dihitung di
@@ -51,7 +51,7 @@ Kolom waktu di ringkasan memakai zona waktu komputer, jadi jalankan di laptop be
 1. Hotspot HP harus 2,4 GHz dan WPA2 (ESP32 tidak bisa 5 GHz).
 2. Colok webcam USB dan ESP32. Kalau HP ikut tersambung sebagai kamera, webcam USB biasanya jadi indeks 2.
 3. Lepas kabel ROLE di D32 dari GND. OLED harus menulis `IRIS zoneA`. Di mode zona palang memang diam.
-4. Tutup OBS dulu, buka lagi setelah jendela vision muncul (OBS memakai Window Capture, bukan webcam).
+4. Tutup OBS dulu, buka lagi setelah window vision muncul (OBS memakai Window Capture, bukan webcam).
 
 Lalu dari root repo:
 
@@ -60,15 +60,15 @@ Lalu dari root repo:
 ```
 
 Pilihan: `-Cam 1` kalau HP tidak tersambung, `-Node gate1` untuk uji ulang mode gerbang. Skrip menyalakan dashboard
-dua panel dan pencatat MQTT, lalu vision dengan rekam fitur CSV.
+dua panel dan logger MQTT, lalu vision dengan rekam fitur CSV.
 
 Selama uji:
 
-- Tekan angka di jendela vision sesuai APD yang sedang dipakai aktor: 1 PATUH, 2 TANPA_HELM, 3 TANPA_ROMPI,
+- Tekan angka di window vision sesuai APD yang sedang dipakai aktor: 1 PATUH, 2 TANPA_HELM, 3 TANPA_ROMPI,
   4 TANPA_APD, 0 jeda. Frame berisi dua orang otomatis tidak direkam.
 - Urutan uji: kosong, lalu aktor A lengkap (hijau), aktor B tanpa rompi lewat kurang dari 2 detik (tetap hijau),
   aktor A melepas helm 12 detik (kuning ±3 s, merah + buzzer ±8 s), memakai helm lagi (hijau, `cleared`), lalu keluar.
-- Selesai: tekan `q` di jendela vision.
+- Selesai: tekan `q` di window vision.
 
-Hasil baru otomatis masuk `hasil/` dengan cap waktu masing-masing. Data uji tidak masuk `data/ppe-clf/raw/`, jadi
+Hasil baru otomatis masuk `hasil/` dengan timestamp masing-masing. Data uji tidak masuk `data/ppe-clf/raw/`, jadi
 tidak ikut melatih model.

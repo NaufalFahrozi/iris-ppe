@@ -12,10 +12,10 @@ buruk. Model default pipeline tidak diganti.
 | Cara uji | Aturan geometri | LR Stage 3 | Prosedur Stage 4 | Selisih Stage 4 vs aturan (CI 95%) |
 |---|---|---|---|---|
 | Test set Stage 3, per frame (7 segmen, sudah pernah dilihat) | 0,822 (0,733–0,853) | 0,790 (0,707–0,817) | 0,788 (0,723–0,811) | -0,055 s.d. 0,005 |
-| Satu segmen disisihkan, per frame | 0,785 (0,720–0,845) | 0,780 (0,714–0,843) | 0,782 (0,719–0,841) | -0,014 s.d. 0,007 |
-| Satu segmen disisihkan, setelah smoothing live 1 s | 0,794 (0,732–0,853) | 0,806 (0,742–0,866) | 0,806 (0,744–0,865) | -0,001 s.d. 0,027 |
-| Satu sesi disisihkan, per frame | 0,785 (0,720–0,845) | 0,682 (0,598–0,757) | 0,681 (0,597–0,757) | -0,164 s.d. -0,052 |
-| Satu orang disisihkan, per frame (15 segmen) | 0,789 (0,709–0,891) | 0,781 (0,702–0,882) | 0,787 (0,704–0,891) | -0,008 s.d. 0,003 |
+| Leave-one-segment-out, per frame | 0,785 (0,720–0,845) | 0,780 (0,714–0,843) | 0,782 (0,719–0,841) | -0,014 s.d. 0,007 |
+| Leave-one-segment-out, setelah smoothing live 1 s | 0,794 (0,732–0,853) | 0,806 (0,742–0,866) | 0,806 (0,744–0,865) | -0,001 s.d. 0,027 |
+| Leave-one-session-out, per frame | 0,785 (0,720–0,845) | 0,682 (0,598–0,757) | 0,681 (0,597–0,757) | -0,164 s.d. -0,052 |
+| Leave-one-person-out, per frame (15 segmen) | 0,789 (0,709–0,891) | 0,781 (0,702–0,882) | 0,787 (0,704–0,891) | -0,008 s.d. 0,003 |
 
 Angka = F1 macro, dalam kurung confidence interval 95%. "Prosedur Stage 4" = pilih calon terbaik dengan cross-validation di training
 set saja, lalu uji di segmen yang disisihkan (nested).
@@ -54,7 +54,7 @@ set saja, lalu uji di segmen yang disisihkan (nested).
 | Satu putaran | 0,794 | 0,809 | 0,814 |
 | Satu sesi | 0,794 | 0,727 | 0,787 |
 
-Selisihnya terhadap aturan 0,005 s.d. 0,030 (satu segmen disisihkan). Rentang itu memang di atas nol, **tapi calon ini
+Selisihnya terhadap aturan 0,005 s.d. 0,030 (leave-one-segment-out). Rentang itu memang di atas nol, **tapi calon ini
 ditambahkan sesudah hasil pertama terlihat**, jadi angkanya terlalu optimistis dan belum boleh dilaporkan sebagai
 kemenangan. Yang membuatnya layak diuji: lebih tahan waktu training set-nya kecil. Kekurangannya, penjelasan keputusan
 (topic `explain`) belum mendukung model gabungan.

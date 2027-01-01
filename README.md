@@ -68,7 +68,7 @@ IRIS tidak mengenali wajah dan tidak menyimpan video. Yang lewat jaringan cuma a
 <sub>Sumber: <a href="docs/hasil-stage3.md">hasil Stage 3</a>, <a href="stage3-hardware/uji-zona/">data uji zona</a> (0,42 detik
 dan 21 FPS), <a href="docs/assets/model/metrics.md">metrik YOLO</a>, dan <a href="docs/assets/classifier/metrics.md">metrik
 classifier</a>. YOLO dan ByteTrack saja, tanpa bagian lain, mencapai sekitar 78 FPS di RTX 4050.
-Peringkat dari pengumuman panitia. Di validasi SH17 yang lebih sulit, mAP50-nya 0,748 dan rompi yang paling lemah, 0,51.
+Peringkat dari pengumuman panitia. Di validation set SH17 yang lebih sulit, mAP50-nya 0,748 dan rompi yang paling lemah, 0,51.
 Sebagian label orang dan kepala di test set publik dibuat otomatis.</sub>
 
 ## Coba antre
@@ -157,12 +157,12 @@ ditahan, karena datanya harus berumur paling lama 2 detik.
 Silakan masuk. Palang terbuka paling lama 5 detik, lalu menutup lagi.
 </details>
 
-<sub>Jawabannya mengikuti firmware Stage 4, yang baru lulus di simulasi. Layar LED besarnya juga belum dipasang; di
+<sub>Jawabannya mengikuti firmware Stage 4, yang baru lulus di simulasi. LED matrix besarnya juga belum dipasang; di
 rakitan Stage 3 jawabannya tampil di OLED kecil.</sub>
 
 ## Cara kerjanya
 
-Rute yang menyala mengikuti satu contoh kejadian, lalu berganti ke contoh berikutnya. Layar LED di ujung rute menulis
+Rute yang menyala mengikuti satu contoh kejadian, lalu berganti ke contoh berikutnya. LED matrix di ujung rute menulis
 kata yang sama dengan yang dilihat pekerja.
 
 <picture>
@@ -215,7 +215,7 @@ modelnya tidak ada, sistem kembali ke aturan lama.
 
 </details>
 
-Versi diam untuk dicetak ada di [`docs/assets/flowchart/`](docs/assets/flowchart/). Alasan di balik tiap threshold, format
+Versi statis untuk dicetak ada di [`docs/assets/flowchart/`](docs/assets/flowchart/). Alasan di balik tiap threshold, format
 pesan MQTT, dan pin ada di [dokumen desain](docs/design.md).
 
 ## Yang dilihat petugas
@@ -233,7 +233,7 @@ APD yang tidak dipakai.
 <details>
 <summary><b>Halaman zona</b></summary>
 <br>
-<img src="docs/assets/readme/dashboard-zona.webp" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan garis waktu menuju alarm di detik 8">
+<img src="docs/assets/readme/dashboard-zona.webp" width="100%" alt="Halaman zona kerja: panel kuning Peringatan 4 detik, rompi tidak dipakai, dan timeline menuju alarm di detik 8">
 </details>
 
 <sub>Data contoh dari mode simulasi, bukan hasil lapangan. Orangnya foto stok (<a href="dashboard/ui/contoh/SUMBER.md">sumber</a>).</sub>
@@ -350,7 +350,7 @@ jalan di CPU, hanya jauh lebih lambat.
 
 | No | Mode |
 |---|---|
-| 1 / 2 | Gerbang / zona dengan satu kamera, vision di jendela sendiri (nama kameranya ditanyakan) |
+| 1 / 2 | Gerbang / zona dengan satu kamera, vision di window sendiri (nama kameranya ditanyakan) |
 | 3 | Simulator tanpa kamera (data contoh) |
 | 4 | Dashboard, kameranya dipilih di sana |
 | 5 | Dashboard mode simulasi |
@@ -384,9 +384,9 @@ sampai akhir Stage 3 Rp102.000: servo, kabel jumper, dua rompi, dan elko.
 | Servo SG90 | palang gerbang | GPIO 19 |
 | LED hijau, kuning, merah + resistor | patuh, peringatan, pelanggaran | GPIO 18, 17, 16 |
 | Buzzer aktif | alarm (di Wokwi diganti piezo pasif) | GPIO 23 |
-| Layar MAX7219 32×8 | satu kata besar untuk pekerja (Stage 4, belum dipasang) | DIN 25, CS 26, CLK 27 |
+| LED matrix MAX7219 32×8 | satu kata besar untuk pekerja (Stage 4, belum dipasang) | DIN 25, CS 26, CLK 27 |
 | OLED SSD1306 128×64 (I2C) | rincian untuk petugas | SDA 22, SCL 21 |
-| Push button | `RESET`, membungkam alarm | GPIO 14 |
+| Push button | `RESET`, mute alarm | GPIO 14 |
 | Kabel `ROLE` | ke GND = gerbang, lepas = zona | GPIO 32 |
 | Elko 16 V | menahan lonjakan arus saat servo bergerak | VIN dan GND, dekat servo |
 
@@ -446,7 +446,7 @@ lisensi CC BY-NC-SA 4.0 (non-komersial)**.
 
 ## Lisensi
 
-Kode di repo ini dirilis di bawah [GNU AGPL-3.0](LICENSE), mengikuti Ultralytics YOLO. Huruf di gambar README adalah
+Kode di repo ini dirilis di bawah [GNU AGPL-3.0](LICENSE), mengikuti Ultralytics YOLO. Font di gambar README adalah
 [Instrument Sans](dashboard/ui/huruf/instrument-sans-OFL.txt) (OFL 1.1).
 
 <div align="center">

@@ -4,7 +4,7 @@ Program di laptop yang membaca kamera, menilai tiap orang, lalu mengirim hasilny
 
 ```
 camera.py → YOLO26m + ByteTrack → features.py → ppe_classifier.py → run_vision.py → MQTT
- gambar        orang, helm,         17 angka        dipakai atau        yang paling
+ gambar        orang, helm,         17 fitur        dipakai atau        yang paling
  terbaru       rompi, kepala        per orang       cuma dibawa?        parah dikirim
 ```
 
@@ -22,13 +22,13 @@ dan exposure webcam, ada di [docs/menjalankan.md](../docs/menjalankan.md).
 
 | File | Tugasnya |
 |---|---|
-| [`run_vision.py`](run_vision.py) | menjalankan semuanya, menggambar jendela anotasi, mengirim `detection` dan `heartbeat` |
+| [`run_vision.py`](run_vision.py) | menjalankan semuanya, menggambar window anotasi, mengirim `detection` dan `heartbeat` |
 | [`camera.py`](camera.py) | selalu memberi gambar terbaru, supaya keputusan tidak dibuat dari gambar lama |
 | [`cameras.py`](cameras.py) | daftar kamera dan membukanya lewat nama, karena nomornya bergeser |
-| [`features.py`](features.py) | mengubah kotak YOLO jadi 17 angka per orang |
+| [`features.py`](features.py) | mengubah bounding box YOLO jadi 17 fitur per orang |
 | [`ppe_classifier.py`](ppe_classifier.py) | menjalankan classifier dan merekam CSV untuk melatihnya |
-| [`compliance.py`](compliance.py) | merata-rata keputusan selama 1 detik dan menghitung lama pelanggaran tiap orang; aturan manual Stage 2 juga di sini, untuk cadangan kalau modelnya tidak ada |
-| [`explain.py`](explain.py) | angka mana yang paling mendorong keputusan, tampil di dashboard |
+| [`compliance.py`](compliance.py) | merata-rata keputusan selama 1 detik dan menghitung lama pelanggaran tiap orang; aturan manual Stage 2 juga di sini, sebagai fallback kalau modelnya tidak ada |
+| [`explain.py`](explain.py) | fitur mana yang paling mendorong keputusan, tampil di dashboard |
 | [`preview_server.py`](preview_server.py) | gambar kamera untuk dashboard, hanya bisa dibuka di laptop ini |
 | [`latency.py`](latency.py), [`bench_camera.py`](bench_camera.py) | alat ukur latency dan kamera |
 

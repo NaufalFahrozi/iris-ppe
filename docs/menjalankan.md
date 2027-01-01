@@ -20,7 +20,7 @@ pio device monitor
 
 ### Vision dari terminal
 
-Untuk merekam dataset, melihat jendela anotasi, atau memakai opsi lain. Satu titik hanya bisa dikirimi satu vision, jadi
+Untuk merekam dataset, melihat window anotasi, atau memakai opsi lain. Satu titik hanya bisa dikirimi satu vision, jadi
 matikan dulu kamera titik itu di dashboard.
 
 ```powershell
@@ -28,7 +28,7 @@ matikan dulu kamera titik itu di dashboard.
 .venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show
 ```
 
-`--source` menerima nama kamera (cukup sebagian, asal khas), nomornya, file video, atau alamat stream. Pakai nama:
+`--source` menerima nama kamera (cukup sebagian, asal khas), nomornya, file video, atau URL stream. Pakai nama:
 nomornya bergeser tiap ada kamera yang dicolok atau dicabut. Tambahkan `--preview-port 8765` kalau gambarnya mau tampil di
 dashboard (hanya di laptop ini).
 
@@ -46,7 +46,7 @@ Supaya gerbang tidak bergantung pada internet. Butuh Mosquitto dan OpenSSL
 ```powershell
 .venv\Scripts\python broker/local_broker.py setup    # sekali; membuat sertifikat dan password, lalu flash ulang ESP32
 .venv\Scripts\python broker/local_broker.py run
-$env:IRIS_BROKER = "local"                            # di jendela vision dan dashboard
+$env:IRIS_BROKER = "local"                            # di window vision dan dashboard
 ```
 
 Setelah `setup`, `start-iris.bat` memakainya otomatis. Saat pertama jalan, Windows menanyakan izin firewall: pilih
@@ -87,7 +87,7 @@ aturan geometri. Hasil evaluasinya juga otomatis muncul di dashboard.
 | Firmware di ESP32 virtual (butuh g++) | `.venv\Scripts\python firmware/test/host/run_host.py` |
 | Pakai aturan geometri saja, sebagai pembanding | tambahkan `--no-classifier` di `run_vision.py` |
 | Dashboard dilihat dari HP di WiFi yang sama | `.venv\Scripts\streamlit run dashboard/app.py --server.address 0.0.0.0`, lalu buka `http://<IP laptop>:8501` di HP. Perangkat lain cuma bisa melihat: tanpa diamkan bunyi, ganti sumber data, dan gambar kamera. Tidak ada login, jadi pakai hotspot sendiri |
-| Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Bawaannya 0,7, supaya rambut gelap tidak dikira helm |
+| Helm yang dipakai berwarna gelap | tambahkan `--helmet-bright 0`. Default-nya 0,7, supaya rambut gelap tidak dikira helm |
 | Palang tertahan dan layar menulis LAMPU | Gambar terlalu gelap (di bawah 0,08). Nyalakan lampu. Kalau memang mau dimatikan, tambahkan `--min-light 0` |
 | Webcam cuma memberi 15 gambar baru per detik | Biasanya karena ruangan kurang terang. Tambah lampu. `--exposure -5` mengunci exposure supaya kembali ±30, tetapi gambarnya jauh lebih gelap, jadi hanya untuk tempat yang terang sekali |
 | Helm atau rompi susah terdeteksi | tambahkan `--conf-helmet 0.2 --conf-vest 0.3` |

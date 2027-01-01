@@ -62,13 +62,13 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 
 ### Naufal Fahrozi — Project Lead & System Integrator
 
-- Perencanaan proyek, jadwal, dan pembagian irisan kerja; orkestrasi AI agent; maintainer repo GitHub.
+- Perencanaan proyek, jadwal, dan pembagian slice kerja; orkestrasi AI agent; maintainer repo GitHub.
 - Keputusan teknis utama: arsitektur server vision terpusat + ESP32 per titik, broker HiveMQ publik (TLS 8883),
   pemilihan dataset dan model YOLO26m, kebijakan fail-safe.
-- Integrasi end-to-end vision → MQTT → ESP32 → dashboard dan koordinasi pengujian (irisan 2–5).
+- Integrasi end-to-end vision → MQTT → ESP32 → dashboard dan koordinasi pengujian (slice 2–5).
 - Menjalankan benchmark training di Google Colab T4 sebagai pembanding laptop.
 - Bagian laporan: latar belakang, problem statement & tujuan, target user, arsitektur, kesimpulan, pengembangan lanjutan.
-- Bukti: `docs/design.md`, `README.md`, `docs/demo-runbook.md`, `docs/testing-log.md` (irisan 2–5).
+- Bukti: `docs/design.md`, `README.md`, `docs/demo-runbook.md`, `docs/testing-log.md` (slice 2–5).
 
 ### Christian Mahatma Bima Alpindo — Hardware & Embedded Engineer
 
@@ -94,10 +94,10 @@ Sumber untuk Tabel 14 di laporan Stage 3. Pembagian bidangnya sama dengan Stage 
 ### Kalingga Dwindra Putraka — Product & Visual Designer
 
 - Identitas visual IRIS (logo), block diagram dan diagram arsitektur.
-- Desain tampilan dashboard dan tata letak screenshot pengujian.
-- Cover dan tata letak laporan .docx; penyusunan draf laporan 16 bab.
+- Desain tampilan dashboard dan layout screenshot pengujian.
+- Cover dan layout laporan .docx; penyusunan draf laporan 16 bab.
 - Storyboard dan editing video demo .mp4.
-- Bagian laporan: cover, semua diagram/visual, screenshot & tata letak, video demo.
+- Bagian laporan: cover, semua diagram/visual, screenshot & layout, video demo.
 - Bukti: `docs/iris-logo.PNG`, `docs/assets/`, laporan .docx di `docs/`, video demo.
 
 ### Pengujian Stage 2
@@ -112,7 +112,7 @@ Semua anggota ikut dalam pengujian skenario T1–T6 dan uji langsung di depan we
 | Naufal Fahrozi | Project Lead & System Integrator | Perencanaan, arsitektur, integrasi end-to-end, koordinasi uji, laporan final |
 | Christian Mahatma Bima Alpindo | Hardware & Embedded Engineer | Komponen, wiring & GPIO Wokwi, firmware ESP32, uji perangkat |
 | Tua Delima Sitompul | AI & Backend Engineer | Dataset, training & evaluasi YOLO, pipeline vision, MQTT, data dashboard |
-| Kalingga Dwindra Putraka | Product & Visual Designer | Logo, diagram, desain dashboard, cover & tata letak laporan, video demo |
+| Kalingga Dwindra Putraka | Product & Visual Designer | Logo, diagram, desain dashboard, cover & layout laporan, video demo |
 
 Implementasi dibantu AI coding agent (Claude Code) di bawah arahan ketua; seluruh anggota meninjau, menguji, dan mampu
 menjelaskan bagiannya.

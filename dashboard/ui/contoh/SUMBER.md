@@ -1,10 +1,10 @@
 # Sumber foto contoh simulasi
 
 Foto di folder ini hanya tampil di mode simulasi dan selalu diberi label "Contoh, bukan kamera langsung". Tidak satu pun
-diambil oleh kamera IRIS, dan kotak deteksinya diletakkan sesuai posisi orang di foto, bukan hasil model.
+diambil oleh kamera IRIS, dan bounding box-nya diletakkan sesuai posisi orang di foto, bukan hasil model.
 
 Semua dari [Pexels](https://www.pexels.com/) dengan [Lisensi Pexels](https://www.pexels.com/license/), dipotong ke
-1280x720. Wajah yang terlihat jelas diburamkan, atau dipilih foto yang membelakangi kamera.
+1280x720. Wajah yang terlihat jelas di-blur, atau dipilih foto yang membelakangi kamera.
 
 | File | Nomor foto Pexels | Dipakai untuk |
 |---|---|---|
