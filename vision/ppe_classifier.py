@@ -33,7 +33,7 @@ class PpeClassifier:
 
 
 class ProbSmoother:
-    """Rata-rata probabilitas per track ID dalam jendela waktu, agar kelas tidak berkedip antar-frame."""
+    """Rata-rata probabilitas per track ID dalam time window, agar kelas tidak berkedip antar-frame."""
 
     def __init__(self, window_s: float = 1.0, forget_s: float = 3.0):
         self.hist: dict[int, deque] = {}

@@ -20,7 +20,7 @@ RealCapture = cv2.VideoCapture
 
 
 class FakeWebcam:
-    """Antarmuka cv2.VideoCapture."""
+    """Interface cv2.VideoCapture."""
     video, fps = None, 30.0
 
     def __init__(self, *_):

@@ -128,7 +128,7 @@ def evaluate(y, pred, seg) -> dict:
 
 def segment_bootstrap(y, preds: dict[str, np.ndarray], seg, reference: str | None = None, n: int = 4000,
                       seed: int = 0) -> dict[str, dict]:
-    """confidence interval 95% F1 macro & akurasi dengan resampling segmen (di dalam kelasnya masing-masing, supaya keempat
+    """Confidence interval 95% F1 macro & akurasi dengan resampling segmen (di dalam kelasnya masing-masing, supaya keempat
     kelas selalu ada). `reference`: selisih berpasangan terhadap prediksi ini, memakai resample segmen yang sama."""
     rng = np.random.default_rng(seed)
     first = next(iter(preds.values()))

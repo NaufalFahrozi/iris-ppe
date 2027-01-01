@@ -1,7 +1,7 @@
 """Estimator tambahan untuk calon classifier Stage 4 (dilatih training/compare_classifiers.py).
 
 Ditaruh di vision/ supaya bundle joblib yang memakainya bisa dibuka run_vision.py. Semua estimator menerima 17 kolom
-MODEL_FEATURES dengan urutan aslinya, jadi antarmukanya sama dengan model Stage 3 (predict_proba + classes_).
+MODEL_FEATURES dengan urutan aslinya, jadi interface-nya sama dengan model Stage 3 (predict_proba + classes_).
 """
 
 import numpy as np
@@ -129,7 +129,7 @@ class RuleBlend(ClassifierMixin, BaseEstimator):
 
 
 class SoftmaxSVC(ClassifierMixin, BaseEstimator):
-    """SVM RBF; skor satu-lawan-semua dijadikan bobot 0..1 dengan softmax (bukan probabilitas terkalibrasi)."""
+    """SVM RBF; skor one-vs-rest dijadikan bobot 0..1 dengan softmax (bukan probabilitas terkalibrasi)."""
 
     def __init__(self, C: float = 1.0):
         self.C = C

@@ -72,7 +72,7 @@ def in_roi(person: Box, roi: list[tuple[float, float]] | None, width: int, heigh
     return inside
 
 
-VOTE_WINDOW_S = 1.0  # status APD = mayoritas deteksi dalam jendela waktu ini (tidak bergantung FPS)
+VOTE_WINDOW_S = 1.0  # status APD = mayoritas deteksi dalam time window ini (tidak bergantung FPS)
 GRANT_HOLD_S = 1.0  # patuh harus bertahan selama ini sebelum palang boleh terbuka
 LOST_HOLD_S = 1.0  # pelanggar yang hilang dari deteksi selama ini masih dianggap di tempat
 MIN_TRACK_AGE_S = 1.0  # orang baru dihitung setelah terlihat selama ini (deteksi palsu sesaat, mis. benda di tepi frame)
@@ -80,7 +80,7 @@ MIN_TRACK_AGE_S = 1.0  # orang baru dihitung setelah terlihat selama ini (deteks
 
 @dataclass
 class TrackState:
-    """Riwayat per track ID: voting dalam jendela waktu agar status tidak berkedip, plus timer pelanggaran."""
+    """Riwayat per track ID: voting dalam time window agar status tidak berkedip, plus timer pelanggaran."""
     history: deque = field(default_factory=deque)  # (waktu, helm, rompi)
     violation_since: float | None = None
     compliant_since: float | None = None  # tidak diwariskan

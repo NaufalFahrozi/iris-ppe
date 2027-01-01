@@ -1,7 +1,7 @@
 """Susun data.yaml gabungan untuk run 3 dari semua dataset *-iris.
 
 Gambar dataset tambahan (pseudo-label person) yang kemungkinan besar punya banyak orang TIDAK berlabel dibuang dari
-train: jika (helm + kepala) > 1.5 x person + 2. Tanpa filter ini model belajar bahwa orang kecil = latar belakang.
+train: jika (helm + kepala) > 1.5 x person + 2. Tanpa filter ini model belajar bahwa orang kecil = background.
 
 Pemakaian (dari root repo): .venv\\Scripts\\python training/build_merged.py
 """

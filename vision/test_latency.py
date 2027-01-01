@@ -249,7 +249,7 @@ def test_unusable_lock_file_is_explained():
             iris_mqtt.claim_node("uji-a")  # dipanggil lagi di proses yang sama: tetap miliknya
             assert len(files) == 1
             lock = Path(files[0].name)
-            iris_mqtt._claims.clear()  # pura-pura proses lain; files[0] masih memegang kuncinya
+            iris_mqtt._claims.clear()  # pura-pura proses lain; files[0] masih memegang lock-nya
             for expected in ("sudah dikirimi", str(lock)):
                 try:
                     iris_mqtt.claim_node("uji-a")

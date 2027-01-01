@@ -16,7 +16,7 @@ secondaryBackgroundColor = "#eef1f3"
 textColor = "#16202a"
 borderColor = "#b9c2c8"
 baseFontSize = 20
-font = "'Segoe UI', system-ui, sans-serif"  # huruf layar IRIS dimuat sendiri oleh dashboard/ui/main.js
+font = "'Segoe UI', system-ui, sans-serif"  # font layar IRIS dimuat sendiri oleh dashboard/ui/main.js
 
 [client]
 toolbarMode = "minimal"  # sembunyikan tombol Deploy & menu developer

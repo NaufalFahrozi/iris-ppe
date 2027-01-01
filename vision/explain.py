@@ -2,13 +2,13 @@
 
 Berlaku untuk pipeline linear yang dipakai sekarang (StandardScaler + LogisticRegression). Untuk kelas k:
 
-    logit_k = intersep_k + jumlah( koefisien_kj * z_j )        z_j = (nilai_j - rata-rata latih_j) / simpangan latih_j
+    logit_k = intercept_k + jumlah( koefisien_kj * z_j )        z_j = (nilai_j - rata-rata training_j) / std training_j
 
 Logit satu kelas baru berarti kalau dibandingkan dengan kelas lain, jadi pembandingnya adalah rata-rata keempat kelas:
 
     kontribusi_j = (koefisien_kj - rata-rata koefisien_j antar kelas) * z_j
 
-Jumlah semua kontribusi + intersep (juga dikurangi rata-ratanya) = logit_k - rata-rata logit, dan softmax dari angka itu
+Jumlah semua kontribusi + intercept (juga dikurangi rata-ratanya) = logit_k - rata-rata logit, dan softmax dari angka itu
 sama dengan predict_proba.
 
 Yang dikirim adalah jumlahnya per benda (helm, rompi, kepala), karena ciri dari benda yang sama saling berkaitan dan
@@ -52,7 +52,7 @@ class LinearExplainer:
         return np.array([MISSING_VALUE if row.get(f) is None else float(row[f]) for f in self.features])
 
     def contributions(self, row: dict, cls: str) -> tuple[np.ndarray, float]:
-        """(kontribusi per fitur, intersep) untuk kelas `cls`; jumlahnya = logit kelas itu - rata-rata logit."""
+        """(kontribusi per fitur, intercept) untuk kelas `cls`; jumlahnya = logit kelas itu - rata-rata logit."""
         k = self.classes.index(cls)
         return self.coef[k] * (self.values(row) - self.mean) / self.scale, float(self.intercept[k])
 

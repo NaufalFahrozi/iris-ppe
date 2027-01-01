@@ -143,7 +143,7 @@ def leave_one_out(df: pd.DataFrame, group: str, seed: int, out: Path) -> None:
     label = {"segment": "segmen", "session": "sesi", "person": "orang"}[group]
     res = {"group": group, "folds": len(pd.unique(groups)), "segments": len(set(seg)), "rows": len(df), "models": {}}
     lines = [f"# Uji leave-one-{group}-out", "", f"{res['folds']} {label} bergiliran jadi test set; {res['segments']} segmen, "
-             f"{len(df)} baris. confidence interval 95% = bootstrap per segmen.", "",
+             f"{len(df)} baris. Confidence interval 95% = bootstrap per segmen.", "",
              "| Model | F1 macro | CI 95% | Accuracy | Selisih F1 vs aturan (95%) |", "|---|---|---|---|---|"]
     for name, p in preds.items():
         m, b = ce.evaluate(y, p, seg), boot[name]
@@ -203,7 +203,7 @@ def plot_importance(model, path: Path) -> list:
     imp = sorted(zip(MODEL_FEATURES, model.feature_importances_), key=lambda x: x[1], reverse=True)
     fig, ax = plt.subplots(figsize=(6, 6))
     ax.barh([f for f, _ in imp][::-1], [v for _, v in imp][::-1], color="#2f6db5")
-    ax.set_title("Pentingnya fitur (Random Forest)")
+    ax.set_title("Feature importance (Random Forest)")
     ax.set_xlabel("Gini importance")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
@@ -358,7 +358,7 @@ def main() -> None:
               f"F1 {fmt(m['f1_macro'])}")
 
     best_name = max(results, key=lambda n: (results[n][1]["cv_f1_macro_mean"] or 0, results[n][1]["f1_macro"]))
-    if holdout and n_cv < 2:  # tanpa CV, max() di atas memilih dari skor uji; pakai jenis model Stage 3 saja
+    if holdout and n_cv < 2:  # tanpa CV, max() di atas memilih dari skor test; pakai jenis model Stage 3 saja
         best_name = "logistic_regression"
         print("[MODEL] training set punya kelas dengan 1 segmen, CV dilewati; model ditetapkan logistic_regression")
     best, best_m = results[best_name]
@@ -465,7 +465,7 @@ def write_markdown(path: Path, s: dict, results: dict, best: str, rule: dict | N
                          f"{fmt(r['accuracy'])} | {fmt(r['f1_macro'])} | {ra} |")
         lines += ["", "![Akurasi vs cahaya](accuracy_vs_brightness.png)"]
     lines += ["", "![Confusion matrix](confusion_matrix.png)", "",
-              "![Pentingnya fitur](feature_importance.png)", "", "![Sebaran label](label_distribution.png)", ""]
+              "![Feature importance](feature_importance.png)", "", "![Sebaran label](label_distribution.png)", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 

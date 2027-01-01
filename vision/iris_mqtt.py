@@ -77,7 +77,7 @@ _claims = {}  # nama lock -> file, tetap terbuka selama proses hidup
 
 def claim_node(node: str) -> None:
     """Satu pengirim detection per node di laptop ini. Dua proses (jendela vision lama, atau simulator) membuat ESP32
-    menerima dua putusan bergantian. Kuncinya lepas sendiri saat proses mati."""
+    menerima dua putusan bergantian. Lock-nya lepas sendiri saat proses mati."""
     name = re.sub(r"\W+", "-", f"iris-{PREFIX}-{node}") + ".lock"
     if name in _claims:
         return

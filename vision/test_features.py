@@ -160,7 +160,7 @@ def test_prob_smoother_averages_window():
     s.update(1, {"PATUH": 1.0, "TANPA_HELM": 0.0}, 0.0)
     r = s.update(1, {"PATUH": 0.0, "TANPA_HELM": 1.0}, 0.5)
     assert r == {"PATUH": 0.5, "TANPA_HELM": 0.5}
-    r = s.update(1, {"PATUH": 0.0, "TANPA_HELM": 1.0}, 1.6)  # sampel t=0 dan t=0.5 sudah keluar jendela
+    r = s.update(1, {"PATUH": 0.0, "TANPA_HELM": 1.0}, 1.6)  # sampel t=0 dan t=0.5 sudah keluar window
     assert r["TANPA_HELM"] == 1.0
 
 

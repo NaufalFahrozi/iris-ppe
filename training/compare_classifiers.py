@@ -6,10 +6,10 @@
 
 Aturan main:
 - Daftar calon di candidates() ditetapkan sebelum skornya dilihat; semua hasilnya dicatat, termasuk yang kalah.
-- Calon dipilih dari F1 macro cross-validation berkelompok per segmen, hanya di training set fold itu (nested). Skor uji
+- Calon dipilih dari F1 macro cross-validation berkelompok per segmen, hanya di training set fold itu (nested). Skor test
   tidak pernah dipakai memilih.
 - Test set Stage 3 (7 segmen) sudah pernah dilihat waktu Stage 3, jadi angkanya di sini bukan blind test.
-- confidence interval 95% dari bootstrap per SEGMEN (training/classifier_eval.py).
+- Confidence interval 95% dari bootstrap per SEGMEN (training/classifier_eval.py).
 
 Hasil: docs/assets/classifier-stage4/ (results.json, tables.md, grafik) dan model pilihan CV di models/ppe-clf-stage4.joblib.
 Model default pipeline (models/ppe-clf.joblib) tidak disentuh.
@@ -138,7 +138,7 @@ def proba(model, X) -> np.ndarray:
 
 
 def cv_score(name, X, y, seg, repeats: int) -> float | None:
-    """F1 macro cross-validation per segmen (prediksi luar-fold digabung), rata-rata beberapa shuffle fold."""
+    """F1 macro cross-validation per segmen (prediksi out-of-fold digabung), rata-rata beberapa shuffle fold."""
     n_splits = min(5, pd.DataFrame({"y": y, "s": seg}).groupby("y")["s"].nunique().min())
     if n_splits < 2:
         return None
@@ -166,7 +166,7 @@ def nested(df, folds, names: list[str], jobs: int, repeats: int = 1) -> dict:
     for i, (_, te) in enumerate(folds):
         block = dict(zip(names, res[i * len(names):(i + 1) * len(names)]))
         scores = {n: s for n, (s, _) in block.items()}
-        # kelas dengan 1 segmen latih tidak bisa di-CV; tetap pakai model Stage 3, bukan memilih dari skor uji
+        # kelas dengan 1 segmen train tidak bisa di-CV; tetap pakai model Stage 3, bukan memilih dari skor test
         best = STAGE3 if None in scores.values() else max(scores, key=scores.get)
         chosen.append(best)
         inner.append(scores)
@@ -222,7 +222,7 @@ def _temper(p, t):
 
 
 def calibration(df, p_out) -> dict:
-    """Temperature scaling untuk LR Stage 3. Suhu dicari dari prediksi luar-fold di training set tiap fold luar."""
+    """Temperature scaling untuk LR Stage 3. Temperature dicari dari prediksi out-of-fold di training set tiap outer fold."""
     X = df[MODEL_FEATURES].to_numpy(dtype=float)
     y, seg = df["label"].to_numpy(dtype=object), df["segment"].to_numpy(dtype=object)
     q, temps = np.zeros_like(p_out), []
@@ -317,7 +317,7 @@ def main() -> None:
     desc = {n: known[n][2] for n in names}
     evals = {}
 
-    # 1. Split Stage 3: pilih di 21 segmen latih, uji di 7 segmen yang sudah pernah dilihat
+    # 1. Split Stage 3: pilih di 21 segmen train, uji di 7 segmen yang sudah pernah dilihat
     train, test, _ = split(clean(load(args.data), 0.4)[0], 0.2, SEED)
     both = pd.concat([train, test], ignore_index=True)
     run = nested(both, [(np.arange(len(train)), np.arange(len(train), len(both)))], names, args.jobs, repeats=5)
@@ -342,13 +342,13 @@ def main() -> None:
     except ce.PersonMapError as exc:
         print(f"[5/5] per orang dilewati: {exc}", flush=True)
 
-    # Calon akhir: CV di seluruh 28 segmen (bukan dari skor uji mana pun)
+    # Calon akhir: CV di seluruh 28 segmen (bukan dari skor test mana pun)
     final_cv = dict(zip(names, joblib.Parallel(n_jobs=args.jobs)(joblib.delayed(cv_score)(n, X, y, seg, 5) for n in names)))
     picked = max(final_cv, key=final_cv.get)
     save(picked)
 
     seg_eval = evals["segment"][1]
-    # Smoothing lebih panjang + kalibrasi memakai prediksi luar-fold LR Stage 3
+    # Smoothing lebih panjang + kalibrasi memakai prediksi out-of-fold LR Stage 3
     X_df = seg_eval["_d"]
     run_lr = np.zeros((len(df), 4))
     for tr, te in group_folds(seg):
@@ -428,7 +428,7 @@ def write_tables(path: Path, r: dict) -> None:
           f"| Asli | {num(c['before']['log_loss'])} | {num(c['before']['ece'])} |",
           f"| Temperature scaling (T median {num(c['temperature_median'])}) | {num(c['after']['log_loss'])} | "
           f"{num(c['after']['ece'])} |", "", "## Lebar window smoothing (satu segmen disisihkan)", "",
-          "| Jendela | Aturan geometri | LR Stage 3 |", "|---|---|---|"]
+          "| Window | Aturan geometri | LR Stage 3 |", "|---|---|---|"]
     for w, v in r["smoothing_window_f1"].items():
         L.append(f"| {w.replace('.', ',')} s | {num(v['rule'])} | {num(v[STAGE3])} |")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")

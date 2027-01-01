@@ -7,7 +7,7 @@
 --base menjalankan skenario yang sama (termasuk skenario acak dengan seed tetap) pada dua versi, lalu membandingkan
 semua output-nya: log Serial, payload MQTT, pin LED dan buzzer, servo, dan isi OLED beserta waktunya.
 
-Yang TIDAK dibuktikan di sini: TLS dan WiFi asli, waktu nyata, listrik, dan perangkat fisik. Itu tetap diuji di board.
+Yang TIDAK dibuktikan di sini: TLS dan WiFi asli, real-time, listrik, dan perangkat fisik. Itu tetap diuji di board.
 Butuh g++ dan library ArduinoJson dari PlatformIO (jalankan `pio pkg install -d firmware` sekali).
 """
 

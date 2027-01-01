@@ -8,7 +8,7 @@
 #   2. Pencatat MQTT (FPS dari heartbeat, latency, event) di jendela terpisah
 #   3. Vision di jendela ini, dengan rekam fitur CSV (tombol 1-4 = label, 0 = jeda, q = selesai)
 #   4. Setelah vision ditutup: pencatat MQTT dihentikan dan laporan dibuat otomatis
-# Semua hasil masuk stage3-hardware\uji-zona\hasil\ dengan cap waktu yang sama.
+# Semua hasil masuk stage3-hardware\uji-zona\hasil\ dengan timestamp yang sama.
 
 param(
     [string]$Cam = "2",

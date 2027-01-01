@@ -186,7 +186,7 @@ def fake_node(node: str, seconds: float, seed=None) -> None:
         iris_mqtt.publish_json(client, iris_mqtt.topic(node, "trace"), msg)
 
     client = iris_mqtt.connect(f"fake-{node}", {iris_mqtt.topic(node, "detection"): on_detection})
-    print(f"[FAKE] offset jam sebenarnya {offset:.3f} s, laju {drift * 1e6:+.0f} ppm", flush=True)
+    print(f"[FAKE] offset jam sebenarnya {offset:.3f} s, drift {drift * 1e6:+.0f} ppm", flush=True)
     time.sleep(seconds)
     client.loop_stop()
     client.disconnect()

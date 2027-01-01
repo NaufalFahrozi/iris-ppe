@@ -1,4 +1,4 @@
-/* Tampilan IRIS: dipindahkan dari prototipe arah-rekap/d/ (iris.css, pantau.css, model.html).
+/* Tampilan IRIS: dipindahkan dari prototype arah-rekap/d/ (iris.css, pantau.css, model.html).
    Satu grid untuk empat halaman: tepi 64, jarak kelipatan 8, lima font size (--s1..--s5).
    u = 1 px di jendela 1900x910 dan mengecil bersama layarnya. */
 
@@ -127,7 +127,7 @@
 .live-wrap[data-nada="kuning"] { --nada: var(--kuning); --diatas: var(--tinta); --bayang: #c39300; --lubang: #3a2c02; --bibir: #241b00; }
 .live-wrap[data-nada="gangguan"] { --nada: var(--tinta); --diatas: #fff; --bayang: #0b161c; }
 
-/* Panel ikut membesar bersama hurufnya, supaya "Peringatan" tetap muat di layar penuh 1920 x 1080 */
+/* Panel ikut membesar bersama font-nya, supaya "Peringatan" tetap muat di layar penuh 1920 x 1080 */
 .pantau { display: grid; grid-template-columns: min(calc(var(--tk) * 16 / 9), calc(100vw - max(440px, 520 * var(--u)))) 1fr; min-height: 0; }
 .gambar { position: relative; background: #1a3039; overflow: hidden; container-type: size; }
 .contoh-wrap { position: absolute; inset: 0; }

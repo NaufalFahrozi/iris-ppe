@@ -1,4 +1,4 @@
-"""Ringkas hasil uji zona: FPS vision, latency sampai ESP32, waktu eskalasi, dan akurasi model di data uji baru.
+"""Ringkas hasil uji zona: FPS vision, latency sampai ESP32, waktu eskalasi, dan akurasi model di test set baru.
 
     .venv\\Scripts\\python stage3-hardware\\uji-zona\\analisis.py            (pakai file terbaru di hasil/)
     .venv\\Scripts\\python stage3-hardware\\uji-zona\\analisis.py --stamp 20261210-1400
@@ -9,7 +9,7 @@ Input dari folder hasil/ (dibuat uji-zona.ps1):
 Output: laporan-<stamp>.md di folder yang sama.
 
 Catatan metode:
-- FPS diambil dari heartbeat vision (rata-rata bergerak FPS loop deteksi, dikirim tiap 1 detik); 5 detik
+- FPS diambil dari heartbeat vision (moving average FPS loop deteksi, dikirim tiap 1 detik); 5 detik
   pertama setelah vision start tidak dihitung.
 - Latency = waktu terima status ESP32 dikurangi waktu terima detection pertama yang membawa kelas baru, keduanya
   diukur jam laptop yang sama. Hanya transisi yang memang langsung (tanpa jeda eskalasi yang disengaja) yang dihitung:
@@ -43,7 +43,7 @@ def load_jsonl(path: Path):
 
 def fps_section(msgs):
     hb = [m for m in msgs if m["leaf"] == "heartbeat" and m["data"].get("fps")]
-    # lewati 5 detik pertama tiap kali vision (re)start: FPS rata-rata bergerak masih naik dari nol
+    # lewati 5 detik pertama tiap kali vision (re)start: FPS moving average masih naik dari nol
     fps, run_start, prev = [], None, None
     for m in hb:
         if prev is None or m["recv"] - prev > 5:
@@ -154,7 +154,7 @@ def main():
               "## FPS server vision", "", *fps_section(msgs), "",
               f"## Latency vision ke ESP32 ({args.node})", "", *latency_section(msgs, args.node), "",
               f"## Event dan eskalasi ({args.node})", "", *escalation_section(msgs, args.node), "",
-              "## Akurasi model di data uji baru", "", *accuracy_section(OUT / f"fitur-{args.stamp}.csv"), ""]
+              "## Akurasi model di test set baru", "", *accuracy_section(OUT / f"fitur-{args.stamp}.csv"), ""]
     text = "\n".join(report)
     (OUT / f"laporan-{args.stamp}.md").write_text(text, encoding="utf-8")
     print(text)
