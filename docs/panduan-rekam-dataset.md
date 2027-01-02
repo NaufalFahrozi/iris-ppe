@@ -37,6 +37,12 @@ Hitung mundur 3 detik, merekam 15 detik, bunyi, lalu pindah sendiri ke langkah b
 | `n` / `b` | lewati / mundur satu langkah (barangnya tidak ada, atau mau mengulang) |
 | `q` | selesai. Melanjutkan lain waktu: `--plan 23` mulai dari langkah 23 |
 
+**Cahaya:** lihat angka `cahaya` di layar. Putaran terang: semua lampu ruangan menyala, kira-kira 40% ke atas. Putaran redup:
+sebagian lampu dimatikan, kira-kira 15–25%. Jangan di bawah 10%, karena di bawah 8% gerbang memang menahan palang. Jangan ada
+lampu atau jendela terang di belakang orangnya.
+
+`A` dan `B` boleh ikut lagi kalau sempat (`--persons C,D,A,B`), karena data lamanya belum punya gerakan berputar penuh.
+
 Semua orang dulu di lampu terang, baru lampunya dikurangi dan semua orang lagi:
 
 | | Terang, 3-4 m | Redup, 2 m |
