@@ -154,7 +154,7 @@ ditahan, karena datanya harus berumur paling lama 2 detik.
   <img src="docs/assets/readme/antre-lengkap-light.svg" width="100%" alt="Layar menulis MASUK, LED hijau, palang naik">
 </picture>
 
-Silakan masuk. Palang terbuka paling lama 5 detik, lalu menutup lagi.
+Silakan masuk. Palang tetap terbuka selama kamu di situ, lalu menutup setelah kamu lewat.
 </details>
 
 <sub>Jawabannya mengikuti firmware Stage 4, yang baru lulus di simulasi. LED matrix besarnya juga belum dipasang; di

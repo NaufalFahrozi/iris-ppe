@@ -15,7 +15,7 @@ import random
 import threading
 import time
 
-from rules import FAILSAFE_S, OPEN_WINDOW_S, REARM_S, ZONE_ALARM_S, ZONE_WARN_S
+from rules import FAILSAFE_S, REARM_S, ZONE_ALARM_S, ZONE_WARN_S
 from features import SEVERITY, cls_from_ppe  # vision/, path-nya ditambahkan oleh store.py
 from sim_explain import example_explain, example_probs
 
@@ -209,7 +209,7 @@ class Simulator:
             if label != "PATUH":
                 return "DENIED"
             if self.state[node] == "GRANTED":
-                return "GRANTED" if now - self.state_since[node] < OPEN_WINDOW_S else "IDLE"
+                return "GRANTED" if self.scene != DARK else "IDLE"  # terbuka selama orangnya patuh dan masih ada
             return "GRANTED" if now >= self.rearm_until[node] and self.scene != DARK else "IDLE"  # gelap: izin ditahan
         if label == "TANPA_APD" or violation_s >= ZONE_ALARM_S:
             return "ALARM"

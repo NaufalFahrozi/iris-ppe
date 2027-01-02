@@ -35,7 +35,7 @@ Hasilnya dicatat di [testing-log.md](testing-log.md).
 
 | ID | Lakukan | Yang harus terjadi |
 |---|---|---|
-| T1 | Satu orang memakai helm dan rompi (gerbang) | Palang terbuka, LED hijau, layar pekerja `MASUK`. Menutup sendiri setelah 5 detik |
+| T1 | Satu orang memakai helm dan rompi (gerbang) | Palang terbuka, LED hijau, layar pekerja `MASUK`. Menutup sendiri setelah orangnya pergi |
 | T2 | Satu orang tanpa rompi | Palang tertutup, LED merah, buzzer bip, layar pekerja bergantian `PAKAI` dan `ROMPI` |
 | T3 | Tutup vision dengan `q` | Dalam ±8 detik OLED `OFFLINE`, LED kuning berkedip, palang terkunci, layar pekerja `TUTUP` |
 | T4 | Dua orang, satu tanpa helm | Palang tetap tertutup, layar pekerja `PAKAI` dan `HELM` |

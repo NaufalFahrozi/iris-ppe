@@ -167,7 +167,7 @@ dan umur snapshot. Snapshot berasal dari MQTT, atau dari tombol pada mode TEST d
 | Kelas (`cls`) | Gerbang | Zona | OLED (Wokwi) |
 |---|---|---|---|
 | `kosong` | `IDLE` | `NORMAL` | SIAP / AMAN |
-| `patuh` | `GRANTED` (durasi buka & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
+| `patuh` | `GRANTED` (jeda rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
 | `tanpa_helm` | `DENIED` | eskalasi: `NORMAL` < `ZONE_WARN_S` ≤ `WARNING` < `ZONE_ALARM_S` ≤ `ALARM` (durasi `violation_s`) | "Kurang: HELM" |
 | `tanpa_rompi` | `DENIED` | sama seperti `tanpa_helm` | "Kurang: ROMPI" |
 | `tanpa_apd` | `DENIED` | `ALARM` setelah bertahan `ZONE_NO_PPE_HOLD_MS` | "HELM + ROMPI" |
@@ -205,7 +205,7 @@ stateDiagram-v2
     IDLE --> GRANTED: ada orang & semua patuh
     IDLE --> DENIED: ada pelanggar
     GRANTED --> DENIED: pelanggar masuk ROI (T5)
-    GRANTED --> IDLE: ROI kosong ≥ 1 s / durasi buka habis
+    GRANTED --> IDLE: ROI kosong ≥ 1 s / kamera tidak pasti ≥ 3 s
     DENIED --> GRANTED: semua patuh
     DENIED --> IDLE: ROI kosong
     IDLE --> FAULT: timeout
@@ -217,17 +217,20 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
 | `IDLE` | tertutup | — | — | "SIAP", "TUNGGU" selama izin ditahan, atau "TUNGGU / Gambar gelap / Nyalakan lampu" (layar pekerja: LAMPU) |
-| `GRANTED` | **terbuka** maks `OPEN_WINDOW_MS` | hijau | 1 bip pendek | "MASUK" |
+| `GRANTED` | **terbuka** selama semua orang patuh dan masih ada | hijau | 1 bip pendek | "MASUK" |
 | `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
 
 - Palang terbuka hanya jika **semua** orang di ROI patuh. Satu pelanggar → `DENIED`.
-- Setelah `OPEN_WINDOW_MS` palang menutup (`IDLE`); jika antrean masih patuh, dibuka lagi pada evaluasi berikutnya.
+- Palang tetap terbuka selama orangnya patuh dan masih ada, lalu menutup 1 detik setelah area kosong (sejak 2 Januari
+  2027). Sebelumnya palang menutup setelah 5 detik dan membuka lagi 2 detik kemudian kalau orangnya masih berdiri di situ.
+- Selagi terbuka, palang ditutup kalau data tersendat, gambar gelap, atau ada orang yang belum dinilai selama
+  `GATE_UNSURE_MS`. Pelanggar yang masuk tetap menutupnya seketika.
 - **Palang bergerak bertahap ±0,5 detik (Stage 4).** Perintah tutup di tengah gerakan langsung membalik arah. Status
-  MQTT, LED, dan hitungan 5 detik mengikuti perintahnya, jadi palang fisik selesai bergerak sampai 0,5 detik setelah status
+  MQTT dan LED mengikuti perintahnya, jadi palang fisik selesai bergerak sampai 0,5 detik setelah status
   berubah. Belum diuji di rakitan asli.
 - **Izin baru butuh data yang masih mengalir (Stage 4):** broker tersambung dan deteksi terakhir tidak lebih tua dari
-  `GRANT_FRESH_MS`. Batas `FAULT` 8 detik terlalu longgar untuk ini: buka 5 detik ditambah jeda 2 detik cuma 7 detik,
-  jadi di firmware Stage 3 palang masih bisa terbuka sekali lagi setelah datanya berhenti. Begitu ESP32 menyambung
+  `GRANT_FRESH_MS`. Batas `FAULT` 8 detik terlalu longgar untuk ini: di firmware Stage 3, buka 5 detik ditambah jeda 2 detik cuma
+  7 detik, jadi palang masih bisa terbuka sekali lagi setelah datanya berhenti. Begitu ESP32 menyambung
   ulang, data lama dibuang dan node tetap `FAULT` sampai deteksi dan heartbeat baru masuk.
 - **Setelah data tersendat, izin ditahan dulu.** Yang datang pertama sesudah jeda biasanya antrean pesan lama. Jadi
   setelah jeda di atas `GRANT_FRESH_MS`, data harus mengalir lagi selama seperempat lama jedanya (2–8 detik) sebelum
@@ -246,7 +249,7 @@ stateDiagram-v2
   rombongan terbaca patuh dan palang mulai membuka.
 - **Orang yang hilang sekejap tidak menutup palang.** `kosong` harus bertahan `GATE_EMPTY_HOLD_MS`, kecuali ada orang
   lain yang belum dinilai. Orang yang muncul di tempat orang yang baru hilang juga dihitung belum dinilai, karena server
-  mewariskan riwayat patuh ke tracking ID baru. Durasi buka 5 detik tidak diperpanjang.
+  mewariskan riwayat patuh ke tracking ID baru.
 
 ### 4.2 Mode zona (monitoring)
 
@@ -295,7 +298,7 @@ dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 
 | `GRANT_FRESH_MS` | 2000 | Umur data paling tua untuk izin baru |
 | `BACKLOG_HOLD_MAX_MS` | 8000 | Batas atas masa tahan izin setelah data tersendat |
 | `FLOW_STEP_MS` | 500 | Jeda antarpesan yang masih dihitung mengalir |
-| `OPEN_WINDOW_MS` | 5000 | Lama palang terbuka per izin |
+| `GATE_UNSURE_MS` | 3000 | Palang terbuka ditutup kalau kamera tidak bisa dipastikan selama ini |
 | `GATE_EMPTY_HOLD_MS` | 1000 | Orang hilang kurang dari ini tidak menutup palang |
 | `GATE_MOVE_MS` | 500 | Lama palang bergerak dari tutup ke buka penuh atau sebaliknya; 0 = langsung loncat seperti Stage 3 |
 | `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |

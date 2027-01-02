@@ -597,6 +597,18 @@ skenario berbeda). Sekarang sesi lama ditutup begitu WiFi hilang.
 
 **Belum diuji:** semuanya di ESP32 asli.
 
+## Stage 4 — Palang menunggu orangnya lewat (2 Januari 2027)
+
+Di tes kamera dengan rakitan asli, palang menutup setelah 5 detik lalu membuka lagi selama orang yang lengkap masih berdiri
+di depan kamera. Aturannya diganti: palang terbuka selama orangnya patuh dan masih ada, lalu menutup 1 detik setelah kosong.
+
+| ID | Test Case | Actual Result | Status |
+|---|---|---|---|
+| N1 | Orang lengkap diam 30 detik, lalu pergi | Palang membuka sekali dan menutup 1 detik setelah area kosong | Lulus di laptop, **belum diuji di board** |
+| N2 | Palang terbuka, lalu gambar gelap atau orang kedua tidak kunjung dinilai | Menutup setelah 3 detik dan tidak membuka lagi | Lulus di laptop, **belum diuji di board** |
+| N3 | Semua uji perilaku `run_host.py`, dan pembanding Stage 3 dengan batas 5 detik dinyalakan | Semua lulus; 282 skenario sama persis dengan `a82e9d9` | Lulus di laptop |
+| N4 | ESP32 restart sendiri sekali saat menyambung (17.44, `assert failed: udp_new_ip_type`) | Backtrace: pencarian nama server NTP yang belum selesai bertabrakan dengan pencarian nama broker. Server NTP kini ditulis sebagai alamat IP | Diperbaiki, **belum terbukti di board** |
+
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
 **Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan

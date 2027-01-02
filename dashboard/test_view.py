@@ -426,7 +426,7 @@ def test_simulator_matches_firmware_flow():
                 if not states[n] or states[n][-1] != state:
                     states[n].append(state)
         seen.setdefault(scene, states)
-    assert seen["patuh"]["gate1"][:3] == ["GRANTED", "IDLE", "GRANTED"], seen["patuh"]
+    assert seen["patuh"]["gate1"][:3] == ["GRANTED"], seen["patuh"]  # tidak menutup selama orangnya ada
     assert seen["tanpa_helm"] == {"gate1": ["DENIED"], "zoneA": ["NORMAL", "WARNING", "ALARM"]}
     assert seen["tanpa_apd"]["zoneA"] == ["ALARM"]
     assert seen["server"] == {"gate1": ["DENIED", "FAULT"], "zoneA": ["ALARM", "FAULT"]}
@@ -442,16 +442,15 @@ def test_held_grant_is_explained():
         assert v["device"]["oled"][1] == "TUNGGU", v["device"]["oled"]
 
 
-def test_open_gate_counts_down():
-    """Palang firmware tertutup OPEN_WINDOW_S setelah terbuka, ada orang di bawahnya atau tidak."""
+def test_open_gate_waits_for_the_person():
+    """Palang tetap terbuka selama orangnya patuh dan masih ada, jadi papan tidak menghitung mundur."""
     s = store()
     status(s, "GRANTED", cls="patuh", person_count=1)
     seen = []
-    for t in (0, 1.2, rules.OPEN_WINDOW_S - 0.1, rules.OPEN_WINDOW_S + 2):
+    for t in (0, 1.2, 4.9, 7, 12):
         detect(s, [(True, True, 0)], T + t)  # gambarnya jalan terus
         seen.append(build(s, now=T + t))
-    assert [v["timer"]["value"] for v in seen] == ["5", "4", "1", "1"] and "menutup" in seen[0]["timer"]["label"]
-    assert [v["board"]["detail"].split(" ")[0] for v in seen] == ["Persilakan", "Persilakan", "Palang", "Palang"]
+    assert all(v["timer"] is None and "setelah orangnya pergi" in v["board"]["detail"] for v in seen), seen
     status(s, "IDLE")
     assert build(s)["timer"] is None
 
@@ -599,13 +598,6 @@ def test_green_needs_a_camera():
     assert build(s, now=T + 20)["board"]["tone"] == "warn"
     status(s, "GRANTED", T + 20, person_count=1, cls="patuh", source="test")  # mode uji memang tanpa kamera
     assert build(s, now=T + 20)["board"]["tone"] == "ok"
-
-
-def test_open_countdown_does_not_get_stuck():
-    s = store()
-    status(s, "GRANTED", T, person_count=1, cls="patuh")
-    assert build(s, now=T + 4.5)["timer"]["value"] == "1"
-    assert build(s, now=T + 9)["timer"] is None
 
 
 def test_held_alarm_keeps_its_seconds():

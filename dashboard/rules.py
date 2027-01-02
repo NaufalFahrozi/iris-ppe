@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 CONFIG_H = Path(__file__).resolve().parents[1] / "firmware" / "src" / "config.h"
-_FALLBACK = {"FAILSAFE_TIMEOUT_MS": 8000, "OPEN_WINDOW_MS": 5000, "GATE_REARM_MS": 2000, "ZONE_WARN_S": 3.0,
+_FALLBACK = {"FAILSAFE_TIMEOUT_MS": 8000, "GATE_REARM_MS": 2000, "ZONE_WARN_S": 3.0,
              "ZONE_ALARM_S": 8.0, "ZONE_EMPTY_HOLD_MS": 2000}
 
 
@@ -27,7 +27,6 @@ def read_constants(path: Path = CONFIG_H) -> dict[str, float]:
 
 _C = read_constants()
 FAILSAFE_S = _C["FAILSAFE_TIMEOUT_MS"] / 1000
-OPEN_WINDOW_S = _C["OPEN_WINDOW_MS"] / 1000
 REARM_S = _C["GATE_REARM_MS"] / 1000
 ZONE_WARN_S = _C["ZONE_WARN_S"]
 ZONE_ALARM_S = _C["ZONE_ALARM_S"]

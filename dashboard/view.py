@@ -13,7 +13,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-from rules import (DARK, DEVICE_EVENTS, EVENT_LABEL, OPEN_WINDOW_S, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S,
+from rules import (DARK, DEVICE_EVENTS, EVENT_LABEL, STATE_VIEW, ZONE_ALARM_S, ZONE_EMPTY_S, ZONE_WARN_S,
                    missing_text)
 from store import STATUS_STALE_S, number
 
@@ -32,7 +32,6 @@ CLASS_LABEL = {"PATUH": "Lengkap", "TANPA_HELM": "Tanpa helm", "TANPA_ROMPI": "T
 MODEL_LABEL = {"logistic_regression": "Logistic Regression", "random_forest": "Random Forest",
                "decision_tree": "Decision Tree", "rule": "Aturan geometri", "sim": "Peluang buatan simulasi"}
 DOUBT_S = 10  # ditolak selama ini: tawarkan kemungkinan kameranya salah lihat
-CLOSING_S = 2  # sisa waktu buka palang yang terlalu pendek untuk menyuruh orang mulai lewat
 MODEL_CLASSES = ("PATUH", "TANPA_HELM", "TANPA_ROMPI", "TANPA_APD")
 
 
@@ -229,8 +228,6 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
         return board("Zona tidak terlihat", blind, "Awasi zona langsung sampai gambar kembali.", tone="warn")
 
     if state == "GRANTED":
-        closing = "Persilakan lewat. Jangan berhenti di bawah palang." if OPEN_WINDOW_S - held > CLOSING_S else \
-            "Palang segera menutup. Yang belum lewat, tahan dulu."
         if not camera_live:
             return board("Cek langsung", f"Palang terbuka, {blind.lower()}",
                          "Hanya yang helm dan rompinya lengkap boleh lewat. Palang tidak menunggu orang di bawahnya.", tone="warn")
@@ -239,7 +236,7 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
             return board("Cek langsung", "Palang terbuka, gambar gelap",
                          "Tahan orangnya, cek sendiri helm dan rompinya, lalu nyalakan lampu. Palang terbuka lagi kalau APD terbaca lengkap.", tone="warn")
         return board("Gerbang terbuka", "Helm dan rompi dipakai" if count <= 1 else
-                     f"{_everyone(count)} memakai helm dan rompi", closing)
+                     f"{_everyone(count)} memakai helm dan rompi", "Persilakan lewat. Palang menutup sendiri setelah orangnya pergi.")
     if state == "DENIED":
         if dark and where:
             return board("Gerbang terkunci", where, f"Minta {_who(spots)} {need}. Sudah dipakai? Gambarnya gelap, jadi nyalakan lampu dulu.")
@@ -298,11 +295,7 @@ def _who(spots) -> str:
 
 
 def _timer(state, violation, held) -> dict | None:
-    """Satu-satunya angka waktu di papan: kapan palang menutup, berapa lama lagi alarm, atau sudah berapa lama."""
-    if state == "GRANTED":
-        if held > OPEN_WINDOW_S + CLOSING_S:  # kabar palang menutup tidak sampai; jangan mentok di "1 detik lagi"
-            return None
-        return {"value": f"{min(OPEN_WINDOW_S, max(1, math.ceil(OPEN_WINDOW_S - held))):.0f}", "label": "detik lagi palang menutup"}
+    """Satu-satunya angka waktu di papan: berapa lama lagi alarm, atau sudah berapa lama."""
     if state == "WARNING" and violation < ZONE_ALARM_S:
         return {"value": f"{math.ceil(ZONE_ALARM_S - violation)}", "label": "detik lagi alarm"}
     if state in ("WARNING", "ALARM") and violation:
