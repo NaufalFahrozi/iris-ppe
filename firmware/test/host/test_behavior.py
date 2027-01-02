@@ -562,6 +562,33 @@ def test_dark(exe):
     ])
 
 
+def test_beep_codes(exe):
+    """Tiap pelanggaran punya kode bunyi sendiri."""
+    def sound(s, a, b):
+        edges = [(int(m[1]), int(m[2])) for x in run(exe, s.text(b)) if (m := re.match(r"(\d+) GPIO 23=(\d)$", x)) and int(m[1]) >= a]
+        return [(t, edges[i + 1][0] - t) for i, (t, v) in enumerate(edges[:-1]) if v == 1]
+
+    def cycle(beeps, start, length):
+        return [round(d, -1) for t, d in beeps if start <= t < start + length]
+
+    gate = lambda cls: Scenario().cls(4000, 6000, "KOSONG").cls(6000, 12000, cls)
+    helm, vest, none = (sound(gate(c), 6000, 12000) for c in ("TANPA_HELM", "TANPA_ROMPI", "TANPA_APD"))
+    enter = sound(gate("PATUH"), 6000, 12000)
+    swap = sound(Scenario().cls(4000, 6000, "KOSONG").cls(6000, 7000, "TANPA_HELM").cls(7000, 12000, "TANPA_ROMPI"), 7000, 12000)
+    alarm = sound(Scenario(ZONE).cls(4000, 20000, "TANPA_HELM", violation0=0), 4000, 16000)
+    quiet = sound(gate("TANPA_ROMPI").press(8000, "reset"), 8200, 12000)
+    near = lambda got, want: len(got) == len(want) and all(abs(g - w) <= 20 for g, w in zip(got, want))
+    return report("kode bunyi", [
+        ("tanpa helm: 2 bip pendek", near(cycle(helm, 6000, 1500), [120] * 2), helm[:4]),
+        ("tanpa rompi: 3 bip pendek", near(cycle(vest, 6000, 1700), [120] * 3), vest[:5]),
+        ("tanpa helm dan rompi: bip panjang", near(cycle(none, 6000, 1900), [700] * 2), none[:3]),
+        ("masuk: satu bip, tidak berulang", near([d for _, d in enter], [120]), enter),
+        ("berganti pelanggaran: kode baru mulai dari awal", near(cycle(swap, 7000, 1700), [120] * 3), swap[:4]),
+        ("alarm zona: cepat tanpa jeda", len(alarm) > 10 and near([d for _, d in alarm[:10]], [100] * 10), alarm[:3]),
+        ("RESET mendiamkan", quiet == [], quiet),
+    ])
+
+
 # ---------- Firmware rakitan fisik: layar pekerja, tanpa mode TEST ----------
 def matrix_word(columns) -> dict:
     """Kata -> gambar 32x8, dihitung terpisah dari firmware dari tabel huruf yang sama."""
@@ -679,7 +706,7 @@ def main(exe, local_exe=None, board_exe=None, direct_exe=None, oled_exe=None) ->
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)
-    bad += test_people_unsure(exe) + test_review_v2(exe) + test_review_v3(exe) + test_dark(exe)
+    bad += test_people_unsure(exe) + test_review_v2(exe) + test_review_v3(exe) + test_dark(exe) + test_beep_codes(exe)
     if local_exe:
         bad += test_brokers(local_exe)
     if board_exe:

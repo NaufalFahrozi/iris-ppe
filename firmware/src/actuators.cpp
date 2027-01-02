@@ -48,12 +48,33 @@ static void updateLeds() {
   }
 }
 
-// Pola buzzer: bip singkat saat GRANTED, bip berulang saat DENIED/ALARM (kecuali di-ack)
+// `count` bip pendek lalu jeda 1 detik, berulang
+static bool shortBeeps(unsigned long t, int count) {
+  constexpr unsigned long BEEP_MS = 120, SLOT_MS = 260;
+  t %= count * SLOT_MS + 1000;
+  return t < count * SLOT_MS && t % SLOT_MS < BEEP_MS;
+}
+
+// Kode bunyi, supaya pekerja tahu salahnya apa tanpa melihat layar. RESET mendiamkan semuanya kecuali bip masuk.
 static void updateBuzzer() {
-  unsigned long t = millis() - app.stateSince;
+  static const ClassRule* lastRule = nullptr;
+  static unsigned long lastStateSince = 0, patternSince = 0;
+  const ClassRule& rule = currentRule();
+  if (&rule != lastRule || app.stateSince != lastStateSince) {  // pelanggaran berganti: kodenya mulai dari awal
+    lastRule = &rule;
+    lastStateSince = app.stateSince;
+    patternSince = millis();
+  }
+  unsigned long t = millis() - patternSince;
   bool on = false;
-  if (app.state == State::GRANTED) on = t < 120;
-  else if ((app.state == State::DENIED || app.state == State::ALARM) && !app.alarmAcked) on = (t % 500) < 250;
+  if (app.state == State::GRANTED) on = millis() - app.stateSince < 120;
+  else if (app.alarmAcked) on = false;
+  else if (app.state == State::ALARM) on = (millis() - app.stateSince) % 200 < 100;     // zona: cepat tanpa jeda
+  else if (app.state == State::DENIED) {
+    if (rule.missingHelmet && !rule.missingVest) on = shortBeeps(t, 2);
+    else if (rule.missingVest && !rule.missingHelmet) on = shortBeeps(t, 3);
+    else on = t % 1000 < 700;                                  // tanpa keduanya, atau kelas tidak dikenal
+  }
   buzzerTone(on);
 }
 
