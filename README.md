@@ -407,6 +407,7 @@ satu ada di [`stage3-hardware/`](stage3-hardware/).
 | [`stage3-hardware/`](stage3-hardware/) | tes komponen dan data mentah uji zona |
 | [`data/ppe-clf/`](data/ppe-clf/) | dataset classifier: angka saja, tanpa gambar atau wajah |
 | [`docs/`](docs/) | desain, log uji, dan panduan |
+| [`extras/matrix-art/`](extras/matrix-art/) | Easter egg: isi LED matrix waktu kami istirahat |
 
 Setiap *push* menjalankan tes vision, classifier, dan dashboard, mem-build firmware untuk empat target, lalu mengirimi
 firmware pesan malformed di ESP32 virtual. Yang butuh kamera, WiFi, dan alat asli diuji manual. Semua hasilnya, termasuk
