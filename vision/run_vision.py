@@ -31,9 +31,11 @@ from camera import LatestFrame, shown_source, webcam_opener
 from compliance import HEAD, HELMET, PERSON, VEST, Box, ComplianceTracker, LostViolators, assign_ppe, in_roi
 from explain import ExplainPublisher
 from features import CLASSES, MIN_LIGHT, DarkGuard, cls_from_ppe, frame_brightness, helmet_is_bright, person_features, ppe_from_cls
+from helmet_type import DEFAULT_FILE as HELMET_TYPE, HelmetType
 from latency import TraceLog
 from ppe_classifier import DEFAULT_MODEL, DatasetLogger, PpeClassifier, ProbSmoother, node_prediction
 from preview_server import open_preview
+from record_plan import RecordPlan
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / "iris-best.pt"
 OWN_FRAMES = Path(__file__).resolve().parents[1] / "datasets" / "iris-sendiri"
@@ -103,6 +105,9 @@ def main() -> None:
     # karena helm gelap di video uji confidence-nya 0,3-0,4 dan voting 1 s meredam deteksi palsu
     ap.add_argument("--conf-vest", type=float, default=0.4)
     ap.add_argument("--helmet-bright", type=float, default=0.7, help="helm harus seterang ini dibanding rata-rata gambar; 0 = mati")
+    ap.add_argument("--helmet-type", type=Path, default=HELMET_TYPE,
+                    help="pembeda helm proyek dan helm motor; jika file tidak ada, semua helm dihitung sebagai APD")
+    ap.add_argument("--any-helmet", action="store_true", help="matikan pembeda itu (pembanding)")
     ap.add_argument("--min-light", type=float, default=MIN_LIGHT,
                     help="palang ditahan selama brightness gambar (0..1) di bawah ini; 0 = mati, palang mengikuti hasil kamera saja")
     ap.add_argument("--exposure", type=float, default=None,
@@ -124,6 +129,8 @@ def main() -> None:
     ap.add_argument("--label", choices=CLASSES, default=None, help="label awal rekaman (bisa diganti tombol 1-4)")
     ap.add_argument("--session", default=None, help="nama sesi rekaman (default: <node>-<tanggal-jam>)")
     ap.add_argument("--persons", default="", help="kode orang yang direkam bergiliran, mis. C,D,E (tombol p = ganti orang)")
+    ap.add_argument("--plan", type=int, nargs="?", const=1, default=None, metavar="LANGKAH",
+                    help="rekaman dipandu di layar: SPASI = mulai, label dan waktunya diatur sendiri; angka = mulai dari langkah itu")
     ap.add_argument("--save-frames", action="store_true",
                     help="saat merekam, simpan juga foto mentah 1 per detik ke datasets/iris-sendiri/ (tidak ikut git); minta izin orangnya")
     ap.add_argument("--log-rate", type=float, default=4.0, help="maks. baris per detik saat merekam")
@@ -132,6 +139,8 @@ def main() -> None:
     ap.add_argument("--supervised", action="store_true",
                     help="dipakai dashboard: lapor keadaan kamera di stdout dan berhenti saat stdin ditutup")
     args = ap.parse_args()
+    if args.plan and not (args.show and args.log_csv and args.persons and args.save_frames):
+        ap.error("--plan butuh --show, --log-csv, --persons, dan --save-frames")
     boss = cameras.Supervised() if args.supervised else None
     source, is_camera = cameras.parse_source(args.source)  # dulu, supaya nama yang salah ketahuan sebelum model dimuat
     if not args.no_mqtt:
@@ -143,6 +152,10 @@ def main() -> None:
     if not args.no_classifier and args.classifier.exists():
         clf = PpeClassifier(args.classifier)
     model_name = clf.name if clf else "rule"
+    kind = HelmetType(args.helmet_type) if not args.any_helmet and args.helmet_type.exists() else None
+    if not kind and not args.any_helmet:
+        print(f"[VISION] {args.helmet_type.name} belum ada, helm motor ikut dihitung sebagai APD "
+              "(buat dengan training/build_helmet_type.py)", flush=True)
     smoother = ProbSmoother()
     logger = None
     if args.log_csv:
@@ -157,10 +170,11 @@ def main() -> None:
     explain = ExplainPublisher(clf, args.node)
     if logger and args.persons:
         logger.set_persons(args.persons.split(","))
+    plan = RecordPlan(logger.persons, logger, args.plan) if args.plan else None
     tracker, lost, guard = ComplianceTracker(), LostViolators(), DarkGuard(args.min_light)
     preview = open_preview(args.node, args.preview_port)
     print(f"[VISION] weights={args.weights.name} source={shown_source(args.source)} node={args.node} roi={roi} "
-          f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name}", flush=True)
+          f"mqtt={'off' if client is None else iris_mqtt.HOST} classifier={model_name} jenis-helm={'on' if kind else 'off'}", flush=True)
 
     fps, last_pub, last_hb, last_log, frames = 0.0, 0.0, 0.0, time.time(), 0
     last_change = None  # keputusan terakhir yang dikirim
@@ -215,6 +229,7 @@ def main() -> None:
         gray = cv2.cvtColor(res.orig_img, cv2.COLOR_BGR2GRAY)
         helmets = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HELMET and c >= args.conf_helmet]
         helmets = [b for b in helmets if helmet_is_bright(gray, b, args.helmet_bright)]
+        helmets, other_helmets = kind.keep(res.orig_img, persons, helmets, now) if kind else (helmets, [])
         vests = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == VEST and c >= args.conf_vest]
         heads = [Box(*b, c) for k, b, c in zip(cls, xyxy, confs) if k == HEAD and c >= args.conf]
 
@@ -251,6 +266,8 @@ def main() -> None:
         payload["frame_brightness"] = light
         if guard.update(light, now):
             payload["dark"] = True  # orang bisa tidak terbaca sama sekali, jadi ESP32 menahan izin baru
+        if plan:
+            plan.step(now)
         if logger:
             logger.log(now, [(tid, f, r["helmet"], r["vest"])
                              for (tid, _), f, r, ok in zip(persons, feats, rule, inside) if ok], light)
@@ -286,7 +303,10 @@ def main() -> None:
             preview.update(res.orig_img, preview_marks(persons, states, inside, w, h))
         if args.show or (args.debug_dir and frames % args.debug_every == 0):
             items = [("helm", b, (0, 220, 255)) for b in helmets] + [("rompi", b, (255, 160, 0)) for b in vests]
-            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, logger, light, items)
+            items += [("bukan helm proyek", b, (0, 0, 230)) for b in other_helmets]
+            vis = draw(res.orig_img.copy(), persons, states, inside, roi, fps, None if plan else logger, light, items)
+            if plan:
+                vis = plan.draw(vis, now)
             if args.debug_dir and frames % args.debug_every == 0:
                 args.debug_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(args.debug_dir / f"frame_{frames:05d}.jpg"), vis)
@@ -295,7 +315,9 @@ def main() -> None:
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord("q"):
                     break
-                if logger and key in LABEL_KEYS:
+                if plan:
+                    plan.key(key, now)
+                elif logger and key in LABEL_KEYS:
                     logger.set_label(LABEL_KEYS[key])
                 elif logger and key == ord("0"):
                     logger.set_label(None)

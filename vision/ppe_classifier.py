@@ -83,7 +83,7 @@ class DatasetLogger:
                  single_person_only: bool = True, frames_dir: Path | None = None):
         self.path, self.session, self.node = path, session, node
         self.rate_hz, self.single_person_only = rate_hz, single_person_only
-        self.segment, self.rows, self.label = 0, 0, None
+        self.segment, self.rows, self.label, self.photo_only = 0, 0, None, False
         self.last_write = 0.0
         self.frames_dir, self.last_frame, self.frames = frames_dir, 0.0, 0
         self.persons, self.person = [], ""
@@ -102,11 +102,22 @@ class DatasetLogger:
     def set_label(self, label: str | None) -> None:
         if label is not None and label not in CLASSES:
             raise ValueError(f"label harus salah satu dari {CLASSES}")
+        self.photo_only = False
         if label != self.label:
             self.label = label
             if label is not None:
                 self.segment += 1
             print(f"[DATA] label = {label or 'JEDA (tidak merekam)'} segmen {self.segment}", flush=True)
+
+    def start(self, person: str, label: str, photo_only: bool = False) -> None:
+        """Satu segmen dari record_plan.py. photo_only: simpan foto saja, tanpa baris CSV, jadi `label` boleh di luar CLASSES."""
+        self.person = person
+        if photo_only:
+            self.segment += 1
+            self.label, self.photo_only = label, True
+            print(f"[DATA] foto {label} orang {person} segmen {self.segment}", flush=True)
+        else:
+            self.set_label(label)
 
     def set_persons(self, persons: list[str]) -> None:
         """Daftar kode orang; yang pertama langsung aktif."""
@@ -125,7 +136,7 @@ class DatasetLogger:
 
     def log(self, now: float, people: list[tuple[int, dict, bool, bool]], frame_brightness: float | None = None) -> int:
         """people = [(track_id, fitur, helm_rule, rompi_rule), ...] untuk orang di ROI. Return jumlah baris ditulis."""
-        if self.label is None or not people or now - self.last_write < 1 / self.rate_hz:
+        if self.label is None or self.photo_only or not people or now - self.last_write < 1 / self.rate_hz:
             return 0
         if self.single_person_only and len(people) != 1:
             return 0  # label sesi berlaku untuk satu orang; frame dengan >1 orang dilewati agar label tidak salah

@@ -31,6 +31,8 @@ jobs:
       - run: python vision/test_compliance.py
       - run: python vision/test_cameras.py
       - run: python vision/test_features.py
+      - run: python vision/test_helmet_type.py
+      - run: python vision/test_record_plan.py
       - run: python vision/test_explain.py
       - run: python vision/test_ppe_models.py
       - run: python vision/test_latency.py
