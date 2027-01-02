@@ -257,7 +257,7 @@ def gate(theme, tall=False):
         dict(say="Tidak ada siapa-siapa", person=None, route=top + ["a-no", "open", "b-no", "sure", "c-yes", "who", "d-no", "ready", "bus", "end"]),
     ]
     c = Flow(theme, 760 if tall else 1180, 1626 if tall else 1370, "Flowchart 2: aturan gerbang", "ESP32 memutuskan palang dibuka, ditutup, atau ditahan. Lima keadaan bergantian menyala: "
-             "helm ditenteng ditolak; helm dan rompi lengkap boleh masuk; palang tetap terbuka paling lama 5 detik; gambar gelap ditahan; area kosong siap.", stories)
+             "helm ditenteng ditolak; helm dan rompi lengkap boleh masuk; palang tetap terbuka selama orangnya lengkap dan masih ada; gambar gelap ditahan; area kosong siap.", stories)
     c.header("Di depan gerbang")
     if tall:
         return gate_tall(c)
@@ -265,7 +265,7 @@ def gate(theme, tall=False):
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 370, 116, "Ada yang", "kurang APD?")
     c.node("open", "ask", x, 500, 370, 116, "Palang sedang", "terbuka?")
-    c.node("still", "ask", m, 500, 336, 160, "Belum 5 detik,", "orangnya tidak hilang", "lebih dari 1 detik?", size=20)
+    c.node("still", "ask", m, 500, 336, 160, "Orang hilang < 1 detik,", "dan kamera ragu", "< 3 detik?", size=20)
     c.node("shut", "do", m, 654, 250, 66, "Tutup palang,", "mulai jeda 2 detik", size=20)
     c.node("sure", "ask", x, 780, 416, 162, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=21)
     c.node("who", "ask", x, 966, 370, 116, "Ada orang dan", "semuanya patuh?")
@@ -312,7 +312,7 @@ def zone(theme, tall=False):
     x, m, r = 238, 620, 988
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 330, 116, "Ada yang", "kurang APD?")
-    c.node("gone", "ask", m, 326, 332, 160, "Sedang peringatan", "atau alarm, orangnya", "hilang < 2 detik?", size=20)
+    c.node("gone", "ask", m, 326, 332, 160, "Sedang peringatan", "atau alarm, pelanggar", "hilang < 2 detik?", size=20)
     c.node("keep", "do", m, 476, 250, 56, "Pertahankan statusnya", size=20)
     c.node("bare", "ask", x, 560, 400, 132, "Tanpa helm dan rompi", "selama 1 detik?", size=21)
     c.node("long", "ask", x, 738, 420, 140, "Sedang alarm, atau", "kurang APD 8 detik?")
@@ -345,7 +345,7 @@ def gate_tall(c):
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 340, 116, "Ada yang", "kurang APD?")
     c.node("open", "ask", x, 540, 340, 116, "Palang sedang", "terbuka?")
-    c.node("still", "ask", r, 540, 250, 214, "Belum 5 detik,", "orangnya tidak", "hilang lebih dari", "1 detik?", size=18)
+    c.node("still", "ask", r, 540, 250, 214, "Orang hilang", "< 1 detik, dan", "kamera ragu", "< 3 detik?", size=18)
     c.node("shut", "do", r, 862, 218, 66, "Tutup palang,", "mulai jeda 2 detik", size=20)
     c.node("sure", "ask", x, 1000, 356, 170, "Pesan masih baru,", "gambar terang, semua", "orang sudah dinilai?", size=19)
     c.node("who", "ask", x, 1186, 340, 116, "Ada orang dan", "semuanya patuh?", size=21)
@@ -378,7 +378,7 @@ def zone_tall(c):
     x, r, left = 215, 590, 469
     c.node("start", "end", x, 204, 330, 52, "*Pesan terbaru dari laptop", size=21)
     c.node("short", "ask", x, 326, 330, 116, "Ada yang", "kurang APD?")
-    c.node("gone", "ask", r, 326, 280, 204, "Sedang alarm", "atau peringatan,", "orangnya hilang", "< 2 detik?", size=19)
+    c.node("gone", "ask", r, 326, 280, 204, "Sedang alarm", "atau peringatan,", "pelanggar hilang", "< 2 detik?", size=19)
     c.node("keep", "do", r, 690, 236, 56, "Pertahankan statusnya", size=20)
     c.node("bare", "ask", x, 640, 370, 140, "Tanpa helm dan rompi", "selama 1 detik?", size=19)
     c.node("long", "ask", x, 848, 370, 150, "Sedang alarm, atau", "kurang APD 8 detik?", size=19)

@@ -179,7 +179,7 @@ kata yang sama dengan yang dilihat pekerja.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-gerbang-tall-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/assets/readme/aturan-gerbang-tall-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/aturan-gerbang-dark.svg">
-  <img src="docs/assets/readme/aturan-gerbang-light.svg" width="100%" alt="Flowchart 2, aturan gerbang. Ada yang kurang APD: ditolak. Palang terbuka: tetap terbuka paling lama 5 detik selama orangnya tidak hilang lebih dari 1 detik. Data lama, gambar gelap, atau ada orang yang belum dinilai: tunggu. Tidak ada orang: siap. Semua patuh dan jeda 2 detik lewat: masuk.">
+  <img src="docs/assets/readme/aturan-gerbang-light.svg" width="100%" alt="Flowchart 2, aturan gerbang. Ada yang kurang APD: ditolak. Palang terbuka: tetap terbuka selama orangnya lengkap dan tidak hilang lebih dari 1 detik. Data lama, gambar gelap, atau ada orang yang belum dinilai: tunggu. Tidak ada orang: siap. Semua patuh dan jeda 2 detik lewat: masuk.">
 </picture>
 </details>
 
