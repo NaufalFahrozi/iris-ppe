@@ -218,8 +218,10 @@ stateDiagram-v2
 | `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
 | `IDLE` | tertutup | — | — | "SIAP", "TUNGGU" selama izin ditahan, atau "TUNGGU / Gambar gelap / Nyalakan lampu" (layar pekerja: LAMPU) |
 | `GRANTED` | **terbuka** selama semua orang patuh dan masih ada | hijau | 1 bip pendek | "MASUK" |
-| `DENIED` | tertutup | merah | bip berulang (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
+| `DENIED` | tertutup | merah | kode bunyi per pelanggaran (bisa di-ack `RESET`) | "DITOLAK" + APD yang kurang |
 
+- **Kode bunyi di gerbang** (usulan Christian, 2 Januari 2027): tanpa helm 2 bip pendek lalu jeda, tanpa rompi 3 bip pendek
+  lalu jeda, tanpa keduanya bip panjang. Kalau beberapa orang melanggar, kodenya mengikuti orang yang paling parah.
 - Palang terbuka hanya jika **semua** orang di ROI patuh. Satu pelanggar → `DENIED`.
 - Palang tetap terbuka selama orangnya patuh dan masih ada, lalu menutup 1 detik setelah area kosong (sejak 2 Januari
   2027). Sebelumnya palang menutup setelah 5 detik dan membuka lagi 2 detik kemudian kalau orangnya masih berdiri di situ.
@@ -272,7 +274,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `NORMAL` | hijau; padam selama gambar terlalu gelap | — | "AMAN" + jumlah orang (juga selama pelanggaran < `WARN_S`), atau "GELAP / Nyalakan lampu" | — |
 | `WARNING` | kuning | — | "AWAS" + APD yang kurang + durasi | `warning` |
-| `ALARM` | merah | bip berulang (bisa di-ack `RESET`) | "ALARM!" + APD yang kurang + durasi | `alarm` |
+| `ALARM` | merah | bip cepat tanpa jeda (bisa di-ack `RESET`) | "ALARM!" + APD yang kurang + durasi | `alarm` |
 | `FAULT` | kuning berkedip | — | "OFFLINE" | `fault` |
 
 Durasi pelanggaran: utamakan `violation_s` per orang dari server (berbasis tracking ID); jika tidak ada, ESP32

@@ -504,7 +504,8 @@ def _device(zone, node, state, status, now, sim=False, pred=None):
         return {"known": False, "age": None if age is None or age > 3000 else f"Status terakhir {age:.0f} detik lalu"}
     leds = {"GRANTED": "green", "NORMAL": "green", "WARNING": "yellow", "FAULT": "yellow", "DENIED": "red",
             "ALARM": "red"}
-    buzzer = {"GRANTED": "Satu bip", "DENIED": "Bip berulang", "ALARM": "Bip berulang"}
+    buzzer = {"GRANTED": "Satu bip", "ALARM": "Bip cepat terus",
+              "DENIED": {"TANPA_HELM": "2 bip, jeda", "TANPA_ROMPI": "3 bip, jeda"}.get(str(status.get("cls") or "").upper(), "Bip panjang")}
     conf = status.get("conf")
     received = class_label(str(status.get("cls") or "").upper())
     return {"known": True, "state": state, "led": None if state == "NORMAL" and status.get("dark") is True else leds.get(state), "blink": state == "FAULT",

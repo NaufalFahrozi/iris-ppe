@@ -609,6 +609,15 @@ di depan kamera. Aturannya diganti: palang terbuka selama orangnya patuh dan mas
 | N3 | Semua uji perilaku `run_host.py`, dan pembanding Stage 3 dengan batas 5 detik dinyalakan | Semua lulus; 282 skenario sama persis dengan `a82e9d9` | Lulus di laptop |
 | N4 | ESP32 restart sendiri sekali saat menyambung (17.44, `assert failed: udp_new_ip_type`) | Backtrace: pencarian nama server NTP yang belum selesai bertabrakan dengan pencarian nama broker. Server NTP kini ditulis sebagai alamat IP | Diperbaiki, **belum terbukti di board** |
 
+## Stage 4 — Kode bunyi dan sumber daya (2 Januari 2027)
+
+| ID | Test Case | Actual Result | Status |
+|---|---|---|---|
+| N5 | Kode bunyi: 2 bip tanpa helm, 3 bip tanpa rompi, bip panjang tanpa keduanya, satu bip masuk, bip cepat untuk alarm zona | 7 dari 7 pemeriksaan di `run_host.py` | Lulus di laptop, **belum diuji di board** |
+| N6 | Rakitan asli, daya dari USB laptop, 18.02–18.08 | 25 gerakan palang, sambungan putus 8 kali, semuanya paling lama 2 detik setelah palang bergerak. Serial sempat mencatat `Brownout detector was triggered` | Gagal: daya kurang |
+| N7 | Rakitan asli, daya dari power bank, kabel USB sama | Masih putus | Gagal |
+| N8 | Rakitan asli, daya dari kepala charger HP, kabel USB sama, 18.12–18.16 | 40 gerakan palang, tidak pernah putus | Lulus |
+
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
 **Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan

@@ -205,8 +205,8 @@ Di firmware tidak ada tumpukan `if-else` soal APD. ESP32 mencari kelas yang dite
 |---|---|---|
 | `KOSONG` | palang tertutup | aman |
 | `PATUH` | palang naik, LED hijau, satu bip | aman, LED hijau |
-| `TANPA_HELM`, `TANPA_ROMPI` | ditolak, LED merah, buzzer | peringatan di detik ke-3, alarm di detik ke-8 |
-| `TANPA_APD` | ditolak, LED merah, buzzer | alarm setelah 1 detik |
+| `TANPA_HELM`, `TANPA_ROMPI` | ditolak, LED merah, 2 bip untuk helm, 3 bip untuk rompi | peringatan di detik ke-3, alarm di detik ke-8 |
+| `TANPA_APD` | ditolak, LED merah, bip panjang | alarm setelah 1 detik |
 | kelas yang tidak dikenal | ditolak | diperlakukan seperti `TANPA_APD` |
 
 Di Stage 2, "helm dipakai" ditentukan aturan manual: tepi atas helm harus berada di 20% teratas bounding box orang. Sejak Stage 3
