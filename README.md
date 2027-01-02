@@ -302,6 +302,7 @@ Cerita lainnya, termasuk laptop yang mati di tengah training, ada di [docs/pelaj
 - Classifier baru belajar dari dua orang di satu lokasi.
 - Helm gelap bisa ditolak. Rambut gelap pernah terbaca sebagai helm, jadi IRIS sekarang cuma menerima helm yang terang.
   Pengaman ini bisa dimatikan dengan `--helmet-bright 0`, dan helm gelap sendiri belum diuji.
+- Helm motor sekarang ditolak, tapi baru diuji dengan satu helm motor hitam dan satu orang. Warna dan bentuk lain belum.
 - Akurasi masih dipengaruhi cahaya, sudut kamera, dan orang yang saling menutupi. Orang yang menempel di belakang orang
   lain (*tailgating*) belum sepenuhnya tertangkap.
 - Satu laptop melayani semua titik. Kalau laptopnya mati, gerbang mengunci diri. Tapi kalau listrik alatnya yang
@@ -339,10 +340,13 @@ curl.exe -L -o models/iris-best.pt https://github.com/naufalfahrozi/iris-ppe/rel
 
 # 3. classifier, dilatih dari data di repo ini (sekitar setengah menit)
 .venv\Scripts\python training/train_classifier.py
+
+# 4. pembeda helm proyek dan helm motor, mengunduh bobot CLIP dari OpenAI (354 MB)
+.venv\Scripts\python training/build_helmet_type.py
 ```
 
 Langkah 3 menghasilkan `models/ppe-clf.joblib`, model yang sama dengan F1 0,790 di atas. Tanpa file itu sistem kembali ke
-aturan manual.
+aturan manual. Tanpa langkah 4 helm motor ikut dihitung sebagai APD.
 
 Klik dua kali **`start-iris.bat`**, pilih nomor 4, lalu tekan **Kamera dan data** di kanan atas dashboard. Di situ tiap titik
 dipilihkan kameranya sendiri, misalnya webcam untuk gerbang dan HP untuk zona. GPU NVIDIA sangat membantu; tanpa itu tetap

@@ -91,7 +91,7 @@ Panduan rekam data untuk tim: `docs/panduan-rekam-dataset.md`. Ringkasnya:
 .venv\Scripts\python training/train_classifier.py --leave-one-out person       # bergiliran; juga: segment, session
 ```
 
-Kode orang dibaca dari kolom `person` (rekam dengan `run_vision.py --persons C,D,E,F`). Rekaman lama tidak punya kolom
+Kode orang dibaca dari kolom `person` (rekam dengan `run_vision.py --persons C,D,E,F --plan`, dipandu di layar). Rekaman lama tidak punya kolom
 itu, jadi dibaca dari `data/ppe-clf/segment_person.csv`: 15 segmen jelas orangnya, 13 lagi hanya diketahui "A atau B".
 Skrip menolak jalan kalau segmen yang tidak jelas itu bisa saja milik orang yang diuji; tambahkan `--mapped-only` untuk
 membuangnya, atau lengkapi file-nya kalau ada yang ingat.
@@ -117,3 +117,8 @@ kelas: `docs/design.md` bagian 7.
 
 SH17 Dataset, CC BY-NC-SA 4.0. H. M. Ahmad and A. Rahimi, arXiv:2407.04590, 2024.
 Ultralytics Construction-PPE Dataset, AGPL-3.0. https://docs.ultralytics.com/datasets/detect/construction-ppe/
+
+## 4. Pembeda helm proyek dan helm motor (stage 4)
+
+Tidak dilatih. `training/build_helmet_type.py` mengambil bagian gambar CLIP ViT-B/32 (OpenAI, lisensi MIT) dan menyimpan dua
+kelompok kalimat sebagai vektor ke `models/helmet-type.pt` (168 MB, tidak di-commit). Hasil ujinya di `docs/testing-log.md`.

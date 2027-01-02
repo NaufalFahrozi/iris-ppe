@@ -661,7 +661,7 @@ Temuan di luar daftar:
 
 | ID | Yang terjadi | Jam | Status | Tindak lanjut |
 |---|---|---|---|---|
-| N9 | Helm motor half-face hitam dan rompi: 159 dari 174 pesan dinilai `PATUH`. Confidence-nya (median 0,75) malah lebih tinggi dari helm proyek (0,54), jadi menaikkan threshold tidak menolong | 20.44 | Gagal | Model tidak pernah diajari jenis helm. Butuh pembeda tersendiri |
+| N9 | Helm motor half-face hitam dan rompi: 159 dari 174 pesan dinilai `PATUH`. Confidence-nya (median 0,75) malah lebih tinggi dari helm proyek (0,54), jadi menaikkan threshold tidak menolong | 20.44 | Diperbaiki, **belum diuji ulang di depan kamera** | Model tidak pernah diajari jenis helm. Sekarang ada pembeda tersendiri, hasilnya di bagian berikutnya |
 | N10 | Zona, dua orang di kamera. Yang melanggar hilang dari deteksi 0,3–1,6 detik sementara yang patuh tetap terlihat: alarm selesai lalu menyala lagi, 5 kali dalam 10 detik | 20.40 | Diperbaiki, **belum diuji di board** | Penahan 2 detik dulu cuma berlaku kalau kamera kosong. Urutan aslinya sekarang jadi uji tetap di `run_host.py`: alarm menyala sekali dan selesai sekali |
 
 Menyusul:
@@ -693,3 +693,24 @@ Dulu modenya ditentukan kabel `ROLE`, jadi harus mencabut kabel di breadboard. S
 | M4 | Perintah yang sama berulang, dan enam isi pesan yang salah | Tidak memutus sambungan dan tidak menulis flash | Lulus di laptop |
 | M5 | ESP32 virtual, broker publik, dan dashboard di browser | Titik baru melapor 2,5 detik setelah diklik ke zona, 4,2 detik saat kembali | Lulus di laptop |
 | M6 | Kamera yang dinyalakan dari dashboard ikut pindah | Kamera lama dilepas dulu, lalu dibuka di titik baru | Lulus dengan proses kamera tiruan |
+
+## Stage 4 — Membedakan helm proyek dan helm motor (2 Januari 2027)
+
+Temuan N9: helm motor diterima sebagai APD. Cara kerja pembedanya ada di `docs/design.md` bagian 4.1. Semua angka di bawah
+dari rekaman malam itu (satu orang, ruangan redup), dijalankan lewat `run_vision.py` utuh dengan jam mengikuti rekaman.
+
+| ID | Rekaman | Tanpa pembeda | Dengan pembeda | Status |
+|---|---|---|---|---|
+| J1h | Helm motor half-face hitam dan rompi, 349 gambar (70 detik) | `PATUH` 298, palang boleh terbuka di 287 gambar | `PATUH` 0, `TANPA_HELM` 332, palang tidak pernah boleh terbuka | Lulus di rekaman |
+| J2h | Helm proyek putih dan rompi, 348 gambar (70 detik), termasuk menoleh dan berputar | `PATUH` 216, `TANPA_HELM` 100, `TANPA_APD` 20, `TANPA_ROMPI` 6, `KOSONG` 6 | Sama persis | Pembeda tidak menambah kesalahan. Kesalahan yang 126 itu sudah ada sebelumnya |
+
+| Per gambar, sebelum dirata-rata | Nilai |
+|---|---|
+| Helm motor yang ditolak | 328 dari 352 potongan |
+| Helm proyek kami yang salah ditolak | 1 dari 348 potongan |
+| Helm di empat dataset publik yang ditolak | ±5% dari 1.773, karena batasnya memang diambil di situ. Sebagian memang helm motor, sepeda, atau pemadam yang dilabeli helm |
+| Waktu | ±11 ms per helm di RTX 4050, paling sering 7 kali per detik per orang |
+
+**Yang belum terbukti:** baru satu helm motor (hitam) dan satu orang. Helm motor putih atau berwarna, helm sepeda, dan topi
+belum diuji. Helm proyek berwarna gelap di dataset publik paling sering salah ditolak (21 dari 77 di batas 0,5).
+Pengaruhnya ke FPS dengan kamera langsung juga belum diukur.

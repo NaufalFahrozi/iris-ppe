@@ -248,6 +248,12 @@ stateDiagram-v2
 - **Helm harus terang.** Rambut gelap dari belakang kadang terbaca sebagai helm. Bounding box helm yang separuh atasnya lebih
   gelap dari 0,7 kali rata-rata gambar dibuang (`--helmet-bright`, `helmet_is_bright` di `vision/features.py`). Ini cocok
   untuk helm putih atau terang. Kalau helmnya gelap, isi `0`.
+- **Helm harus helm proyek** (`vision/helmet_type.py`). YOLO tidak diajari jenis helm, jadi helm motor pun terbaca sebagai
+  helm. Tiap helm yang ditemukan dipotong, lalu CLIP ViT-B/32 membandingkannya dengan dua kelompok kalimat: helm proyek dan
+  helm motor. Nilainya dirata-rata 1 detik per orang; di bawah 0,6 helmnya dibuang dan orangnya terbaca tanpa helm.
+  Tidak ada training. Batas 0,6 diambil dari helm di dataset publik, bukan dari rekaman yang dipakai menguji. Filenya
+  `models/helmet-type.pt`, dibuat `training/build_helmet_type.py`; tanpa file itu semua helm dihitung sebagai APD dan
+  vision menulis peringatan. `--any-helmet` mematikannya.
 - **Pelanggar yang hilang sekejap tetap dihitung.** Pelanggar yang bounding box-nya lenyap dari deteksi masih dianggap di tempat
   selama 1 detik (`LOST_HOLD_S` di `vision/compliance.py`). Tanpa itu, satu frame yang meleset cukup membuat sisa
   rombongan terbaca patuh dan palang mulai membuka.

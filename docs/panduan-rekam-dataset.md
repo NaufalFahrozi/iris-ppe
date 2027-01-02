@@ -7,38 +7,46 @@ Untuk Stage 4, ikuti dulu [Sesi Stage 4](#sesi-stage-4-orang-baru) di bawah. Per
 
 ## Sesi Stage 4: orang baru
 
-Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah contoh yang paling sering salah
-(`docs/assets/classifier-stage4/README.md`).
+Tujuannya menguji model ke orang yang belum pernah dilihatnya, dan menambah contoh yang paling sering salah: orang yang
+berputar, rompi yang cuma disampirkan, ruangan redup, dan helm motor.
 
 **Siapa:** 4 orang yang belum pernah direkam, kode `C`, `D`, `E`, `F` (aktor lama `A` dan `B`; pakai kode, bukan nama).
 Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk test set. Kalau bisa, rekam mereka di tempat lain.
 
+**Bawa:** helm proyek, rompi, satu topi biasa, dan helm motor sebanyak mungkin yang warnanya beda. Yang paling dicari helm motor
+**putih atau berwarna**, karena yang hitam sudah ada.
+
+**Minta izin dulu ke orang yang direkam.** Foto mentah 1 per detik ikut disimpan ke `datasets/iris-sendiri/` dan wajahnya
+kelihatan. Foto itu tidak ikut git; jangan ditaruh di folder Drive tim. Yang keberatan tidak usah direkam.
+
 ```
-.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --log-csv data/ppe-clf/raw/sesi3.csv
+.venv\Scripts\python vision/run_vision.py --source "JETE-W7" --node gate1 --show --no-mqtt --persons C,D,E,F --save-frames --plan --log-csv data/ppe-clf/raw/sesi3.csv
 ```
 
-`--save-frames` ikut menyimpan foto mentah 1 per detik ke `datasets/iris-sendiri/`, untuk mengecek di mana YOLO meleset
-dan, kalau perlu, melatihnya lagi. **Minta izin dulu ke orang yang direkam**, karena wajahnya kelihatan. Foto itu tidak
-ikut git; jangan ditaruh di folder Drive tim. Kalau ada yang keberatan, jalankan tanpa opsi ini.
+Layar menulis siapa yang maju, pakai apa, dan harus bergerak bagaimana. Operator cuma menekan **SPASI** setelah orangnya siap.
+Hitung mundur 3 detik, merekam 15 detik, bunyi, lalu pindah sendiri ke langkah berikutnya. Label diatur program.
 
-Tombol `p` = ganti ke orang berikutnya. Kode orang yang aktif tampil di pojok kiri bawah; cek sebelum menekan label.
+| Tombol | Guna |
+|---|---|
+| SPASI | mulai. Kalau sedang merekam: batal, langkah itu diulang |
+| `n` / `b` | lewati / mundur satu langkah (barangnya tidak ada, atau mau mengulang) |
+| `q` | selesai. Melanjutkan lain waktu: `--plan 23` mulai dari langkah 23 |
 
-**Tiap orang 3 putaran, 5 segmen per putaran, 15 detik per segmen:** `1`, `2`, `3` berdiri biasa, `3` sambil menoleh dan
-menyamping, `4`. Di antara dua segmen `3`, tekan `0` dulu.
+Semua orang dulu di lampu terang, baru lampunya dikurangi dan semua orang lagi:
 
-| Putaran | Lampu | Jarak | Helm/rompi yang tidak dipakai |
-|---|---|---|---|
-| 1 | terang | jauh (3–4 m, kaki kelihatan) | dipegang di samping badan |
-| 2 | redup | dekat (±2 m, kaki tetap kelihatan) | helm dikepit di ketiak, rompi disampirkan di bahu |
-| 3 | terang | jauh | dipegang **di depan dada atau perut** |
+| | Terang, 3-4 m | Redup, 2 m |
+|---|---|---|
+| 1 | lengkap, hadap kamera | rompi disampirkan di bahu, hadap lalu putar |
+| 2 | lengkap, putar satu lingkaran | rompi dipegang di depan perut |
+| 3 | helm dipegang di samping badan | helm dikepit di ketiak, rompi dipegang |
+| 4 | **helm motor** dan rompi | helm dikepit di ketiak, rompi dipakai |
+| 5 | helm dan rompi dipegang di depan dada | **topi biasa** dan rompi |
+| 6 | rompi dipegang di samping badan | **helm motor** lain dan rompi |
+| 7 | rompi disampirkan di bahu, putar | lengkap, putar satu lingkaran |
 
-Totalnya 60 segmen (12 per kelas, `TANPA_ROMPI` 24). Kalau ganti APD ±20 detik, waktunya ±35 menit. Waktu mepet: buang
-putaran 2, jangan mengurangi jumlah orang. Ada topi biasa? Tambah satu segmen `2` per orang dengan topi di kepala.
-
-**Dua aturan yang tidak boleh dilanggar**, karena data lama rusak di sini:
-
-1. Tekan `0` **sebelum** mulai melepas atau memasang APD.
-2. Tekan label baru **setelah** APD-nya terpasang/terlepas penuh dan orangnya sudah diam di posisi.
+Totalnya 56 langkah, kira-kira 35 menit kalau ganti APD ±20 detik. Waktu mepet: jangan mengurangi jumlah orang, lewati
+langkah redup yang mirip. Helm motor dan topi hanya disimpan sebagai foto, tidak masuk CSV, karena gunanya menguji pembeda
+helm. Kaki harus kelihatan, dan hanya satu orang di dalam gambar.
 
 Setelah selesai:
 
