@@ -47,10 +47,25 @@ void publishStatus() {
   if (hold != Hold::NONE) doc["held"] = hold == Hold::DATA ? "data" : hold == Hold::DARK ? "dark" : "people";
   if (app.snap.dark) doc["dark"] = true;
   doc["driver"] = driverName(app.snap.driver);
+#ifndef IRIS_TEST_INPUTS
+  doc["board"] = BOARD_ID;  // dashboard hanya menawarkan pindah mode ke alat yang menyebut namanya
+#endif
   String line;
   serializeJson(doc, line);
   Serial.printf("[STATUS] %s\n", line.c_str());
   mqttPublish("status", line, true);  // retained: dashboard langsung tahu status terakhir
+}
+
+// Last Will hanya dikirim broker kalau sambungannya putus, sedangkan pindah mode memutusnya baik-baik. Tanpa pesan ini
+// node lama tampak rusak di dashboard.
+void publishMoved(Role to) {
+  JsonDocument doc;
+  doc["node"] = nodeName();
+  doc["state"] = "OFFLINE";
+  doc["moved_to"] = nodeOf(to);
+  String line;
+  serializeJson(doc, line);
+  mqttPublish("status", line, true);
 }
 
 static int eventLevel(const char* type) {

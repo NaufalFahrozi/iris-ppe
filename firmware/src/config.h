@@ -22,9 +22,9 @@ constexpr int PIN_LED_GREEN = 18;
 constexpr int PIN_LED_YELLOW = 17;
 constexpr int PIN_LED_RED = 16;
 // Input (sisi kiri, urut dari atas); semua ke GND dengan pull-up internal (aktif LOW)
-constexpr int PIN_SW_ROLE = 32;     // ke GND = GATE, lepas = ZONE
 constexpr int PIN_BTN_RESET = 14;
 #ifdef IRIS_TEST_INPUTS
+constexpr int PIN_SW_ROLE = 32;     // ke GND = GATE, lepas = ZONE; rakitan fisik memakai dashboard
 constexpr int PIN_SW_SOURCE = 33;   // ke GND = LIVE (MQTT), lepas = TEST (tombol)
 constexpr int PIN_BTN_PERSON = 25;
 constexpr int PIN_BTN_HELMET = 26;
@@ -67,6 +67,7 @@ constexpr unsigned long NET_RETRY_MS = 5000;
 // ---- Identitas node ----
 constexpr const char* NODE_GATE = "gate1";
 constexpr const char* NODE_ZONE = "zoneA";
+constexpr const char* BOARD_ID = "board1";  // alamat perintah mode; beda untuk tiap ESP32 kalau alatnya lebih dari satu
 
 // ---- Waktu (nilai awal, difinalkan saat pengujian) ----
 constexpr unsigned long FAILSAFE_TIMEOUT_MS = 8000;  // tanpa data selama ini -> FAULT (5 s memicu FAULT palsu

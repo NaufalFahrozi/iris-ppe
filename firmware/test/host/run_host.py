@@ -78,7 +78,8 @@ class Scenario:
 
     def __init__(self, node=GATE, source="live"):
         self.node, self.items, self.hb_off = node, [], []
-        self.pin(0, PIN_ROLE, 0 if node == GATE else 1)
+        self.pin(0, PIN_ROLE, 0 if node == GATE else 1)  # build simulasi; rakitan fisik membaca NVS
+        self.add(0, "nvs", f"zone {int(node == ZONE)}")
         self.pin(0, PIN_SOURCE, 0 if source == "live" else 1)
 
     def add(self, t, op, rest=""):

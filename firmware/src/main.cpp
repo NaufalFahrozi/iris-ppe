@@ -1,6 +1,6 @@
 // IRIS — firmware node ESP32 (gerbang & zona).
 // Prediksi classifier datang lewat MQTT; mode TEST (tombol) hanya ada di simulasi. Rancangan dan modul: docs/design.md
-// Satu-satunya "sensor" IRIS adalah kamera di server vision; input fisik ESP32 hanya tombol RESET dan jumper ROLE.
+// Satu-satunya "sensor" IRIS adalah kamera di server vision; input fisik ESP32 hanya tombol RESET.
 #include <Arduino.h>
 
 #include "actuators.h"

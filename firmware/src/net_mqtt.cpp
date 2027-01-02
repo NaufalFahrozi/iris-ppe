@@ -87,7 +87,12 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     Serial.printf("[MQTT] invalid JSON on %s\n", topic);
     return;
   }
-  if (t == topicFor("detection")) {
+  if (t == modeTopic()) {
+    String mode = doc["mode"] | "";
+    Serial.printf("[MQTT] rx mode=%s\n", mode.substring(0, 12).c_str());
+    if (mode == "gate") requestRole(Role::GATE);
+    if (mode == "zone") requestRole(Role::ZONE);
+  } else if (t == topicFor("detection")) {
     onDetection(doc, rxUs);
   } else if (t == topicFor("override")) {
     const char* cmd = doc["cmd"] | "";
@@ -152,6 +157,7 @@ static bool connectMqtt() {
   mqtt.subscribe(heartbeatTopic().c_str());
   mqtt.subscribe(topicFor("detection").c_str());
   mqtt.subscribe(topicFor("override").c_str());
+  mqtt.subscribe(modeTopic().c_str());
   Serial.printf("[MQTT] connected, subscribed %s/{%s,server}/...\n", MQTT_TOPIC_PREFIX, nodeName());
   publishStatus();
   return true;

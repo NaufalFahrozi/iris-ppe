@@ -1,8 +1,8 @@
 """Uji data invalid di board: kirim pesan `detection` malformed lewat broker, lalu periksa balasan ESP32.
 
     set MQTT_TOPIC_PREFIX=sic8-montblanc/uji
-    .venv\\Scripts\\python firmware/test/invalid_board.py --node gate1        (jumper ROLE terpasang)
-    .venv\\Scripts\\python firmware/test/invalid_board.py --node zoneA        (jumper ROLE dilepas)
+    .venv\\Scripts\\python firmware/test/invalid_board.py --node gate1        (alat dalam mode gerbang)
+    .venv\\Scripts\\python firmware/test/invalid_board.py --node zoneA        (alat dalam mode zona)
 
 Board harus memakai firmware uji: `pio run -d firmware -e esp32uji -t upload --upload-port COM7`. Dijalankan pada
 prefix asli skrip ini menolak. Daftar pesannya sama dengan uji laptop (invalid_cases.py). Satu pesan butuh ±13 detik

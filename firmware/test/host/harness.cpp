@@ -1,6 +1,6 @@
 // Menjalankan setup()/loop() firmware dengan jam simulasi. Skenario dibaca dari stdin, trace ditulis ke stdout.
 // Baris skenario: "<ms> pin <n> <0|1>", "<ms> wifi <0|1>", "<ms> broker <0|1>" (publik), "<ms> lokal <0|1>" (broker laptop),
-//                 "<ms> msg <topic> <payload>",
+//                 "<ms> nvs <kunci> <angka>" (isi NVS, dibaca saat boot), "<ms> msg <topic> <payload>",
 //                 "<ms> hex <topic> <payload heksadesimal>", "<ms> end"
 //                 "0 jam <ms>": millis() firmware mulai dari angka ini (untuk menguji millis() yang kembali ke nol)
 // Dengan argumen --live jamnya jam asli dan perintah dijalankan begitu terbaca (dipakai virtual_board.py).
@@ -17,6 +17,7 @@
 #include <Arduino.h>
 #include <ESP32Servo.h>
 #include <ESPmDNS.h>
+#include <Preferences.h>
 #include <PubSubClient.h>
 #include <Ticker.h>
 #include <WiFi.h>
@@ -38,6 +39,7 @@ static unsigned long wifiReadyAt = 0;
 static bool wifiStarted = false;
 static std::map<int, int> pinsIn, pinsOut;
 static std::set<std::string> subs;
+static std::map<std::string, int> nvs;
 struct Msg { std::string topic, payload; };
 static std::deque<Msg> inbox;
 
@@ -134,6 +136,10 @@ void Adafruit_SSD1306::drawLine(int a, int b, int c, int d, int) {
 }
 void Adafruit_SSD1306::display() { trace("OLED", buf_); }
 
+bool Preferences::begin(const char*, bool) { return true; }
+uint8_t Preferences::getUChar(const char* key, uint8_t fallback) { auto it = nvs.find(key); return it == nvs.end() ? fallback : it->second; }
+size_t Preferences::putUChar(const char* key, uint8_t v) { nvs[key] = v; trace("NVS", std::string(key) + "=" + std::to_string(v)); return 1; }
+
 MDNSMock MDNS;
 IPAddress MDNSMock::queryHost(const char* name, uint32_t ms) {
   if (localAvail) return {"192.0.2.77"};
@@ -197,6 +203,7 @@ static void apply(const Cmd& c) {
   std::istringstream in(c.rest);
   int a = 0, b = 0;
   if (c.op == "pin") { in >> a >> b; pinsIn[a] = b; }
+  else if (c.op == "nvs") { std::string key; in >> key >> a; nvs[key] = a; }
   else if (c.op == "wifi") { in >> a; wifiAvail = a; if (!a) wifiStarted = false; }
   else if (c.op == "broker") { in >> a; brokerAvail = a; }
   else if (c.op == "jam") { in >> clockOffset; }

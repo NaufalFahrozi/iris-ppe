@@ -40,13 +40,15 @@ inline bool isTest() { return app.source == Source::TEST; }
 #else
 constexpr bool isTest() { return false; }  // rakitan fisik selalu memakai kamera
 #endif
-inline const char* nodeName() { return isGate() ? NODE_GATE : NODE_ZONE; }
+inline const char* nodeOf(Role r) { return r == Role::GATE ? NODE_GATE : NODE_ZONE; }
+inline const char* nodeName() { return nodeOf(app.role); }
 inline const ClassRule& currentRule() { return ruleFor(app.snap.cls); }
 
 const char* stateName(State s);
 const char* driverName(Driver d);
 String topicFor(const char* leaf);   // <prefix>/<node>/<leaf>
 String heartbeatTopic();
+String modeTopic();                  // <prefix>/<BOARD_ID>/mode, tidak ikut berganti saat modenya pindah
 bool dataStale();                    // deteksi (atau heartbeat server, mode LIVE) berhenti melewati batas
 bool dataTrusted();                  // data cukup segar untuk membuka palang
 Hold grantHold();                    // kenapa izin baru ditahan; NONE = boleh dibuka

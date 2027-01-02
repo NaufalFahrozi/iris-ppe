@@ -3,6 +3,7 @@
 #include "app.h"
 #include "detection.h"
 #include "net_mqtt.h"
+#include "report.h"
 #include "state_machine.h"
 
 // Tombol aktif-LOW dengan debounce; pressed() true sekali per tekanan
@@ -31,10 +32,12 @@ struct Button {
 
 static Button btnReset{PIN_BTN_RESET};
 
-// Switch hanya menyambung ke GND; posisi lepas = HIGH
-static Role roleSwitch() { return digitalRead(PIN_SW_ROLE) == HIGH ? Role::ZONE : Role::GATE; }
-
 #ifdef IRIS_TEST_INPUTS
+// Switch hanya menyambung ke GND; posisi lepas = HIGH
+static void beginRole() { pinMode(PIN_SW_ROLE, INPUT_PULLUP); }
+static Role wantedRole() { return digitalRead(PIN_SW_ROLE) == HIGH ? Role::ZONE : Role::GATE; }
+void requestRole(Role) { Serial.println("[MODE] perintah dashboard diabaikan: di simulasi modenya dari switch ROLE"); }
+
 static Button btnPerson{PIN_BTN_PERSON}, btnHelmet{PIN_BTN_HELMET}, btnVest{PIN_BTN_VEST};
 static bool testPerson = false, testHelmet = false, testVest = false;
 
@@ -66,6 +69,24 @@ static void readTestButtons() {
   app.snap = s;
 }
 #else
+#include <Preferences.h>
+
+// Mode terakhir disimpan di NVS, jadi alat yang dinyalakan ulang tetap di tempatnya. Belum pernah dipilih = gerbang.
+static Role wanted = Role::GATE;
+static Preferences store;
+
+static void beginRole() {
+  store.begin("iris");
+  wanted = store.getUChar("zone", 0) == 1 ? Role::ZONE : Role::GATE;
+}
+static Role wantedRole() { return wanted; }
+
+void requestRole(Role role) {
+  if (role == wanted) return;  // pesan retained datang lagi tiap sambung ulang; jangan menulis flash tanpa perlu
+  wanted = role;
+  if (!store.putUChar("zone", role == Role::ZONE)) Serial.println("[MODE] gagal disimpan, kembali ke mode lama kalau mati");
+}
+
 static Source sourceSwitch() { return Source::LIVE; }
 static void beginTestInputs() {}
 static void clearTestButtons() {}
@@ -73,10 +94,10 @@ static void readTestButtons() {}
 #endif
 
 void beginInputs() {
-  pinMode(PIN_SW_ROLE, INPUT_PULLUP);
+  beginRole();
   btnReset.begin();
   beginTestInputs();
-  app.role = roleSwitch();
+  app.role = wantedRole();
   app.source = sourceSwitch();
 }
 
@@ -91,11 +112,12 @@ void handleReset(const char* origin) {
   }
 }
 
-static void readModeSwitches() {
-  Role r = roleSwitch();
+static void applyMode() {
+  Role r = wantedRole();
   Source s = sourceSwitch();
   if (r == app.role && s == app.source) return;
   bool roleChanged = r != app.role;
+  if (roleChanged) publishMoved(r);  // selagi namanya masih yang lama
   app.role = r;
   app.source = s;
   Serial.printf("[MODE] role=%s source=%s node=%s\n", isGate() ? "GATE" : "ZONE", isTest() ? "TEST" : "LIVE", nodeName());
@@ -110,7 +132,7 @@ static void readModeSwitches() {
 }
 
 void readInputs() {
-  readModeSwitches();
+  applyMode();
   if (isTest()) readTestButtons();
   if (btnReset.pressed()) handleReset("button");
 }

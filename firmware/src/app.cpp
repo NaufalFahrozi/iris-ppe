@@ -29,6 +29,7 @@ const char* driverName(Driver d) {
 
 String topicFor(const char* leaf) { return String(MQTT_TOPIC_PREFIX) + "/" + nodeName() + "/" + leaf; }
 String heartbeatTopic() { return String(MQTT_TOPIC_PREFIX) + "/server/heartbeat"; }
+String modeTopic() { return String(MQTT_TOPIC_PREFIX) + "/" + BOARD_ID + "/mode"; }
 
 bool dataStale() {
   unsigned long now = millis();

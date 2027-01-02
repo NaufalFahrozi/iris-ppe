@@ -38,7 +38,8 @@ class VirtualBoard:
         self.client.on_message = lambda _c, _u, m: self.send(f"0 hex {m.topic} {m.payload.hex()}")
         self.proc = subprocess.Popen([str(exe), "--live"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                                      encoding="utf-8", errors="replace", bufsize=1)
-        self.send(f"0 pin {PIN_ROLE} {int(node == ZONE)}")
+        self.send(f"0 pin {PIN_ROLE} {int(node == ZONE)}")  # firmware lama dengan kabel ROLE
+        self.send(f"0 nvs zone {int(node == ZONE)}")
         self.send(f"0 pin {PIN_SOURCE} 0")
         threading.Thread(target=self._pump, daemon=True).start()
 

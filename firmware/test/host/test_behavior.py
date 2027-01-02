@@ -678,6 +678,56 @@ def test_board_build(exe):
     ])
 
 
+# ---------- Pindah gerbang/zona dari dashboard ----------
+def test_mode_command(board, sim):
+    MODE = f"{PREFIX}/board1/mode"
+
+    def order(s, t, payload):
+        return s.add(t, "hex", f"{MODE} {payload.encode().hex()}")
+
+    def statuses(tr):
+        return [(int(m[1]), m[2], json.loads(m[3])) for x in tr if (m := re.match(r"(\d+) PUB \S+/(\w+)/status R (.*)", x))]
+
+    # Palang terbuka, lalu dipindah ke zona
+    s = order(Scenario().cls(4000, 6000, "KOSONG").cls(6000, 10000, "PATUH"), 8000, '{"mode":"zone"}')
+    for t in range(10000, 22000, 200):
+        s.det(t, {"person_count": 1, "persons": [], "prediction": {"cls": "TANPA_HELM", "conf": 0.9, "violation_s": (t - 10000) / 1000}}, ZONE)
+    there = run(board, s.text(22000))
+    moved = [(t, n, d) for t, n, d in statuses(there) if "moved_to" in d]
+    shut = [(t, d) for t, d in servo_moves(there) if t > 8000]
+    boots = lambda tr: next(x for x in tr if "[BOOT]" in x)
+    named = [n for t, n, d in statuses(there) if t > 8100]
+
+    # Kembali ke gerbang: data patuh pertama tidak langsung membuka palang
+    s = order(Scenario(ZONE).cls(4000, 8000, "PATUH"), 8000, '{"mode":"gate"}')
+    for t in range(9000, 20000, 200):
+        s.det(t, {"person_count": 1, "persons": [], "prediction": {"cls": "PATUH", "conf": 0.9}}, GATE)
+    back = run(board, s.text(20000))
+    joined = next(int(x.split()[0]) for x in back if " CONN ok" in x and int(x.split()[0]) > 8000)
+    opened = [t for t, d in servo_moves(back) if d > 0]
+
+    same = order(order(Scenario().cls(4000, 12000, "PATUH"), 7000, '{"mode":"gate"}'), 9000, '{"mode":"gate"}')
+    same = run(board, same.text(12000))
+    odd = Scenario().cls(4000, 14000, "PATUH")
+    for i, payload in enumerate(('{"mode":"lain"}', '{"mode":1}', "{}", "bukan json", '["zone"]', '{"mode":null}')):
+        order(odd, 6000 + 1000 * i, payload)
+    odd = run(board, odd.text(14000))
+    switch = run(sim, order(Scenario().cls(4000, 9000, "KOSONG"), 6000, '{"mode":"zone"}').text(9000))
+    return report("pindah mode dari dashboard", [
+        ("menyala di mode yang tersimpan", "node=gate1" in boots(there) and "node=zoneA" in boots(back), (boots(there), boots(back))),
+        ("palang langsung menutup", bool(shut) and shut[0][0] <= 8060 and shut[0][1] < 90 and any(d == 0 and t <= 8560 for t, d in shut), shut[:2]),
+        ("node lama pamit, bukan tampak rusak", len(moved) == 1 and moved[0][1] == GATE and moved[0][2] == {"node": GATE, "state": "OFFLINE", "moved_to": ZONE}, moved),
+        ("sesudahnya hanya mengirim sebagai zona", bool(named) and set(named) == {ZONE}, set(named)),
+        ("aturan zona berlaku: peringatan lalu alarm", [k for _, k in events(there)][-2:] == ["warning", "alarm"], events(there)),
+        ("pilihan disimpan sekali", [x.split(" ", 1)[1] for x in there if " NVS " in x] == ["NVS zone=1"], None),
+        ("kembali ke gerbang: data pertama tidak langsung membuka palang", bool(opened) and opened[0] - joined >= 1500, (joined, opened[:1])),
+        ("perintah yang sama tidak memutus apa pun", not any(" DISC" in x or " NVS " in x for x in same), None),
+        ("perintah aneh diabaikan", not any(" DISC" in x or " NVS " in x for x in odd) and state_at(odd, 14000) == "GRANTED", state_at(odd, 14000)),
+        ("simulasi tetap mengikuti switch ROLE", not any(" DISC" in x for x in switch), None),
+        ("status menyebut nama alatnya", all(d.get("board") == "board1" for _, _, d in statuses(same)), None),
+    ])
+
+
 # ---------- Palang bergerak bertahap ----------
 def test_smooth_servo(smooth, direct):
     def moves(s, end, after=3000):
@@ -744,7 +794,7 @@ def main(exe, local_exe=None, board_exe=None, direct_exe=None, oled_exe=None) ->
     if local_exe:
         bad += test_brokers(local_exe)
     if board_exe:
-        bad += test_board_build(board_exe)
+        bad += test_board_build(board_exe) + test_mode_command(board_exe, exe)
     if direct_exe:
         bad += test_smooth_servo(board_exe, direct_exe)
     if oled_exe:
