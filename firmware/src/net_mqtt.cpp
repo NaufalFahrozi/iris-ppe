@@ -108,7 +108,9 @@ static bool wifiReady(unsigned long now) {
     if (!wifiUp) {
       wifiUp = true;
       Serial.printf("[NET] wifi connected ip=%s\n", WiFi.localIP().toString().c_str());
-      configTime(0, 0, "pool.ntp.org", "time.google.com");
+      // Alamat IP time.google.com, bukan namanya: pencarian nama NTP yang belum selesai membuat board restart sendiri
+      // saat nama broker dicari bersamaan (assert udp_new_ip_type di lwIP).
+      configTime(0, 0, "216.239.35.0", "216.239.35.4");
     }
     return true;
   }

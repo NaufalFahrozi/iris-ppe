@@ -271,6 +271,8 @@ def main() -> None:
             export_rev(args.base, tmp / "base")
             if "IRIS_GATE_EMPTY_HOLD_MS" not in (tmp / "base" / "config.h").read_text(encoding="utf-8"):
                 flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # firmware Stage 3 belum punya jeda ini
+            if "IRIS_OPEN_WINDOW_MS" not in (tmp / "base" / "config.h").read_text(encoding="utf-8"):
+                flags.append("-DIRIS_OPEN_WINDOW_MS=5000")  # dulu palang menutup sendiri setelah 5 s
         flags.append(DIRECT_SERVO)
         jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, OLED, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan

@@ -74,7 +74,12 @@ constexpr unsigned long FAILSAFE_TIMEOUT_MS = 8000;  // tanpa data selama ini ->
 constexpr unsigned long GRANT_FRESH_MS = 2000;       // izin baru hanya dari data yang tidak lebih tua dari ini
 constexpr unsigned long BACKLOG_HOLD_MAX_MS = 8000;  // setelah data tersendat, izin ditahan 1/4 lama jedanya (dari
                                                      // GRANT_FRESH_MS sampai nilai ini) supaya antrean lama habis dulu
-constexpr unsigned long OPEN_WINDOW_MS = 5000;       // lama palang terbuka per izin
+#ifndef IRIS_OPEN_WINDOW_MS                          // tes pembanding dengan firmware Stage 3 memakai 5000
+#define IRIS_OPEN_WINDOW_MS 0
+#endif
+constexpr unsigned long OPEN_LIMIT_MS = IRIS_OPEN_WINDOW_MS;  // 0 = palang terbuka selama orangnya patuh dan masih ada
+constexpr unsigned long GATE_UNSURE_MS = 3000;       // palang terbuka ditutup kalau data tersendat, gambar gelap, atau
+                                                     // ada orang yang belum dinilai selama ini
 constexpr unsigned long FLOW_STEP_MS = 500;          // jeda antarpesan yang masih dihitung "mengalir" (normalnya 200 ms)
 #ifndef IRIS_GATE_EMPTY_HOLD_MS                      // tes pembanding dengan firmware Stage 3 memakai 0
 #define IRIS_GATE_EMPTY_HOLD_MS 1000

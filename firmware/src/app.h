@@ -16,6 +16,7 @@ struct App {
   unsigned long violationStartMs = 0; // timer lokal pelanggaran zona
   unsigned long noPpeSinceMs = 0;     // sejak kapan kelas beraksi ALARM (tanpa_apd) terlihat terus; 0 = tidak sedang
   unsigned long emptySinceMs = 0;     // sejak kapan orang hilang selagi palang terbuka atau peringatan/alarm; 0 = tidak
+  unsigned long unsureSinceMs = 0;    // sejak kapan kamera tidak bisa dipastikan selagi palang terbuka; 0 = pasti
   bool rearming = false;              // palang baru menutup, belum boleh dibuka sampai GATE_REARM_MS sejak gateClosedMs
   unsigned long gateClosedMs = 0;
   unsigned long lastHeartbeatMs = 0;  // 0 = belum pernah menerima heartbeat

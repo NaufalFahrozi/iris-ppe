@@ -12,6 +12,7 @@ void enterState(State next) {
   app.state = next;
   app.stateSince = millis();
   app.alarmAcked = false;
+  app.unsureSinceMs = 0;
   Serial.printf("[STATE] %s -> %s cls=%s missing=%s persons=%d\n", stateName(prev), stateName(next),
                 app.snap.cls.c_str(), missingList().c_str(), app.snap.personCount);
 
@@ -64,7 +65,10 @@ static State evaluateGate() {
     // Orang yang hilang sekejap dari deteksi tidak menutup palang, kecuali sudah ada orang lain yang belum dinilai
     bool gone = act == GateAct::IDLE || app.emptySinceMs != 0;
     bool present = !gone || (app.snap.pending == 0 && heldFor(app.emptySinceMs) < GATE_EMPTY_HOLD_MS);
-    return present && millis() - app.stateSince < OPEN_WINDOW_MS ? State::GRANTED : State::IDLE;
+    if (grantHold() == Hold::NONE) app.unsureSinceMs = 0;
+    else if (heldFor(app.unsureSinceMs) >= GATE_UNSURE_MS) present = false;
+    if (OPEN_LIMIT_MS && millis() - app.stateSince >= OPEN_LIMIT_MS) present = false;
+    return present ? State::GRANTED : State::IDLE;
   }
   return act == GateAct::GRANT && !app.rearming && grantHold() == Hold::NONE ? State::GRANTED : State::IDLE;
 }

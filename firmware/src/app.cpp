@@ -51,7 +51,7 @@ Hold grantHold() {
 
 void forgetData() {
   app.snap = Snapshot();
-  app.violationStartMs = app.noPpeSinceMs = app.emptySinceMs = 0;
+  app.violationStartMs = app.noPpeSinceMs = app.emptySinceMs = app.unsureSinceMs = 0;
 }
 
 // Utamakan nilai server (tracking per orang), fallback timer lokal

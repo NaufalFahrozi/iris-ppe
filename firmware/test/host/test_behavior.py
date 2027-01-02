@@ -366,7 +366,8 @@ def test_rollover_zero(exe):
     """Kejadian tepat saat millis() bernilai 0 tidak boleh dianggap "tidak ada kejadian" (hanya berarti di Windows)."""
     rearm = stale = 0
     for d in range(-30, 40, 10):
-        got = opens(exe, Scenario().add(0, "jam", str(2 ** 32 - 9200 + d)).cls(4200, 20000, "PATUH"), 20000)
+        got = opens(exe, Scenario().add(0, "jam", str(2 ** 32 - 9200 + d)).cls(4200, 8200, "PATUH").cls(8200, 9400, "KOSONG")
+                    .cls(9400, 20000, "PATUH"), 20000)  # palang menutup di 9200
         rearm += len(got) < 2 or got[1] - got[0] < 6900
         s = Scenario().add(0, "jam", str(2 ** 32 - 18000 + d)).cls(4000, 8000, "KOSONG")
         s.hb_off = [(8000, 18000)]
@@ -394,7 +395,7 @@ def test_test_mode(exe, local_exe):
 
 def test_rollover(exe):
     """millis() kembali ke nol setelah 49,7 hari. Di Linux unsigned long 64 bit, jadi hanya benar-benar diuji di Windows."""
-    s = Scenario().add(0, "jam", str(2 ** 32 - 20000)).cls(4000, 60000, "PATUH")
+    s = Scenario().add(0, "jam", str(2 ** 32 - 20000)).cls(4000, 30000, "PATUH").cls(30000, 46000, "KOSONG").cls(46000, 60000, "PATUH")
     opens = [t for t, deg in servo_moves(run(exe, s.text(60000))) if deg == 90]
     return report("millis() berputar", [("gerbang tetap melayani setelah hari ke-49", bool(opens) and opens[-1] > 45000, opens)])
 
@@ -438,9 +439,13 @@ def test_people_unsure(exe):
     deny, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 7400, "KOSONG", 0, 0), (7400, 9000, "TANPA_HELM", 1, 0)], 9000)
     second, tr = servo([(6000, 7000, "PATUH", 1, 1), (7000, 9000, "TANPA_HELM", 2, 0)], 9000)
     late, _ = servo([(6000, 7000, "PATUH", 1, 1), (7000, 9000, "PATUH", 2, 0)], 9000)
+    stay, _ = servo([(6000, 36000, "PATUH", 1, 0), (36000, 40000, "KOSONG", 0, 0)], 40000)
+    unknown, _ = servo([(6000, 7000, "PATUH", 1, 0), (7000, 14000, "PATUH", 2, 1)], 14000)
     near = lambda got, want: len(got) == len(want) and all(d == e and 0 <= t - w <= 60 for (t, d), (w, e) in zip(got, want))
     return report("orang belum pasti", [
-        ("hilang 0,8 s: palang tetap terbuka sampai 5 s", near(blink[:2], [(6000, 90), (11000, 0)]), blink),
+        ("hilang 0,8 s: palang tetap terbuka", near(blink, [(6000, 90)]), blink),
+        ("orangnya diam 30 s: terbuka terus, menutup 1 s setelah pergi", near(stay, [(6000, 90), (37000, 0)]), stay),
+        ("orang kedua tidak kunjung dinilai: menutup setelah 3 s", near(unknown[:2], [(6000, 90), (10000, 0)]), unknown),
         ("pergi: palang menutup setelah 1 s", near(gone, [(6000, 90), (8000, 0)]), gone),
         ("pergi dan digantikan orang baru: langsung menutup", near(swapped, [(6000, 90), (7000, 0)]), swapped),
         ("pelanggar menutup seketika di tengah masa tunggu", near(deny, [(6000, 90), (7400, 0)]), deny),
@@ -514,7 +519,7 @@ def test_review_v3(exe):
     return report("tinjauan gabungan", [
         ("orang lain di tempat orang yang pergi: langsung menutup", bool(swap) and swap[0] <= 7260, swap),
         ("orang lain yang cuma melintas tidak memperpanjang", bool(passing) and passing[0] <= 7860, passing),
-        ("orang kedua masuk di samping yang patuh: tetap terbuka", bool(beside) and beside[0] >= 10000, beside),
+        ("orang kedua masuk di samping yang patuh: tetap terbuka", beside == [], beside),
         ("tanpa APD kedua yang tertutup yang di-mute: bunyi setelah 1 s", bool(hidden) and 12000 <= hidden[0] <= 12300, hidden[:2]),
         ("kedip tanpa APD 0,2 s setelah RESET tidak berbunyi", flicker == [], flicker[:2]),
         ("dashboard langsung tahu izin ditahan dan dilepas", bool(told and cleared) and told[0] <= 5060 and cleared[0] <= 6060, held),
@@ -548,7 +553,7 @@ def test_dark(exe):
         ("patuh saat gelap: tidak terbuka, begitu terang terbuka", near(moves(tr), [(9000, 90)]), moves(tr)),
         ("status langsung menyebut sebabnya", bool(held and freed) and held[0] <= 5060 and freed[0] <= 9060, (held[:1], freed[:1])),
         ("OLED menulis TUNGGU", oled_titles(tr, 5200, 8900) == {"TUNGGU"}, oled_titles(tr, 5200, 8900)),
-        ("lampu mati selagi terbuka: menutup di waktu biasa, tidak terbuka lagi", near(open_then_dark, [(5000, 90), (10000, 0)]), open_then_dark),
+        ("lampu mati selagi terbuka: menutup setelah 3 s, tidak terbuka lagi", near(open_then_dark, [(5000, 90), (9000, 0)]), open_then_dark),
         ("tanpa helm saat gelap tetap ditolak", state_at(deny, 7000) == "DENIED", state_at(deny, 7000)),
         ("field `dark` yang bukan true dianggap tidak gelap", all(near(m, [(5000, 90)]) for m in odd), odd),
         ("zona gelap: hijau padam, OLED menulis GELAP", bool(green) and green[-1][1] == 0 and oled_titles(zone, 6200, 8900) == {"GELAP"},
