@@ -5,14 +5,13 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Arduino.h>
-#include <ESP32Servo.h>
 #include <Wire.h>
 
 #include "../src/config.h"
+#include "../src/gate_servo.h"
 #include "../src/matrix.h"
 
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-static Servo servo;
 static bool oledOk = false;
 
 static void report(const char* step) {
@@ -44,9 +43,7 @@ void setup() {
   Wire.begin(PIN_SDA, PIN_SCL);
   oledOk = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
   oled.setTextColor(SSD1306_WHITE);
-  servo.setPeriodHertz(50);
-  servo.attach(PIN_SERVO, 500, 2400);
-  servo.write(SERVO_CLOSED_DEG);
+  beginGateServo();
   beginMatrix();
 }
 
@@ -55,9 +52,9 @@ void loop() {
   blink("LED KUNING", PIN_LED_YELLOW, 1000);
   blink("LED MERAH", PIN_LED_RED, 1000);
   blink("BUZZER", PIN_BUZZER, 200);
-  servo.write(SERVO_OPEN_DEG);
+  moveGateServo(true);
   hold("PALANG NAIK", 1500);
-  servo.write(SERVO_CLOSED_DEG);
+  moveGateServo(false);
   hold("PALANG TURUN", 1500);
   matrixShow("HELM");
   hold("LAYAR: HELM", 1500);

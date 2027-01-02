@@ -612,7 +612,49 @@ def test_board_build(exe):
     ])
 
 
-def main(exe, local_exe=None, board_exe=None) -> int:
+# ---------- Palang bergerak bertahap ----------
+def test_smooth_servo(smooth, direct):
+    def moves(s, end, after=3000):
+        tr = run(smooth, s.text(end))
+        return [(t, d) for t, d in servo_moves(tr) if t > after], tr
+
+    def state_time(tr, state):
+        return next(int(m[1]) for x in tr if (m := re.match(rf"(\d+) SER \[STATE\] \w+ -> {state} ", x)))
+
+    opening, tr = moves(Scenario().cls(4000, 6000, "KOSONG").cls(6000, 8000, "PATUH"), 8000)
+    granted, degs = state_time(tr, "GRANTED"), [d for _, d in opening]
+    turned, tr2 = moves(Scenario().cls(4000, 6000, "KOSONG").cls(6000, 6200, "PATUH").cls(6200, 9000, "TANPA_HELM"), 9000)
+    denied = state_time(tr2, "DENIED")
+    peak = max(d for _, d in turned)
+    down = [(t, d) for t, d in turned if t > denied]
+    # Broker putus saat palang terbuka: loop() tertahan handshake TLS, palang tetap harus sampai tertutup
+    lost, tr3 = moves(Scenario().cls(4000, 6000, "KOSONG").cls(6000, 12000, "PATUH").add(8000, "broker", "0"), 12000)
+    fault = next(int(m[1]) for x in tr3 if (m := re.match(r"(\d+) SER \[STATE\] GRANTED -> FAULT ", x)))
+    blocked = next(int(x.split()[0]) for x in tr3 if " CONN gagal" in x)
+    shut = next(t for t, d in lost if t > fault and d == 0)
+    same = worst = 0
+    for seed in range(60):
+        text = (lambda s: s[0].text(s[1]))(random_scenario(seed))
+        a, b = run(smooth, text), run(direct, text)
+        same += [x for x in a if " SERVO " not in x] == [x for x in b if " SERVO " not in x]
+        # Setelah 600 ms tanpa perintah baru, palang bertahap harus berada tepat di posisi yang diperintahkan
+        orders, steps = servo_moves(b), servo_moves(a)
+        for (t, goal), (t2, _) in zip(orders, orders[1:]):
+            if t2 - t > 600:
+                worst += [d for at, d in steps if at <= t + 540][-1] != goal
+    return report("palang bergerak bertahap", [
+        ("boot langsung ke posisi tutup", servo_moves(tr)[0][1] == 0 and len(servo_moves(tr)) == 1 + len(opening), servo_moves(tr)[:2]),
+        ("membuka sekitar 0,5 detik", 480 <= opening[-1][0] - granted <= 540 and degs[-1] == 90, opening[-1][0] - granted),
+        ("tiap langkah kecil dan searah", all(0 <= b - a <= 4 for a, b in zip([0] + degs, degs)), degs),
+        ("tutup di tengah gerakan: langsung berbalik", 0 < peak < 90 and down[0][1] < peak and down[0][0] - denied <= 40
+         and all(a[1] >= b[1] for a, b in zip(down, down[1:])) and down[-1][1] == 0, (peak, denied, down[:2])),
+        ("tetap menutup selagi TLS menahan loop()", shut - fault <= 540 and shut < blocked, (fault, shut, blocked)),
+        ("log, MQTT, LED, OLED, layar sama dengan servo yang lompat", same == 60, same),
+        ("selalu berakhir di posisi yang diperintahkan", worst == 0, worst),
+    ])
+
+
+def main(exe, local_exe=None, board_exe=None, direct_exe=None) -> int:
     bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
@@ -622,4 +664,6 @@ def main(exe, local_exe=None, board_exe=None) -> int:
         bad += test_brokers(local_exe)
     if board_exe:
         bad += test_board_build(board_exe)
+    if direct_exe:
+        bad += test_smooth_servo(board_exe, direct_exe)
     return 1 if bad else 0

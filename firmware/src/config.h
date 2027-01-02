@@ -87,6 +87,10 @@ constexpr unsigned long DEBOUNCE_MS = 30;
 // ---- Aktuator ----
 constexpr int SERVO_CLOSED_DEG = 0;
 constexpr int SERVO_OPEN_DEG = 90;
+#ifndef IRIS_GATE_MOVE_MS                            // tes logic memakai 0
+#define IRIS_GATE_MOVE_MS 500
+#endif
+constexpr unsigned long GATE_MOVE_MS = IRIS_GATE_MOVE_MS;  // lama palang naik atau turun; 0 = langsung lompat (cara lama)
 constexpr int BUZZER_FREQ_HZ = 2000;
 constexpr int OLED_ADDR = 0x3C;
 constexpr bool MATRIX_DIN_LEFT = false;              // true kalau konektor DIN layar di kiri dilihat dari depan

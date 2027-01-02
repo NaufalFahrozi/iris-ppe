@@ -18,6 +18,7 @@
 #include <ESP32Servo.h>
 #include <ESPmDNS.h>
 #include <PubSubClient.h>
+#include <Ticker.h>
 #include <WiFi.h>
 
 void setup();
@@ -49,7 +50,19 @@ TwoWire Wire;
 
 unsigned long millis() { return nowMs() + clockOffset; }
 unsigned long micros() { return live ? (unsigned long)liveUs() : simMs * 1000; }
-void delay(unsigned long ms) { if (live) std::this_thread::sleep_for(std::chrono::milliseconds(ms)); else simMs += ms; }
+// Timer jalan terus walau loop() sedang tertahan, seperti esp_timer di board
+static void (*tick)() = nullptr;
+static unsigned long tickMs = 0, nextTick = 0;
+void Ticker::attach_ms(uint64_t ms, void (*callback)()) {
+  tick = callback, tickMs = ms, nextTick = nowMs() + ms;
+  if (live) std::thread([] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(tickMs)); tick(); } }).detach();
+}
+void delay(unsigned long ms) {
+  if (live) return std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+  const unsigned long until = simMs + ms;
+  for (; tick && nextTick <= until; nextTick += tickMs) { simMs = nextTick; tick(); }
+  simMs = until;
+}
 time_t mock_time(time_t* out) { time_t t = ntp ? (live ? std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()) : 1767000000 + nowMs() / 1000) : nowMs() / 1000; if (out) *out = t; return t; }
 void configTime(long, int, const char*, const char*) { ntp = true; }
 void pinMode(int, int) {}

@@ -1,10 +1,7 @@
 #include "actuators.h"
 
-#include <ESP32Servo.h>
-
 #include "app.h"
-
-static Servo gateServo;
+#include "gate_servo.h"
 
 static void setLeds(bool green, bool yellow, bool red) {
   digitalWrite(PIN_LED_GREEN, green);
@@ -25,9 +22,7 @@ void beginActuators() {
   pinMode(PIN_LED_GREEN, OUTPUT);
   pinMode(PIN_LED_YELLOW, OUTPUT);
   pinMode(PIN_LED_RED, OUTPUT);
-  gateServo.setPeriodHertz(50);
-  gateServo.attach(PIN_SERVO, 500, 2400);
-  gateServo.write(SERVO_CLOSED_DEG);
+  beginGateServo();
   if (BUZZER_ACTIVE) pinMode(PIN_BUZZER, OUTPUT);
   else ledcAttach(PIN_BUZZER, BUZZER_FREQ_HZ, 8);
   buzzerTone(false);
@@ -36,9 +31,8 @@ void beginActuators() {
 void setGate(bool open) {
   if (open == app.gateOpen) return;
   app.gateOpen = open;
-  int deg = open ? SERVO_OPEN_DEG : SERVO_CLOSED_DEG;
-  gateServo.write(deg);
-  Serial.printf("[ACT] servo=%d gate=%s\n", deg, open ? "open" : "closed");
+  moveGateServo(open);
+  Serial.printf("[ACT] servo=%d gate=%s\n", open ? SERVO_OPEN_DEG : SERVO_CLOSED_DEG, open ? "open" : "closed");
 }
 
 // LED berdasarkan state; kuning berkedip saat FAULT

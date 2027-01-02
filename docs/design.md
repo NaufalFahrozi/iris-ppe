@@ -210,6 +210,9 @@ stateDiagram-v2
 
 - Palang terbuka hanya jika **semua** orang di ROI patuh. Satu pelanggar → `DENIED`.
 - Setelah `OPEN_WINDOW_MS` palang menutup (`IDLE`); jika antrean masih patuh, dibuka lagi pada evaluasi berikutnya.
+- **Palang bergerak bertahap ±0,5 detik (Stage 4).** Perintah tutup di tengah gerakan langsung membalik arah. Status
+  MQTT, LED, dan hitungan 5 detik mengikuti perintahnya, jadi palang fisik selesai bergerak sampai 0,5 detik setelah status
+  berubah. Belum diuji di rakitan asli.
 - **Izin baru butuh data yang masih mengalir (Stage 4):** broker tersambung dan deteksi terakhir tidak lebih tua dari
   `GRANT_FRESH_MS`. Batas `FAULT` 8 detik terlalu longgar untuk ini: buka 5 detik ditambah jeda 2 detik cuma 7 detik,
   jadi di firmware Stage 3 palang masih bisa terbuka sekali lagi setelah datanya berhenti. Begitu ESP32 menyambung
@@ -282,6 +285,7 @@ dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 
 | `FLOW_STEP_MS` | 500 | Jeda antarpesan yang masih dihitung mengalir |
 | `OPEN_WINDOW_MS` | 5000 | Lama palang terbuka per izin |
 | `GATE_EMPTY_HOLD_MS` | 1000 | Orang hilang kurang dari ini tidak menutup palang |
+| `GATE_MOVE_MS` | 500 | Lama palang bergerak dari tutup ke buka penuh atau sebaliknya; 0 = langsung loncat seperti Stage 3 |
 | `GATE_REARM_MS` | 2000 | Jeda palang tertutup sebelum boleh dibuka lagi |
 | `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
@@ -308,6 +312,7 @@ Sampai Stage 3 firmware ada di satu `main.cpp` 648 baris. Di Stage 4 dipecah men
 | `ppe_class` | `CLASS_TABLE`: kelas prediksi → aksi gerbang dan zona |
 | `detection` | Payload `detection` → `Snapshot`; tidak menyentuh pin atau jaringan |
 | `state_machine` | Aturan pindah state gerbang dan zona |
+| `gate_servo` | Gerakan palang bertahap, dijalankan timer supaya tidak ikut berhenti saat `loop()` tertahan jaringan |
 | `actuators`, `inputs` | LED/buzzer/servo; tombol RESET dan kabel ROLE (tombol simulasi hanya di Wokwi) |
 | `display`, `matrix` | Isi OLED dan pilihan kata layar pekerja; driver MAX7219 |
 | `net_mqtt`, `report` | WiFi, TLS, MQTT; isi payload `status` dan `event` |

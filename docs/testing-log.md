@@ -562,6 +562,23 @@ Tanpa batas, FPS turun sekitar 2–5. Kamera mengirim 30 FPS, jadi masih ada sis
 **Batas gelap 0,15.** Di dataset, 182 baris dengan brightness sampai 0,15 diprediksi benar 72,5%, sedangkan 527 baris di atas
 0,55 sekitar 83,5%. Karena itu papan memberi peringatan di bawah 0,15. Data gelapnya sedikit dan berasal dari dua orang.
 
+## Stage 4 — Palang bergerak bertahap (2 Januari 2027)
+
+Di rakitan Stage 3, palang bergetar sedikit selama bergerak dan tenang saat diam (pengamatan mata, penyebab belum dipastikan).
+Firmware `stage4` sekarang menggerakkan servo 3,6° tiap 20 ms, bukan satu loncatan 90°. Diuji dengan ESP32 virtual
+(`firmware/test/host/run_host.py`):
+
+| Yang dicek | Hasil |
+|---|---|
+| Menyala | Langsung di posisi tutup |
+| Buka penuh | ±0,5 detik, tanpa loncatan |
+| Perintah tutup di tengah gerakan | Berbalik dalam ≤ 40 ms |
+| `loop()` tertahan koneksi TLS | Palang tetap menutup |
+| Log, MQTT, LED, OLED, dan layar dibanding versi loncat | Sama di 60 skenario acak |
+| Aturan gerbang dibanding firmware Stage 3 | 282 skenario, semua perpindahan state sama |
+
+**Belum diuji:** servo asli, termasuk apakah getarnya memang berkurang.
+
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
 **Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan

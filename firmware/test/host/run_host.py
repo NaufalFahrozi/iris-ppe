@@ -52,6 +52,7 @@ def export_rev(rev: str, dest: Path) -> None:
         (dest / Path(n).name).write_bytes(data)
 
 
+DIRECT_SERVO = "-DIRIS_GATE_MOVE_MS=0"  # logic diuji dengan servo yang langsung lompat; gerak bertahap punya ujinya sendiri
 TEST_INPUTS = "-DIRIS_TEST_INPUTS"  # mode TEST (tombol) dipakai banyak skenario; versi rakitan fisik diuji terpisah
 
 
@@ -242,7 +243,7 @@ def state_at(trace, t):
 
 
 def servo_opened(trace):
-    return any(re.match(r"\d+ SERVO 90$", x) for x in trace)
+    return any(re.match(r"\d+ SERVO [1-9]", x) for x in trace)
 
 
 def main() -> None:
@@ -269,13 +270,17 @@ def main() -> None:
             export_rev(args.base, tmp / "base")
             if "IRIS_GATE_EMPTY_HOLD_MS" not in (tmp / "base" / "config.h").read_text(encoding="utf-8"):
                 flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # firmware Stage 3 belum punya jeda ini
+        flags.append(DIRECT_SERVO)
         jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
             shutil.copytree(tmp / "new", tmp / "lokal")
             (tmp / "lokal" / "local_broker.h").write_text(FAKE_LOCAL_BROKER, encoding="ascii")
             jobs.append((tmp / "lokal", tmp / "lokal.exe", [TEST_INPUTS, *flags]))
             if (tmp / "new" / "matrix.cpp").exists():
-                jobs.append((tmp / "new", tmp / "alat.exe", flags))  # persis firmware rakitan fisik
+                physical = [f for f in flags if f != DIRECT_SERVO]
+                jobs.append((tmp / "new", tmp / "alat.exe", physical))  # persis firmware rakitan fisik
+                if (tmp / "new" / "gate_servo.cpp").exists():
+                    jobs.append((tmp / "new", tmp / "lompat.exe", flags))  # pembanding untuk uji gerak bertahap
         if args.base:
             jobs.append((tmp / "base", tmp / "base.exe"))
         with ThreadPoolExecutor(3) as pool:
