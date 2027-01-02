@@ -23,7 +23,7 @@ flowchart LR
         SERVO[Servo palang]
         LED[LED hijau/kuning/merah]
         BUZ[Buzzer]
-        OLED[OLED SSD1306<br/>untuk petugas]
+        OLED[OLED SSD1306<br/>simulasi Wokwi saja]
         MAT[LED matrix MAX7219 32x8<br/>untuk pekerja]
         SER[Serial Monitor]
     end
@@ -58,7 +58,7 @@ urutan `TANPA_APD`, `TANPA_HELM`, `TANPA_ROMPI`, lalu `PATUH`.
 | Servo SG90 (`wokwi-servo`) | 1 | Palang gerbang (0° tutup, 90° buka) | Aktuasi mekanis yang terlihat jelas di demo; dikendalikan PWM 50 Hz |
 | LED hijau, kuning, merah (`wokwi-led`) + resistor 220 Ω | 3 + 3 | Status patuh / peringatan & gangguan / pelanggaran | Indikator murah, terbaca dari jauh; resistor membatasi arus ±(3,3−2)/220 ≈ 6 mA |
 | Buzzer piezo (`wokwi-buzzer`) | 1 | Alarm audio | Peringatan yang tetap terdengar walau pekerja tidak melihat LED; nada diatur PWM (LEDC) |
-| OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Status, kelas, dan confidence model untuk petugas | Muat empat baris rincian; I2C hanya butuh 2 pin |
+| OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Rincian di simulasi. **Tidak dipasang di rakitan Stage 4** | Muat empat baris rincian. Di alat asli petugas melihatnya di dashboard dan pekerja melihat LED matrix, jadi OLED tidak punya tugas lagi |
 | LED matrix MAX7219 4-in-1, 32×8 titik merah (rakitan fisik saja) | 1 | Satu kata besar untuk pekerja: SIAP, MASUK, HELM, ROMPI | Huruf OLED terlalu kecil dibaca dari 2,5 m; huruf di layar ini setinggi ±28 mm (hitungan, belum diukur) |
 | Push button (`wokwi-pushbutton`) | 1 (Wokwi: 4) | `RESET` untuk petugas; di Wokwi ditambah `PERSON`, `HELMET`, `VEST` | Mute alarm tetap bisa dilakukan tanpa laptop |
 | Slide switch (`wokwi-slide-switch`) | 2 (rakitan fisik: satu kabel `ROLE`) | `ROLE` (GATE/ZONE); `SOURCE` (LIVE/TEST) hanya di Wokwi | Satu rangkaian bisa mendemokan kedua mode |
@@ -93,8 +93,8 @@ urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmwa
 | 33 | kiri | – | Tidak dipakai | Wokwi: switch `SOURCE`, kiri = LIVE (MQTT), kanan = TEST (tombol) |
 | 14 | kiri | Input, pull-up internal | Tombol `RESET` → GND | Aktif LOW; reset/ack alarm |
 | 23 | kanan | Output (PWM) | Buzzer (+) | `ledcWriteTone` |
-| 22 | kanan | I2C SDA | OLED SDA | I2C bisa di pin mana pun via `Wire.begin(SDA, SCL)` |
-| 21 | kanan | I2C SCL | OLED SCL | |
+| 22 | kanan | I2C SDA | OLED SDA | Wokwi saja; kosong di rakitan Stage 4 |
+| 21 | kanan | I2C SCL | OLED SCL | Wokwi saja; kosong di rakitan Stage 4 |
 | 19 | kanan | Output (PWM) | Servo PWM | LEDC 50 Hz via ESP32Servo |
 | 18 | kanan | Output | 220 Ω → LED hijau → GND | |
 | 17 | kanan | Output | 220 Ω → LED kuning → GND | |
@@ -107,12 +107,24 @@ SG90 tidak ada di kit, jadi dibeli terpisah; kabel merahnya ke pin VIN (5 V dari
 dekat servo untuk menahan lonjakan arus. Rakitan ini dipakai di semua uji Stage 3 (`docs/testing-log.md`).
 
 **Rakitan fisik Stage 4** disusun ulang dari breadboard kosong, pin tetap sama dengan tabel di atas. Semua 5 V dan GND lewat
-rail atas kolom 1–29 (rail breadboard putus di tengah), 3V3 langsung dari ESP32 ke OLED, dan kedua pin GND ESP32 dipakai.
+rail atas kolom 1–29 (rail breadboard putus di tengah), dan kedua pin GND ESP32 dipakai. OLED tidak dipasang, jadi 3V3, D21, dan
+D22 kosong. Kode OLED hanya ikut di build `wokwi` (`IRIS_OLED`); tiga build untuk alat asli tidak menyentuh I2C sama sekali.
 Susunan ini baru diperiksa di atas kertas, belum dirakit.
 
 **Jangan memasang firmware Stage 4 di rakitan Stage 3 selama tombol di D25, D26, dan D27 masih tersambung.** Ketiganya sekarang
 output; tombol yang ditekan akan menyambungkannya langsung ke GND. Kabel `SOURCE` (D33) tidak dipasang di rakitan
 Stage 4. Kalau kembali ke firmware lama, D33 harus disambung ke GND, karena di sana kabel yang lepas berarti mode tombol.
+
+**Yang dulu ditulis OLED, sekarang dibaca di mana:**
+
+| Keterangan | Di alat | Di dashboard |
+|---|---|---|
+| Boleh lewat, kurang apa, tunggu, gelap, aman | LED matrix dan LED | Ada, lebih lengkap |
+| Terputus | Kuning berkedip, LED matrix TUTUP atau PUTUS | Ada |
+| Gerbang atau zona | Kata LED matrix: SIAP/TUTUP di gerbang, AMAN/PUTUS di zona | Ada |
+| Alasan TUNGGU, jumlah orang, lama pelanggaran, confidence, nama node | Tidak ada | Ada |
+
+Jadi kalau laptop atau broker mati, yang tersisa di alat cuma tanda terputus. Gerbang tetap terkunci.
 
 **Layar pekerja** (`firmware/src/matrix.cpp`): VCC ke 5 V, GND bersama. Input MAX7219 menurut datasheet baru pasti
 terbaca HIGH mulai 3,5 V, sedangkan ESP32 mengeluarkan 3,3 V. Karena itu seluruh isi layar ditulis ulang tiap detik, dan
@@ -127,7 +139,7 @@ servo.
 | Layar, brightness 3 dari 15 | ±130 mA untuk kata terboros | 330 mA per chip kalau semua menyala ([datasheet MAX7219](https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf)), dikali duty cycle 7/32 dan titik yang menyala di huruf kami |
 | Servo bergerak tanpa beban | 100–250 mA | [Datasheet penjual](https://www.nznelectronics.co.nz/apps/nzn/doc/sg90-micro-servo-9g/46760462090336); versi clone bisa lebih besar |
 | Servo macet (stall) | ±700 mA | Sama |
-| OLED, satu LED, buzzer | ±60 mA | Perkiraan |
+| Satu LED dan buzzer | ±60 mA | Perkiraan, dihitung waktu OLED masih ada, jadi sekarang sedikit di bawahnya |
 
 Jumlahnya ±440 mA saat diam, ±680 mA saat palang bergerak, dan ±1,1 A kalau servo macet. Port USB 2.0 laptop hanya
 menjamin 500 mA, jadi untuk demo dipakai charger atau power bank 5 V minimal 2 A; ESP32 memakai WiFi, sehingga tidak perlu tersambung ke laptop.
@@ -140,7 +152,7 @@ Perubahan dari draft v1: slide switch pindah dari GPIO 34/35 (perlu kabel 3V3) k
 (hanya perlu kabel GND), dan semua output dipindah ke sisi kanan agar wiring rapi.
 
 **Power & ground:** semua komponen berbagi GND ESP32 (bus GND di kiri dan trunk bawah ke GND.1; buzzer ke GND.2,
-OLED ke GND.3). OLED dari 3V3. Servo V+ dari pin 5V di Wokwi; di rakitan fisik dari pin VIN (5 V USB) dengan elko
+OLED ke GND.3, dari 3V3; keduanya di Wokwi). Servo V+ dari pin 5V di Wokwi; di rakitan fisik dari pin VIN (5 V USB) dengan elko
 16 V, dan rail GND atas-bawah breadboard disambung supaya semua komponen berbagi satu ground.
 
 ## 4. State machine
@@ -152,7 +164,7 @@ dan umur snapshot. Snapshot berasal dari MQTT, atau dari tombol pada mode TEST d
 `conf`, dan `person_count`. Firmware tidak lagi menghitung "patuh/tidak" sendiri: ia mencari baris kelas di tabel
 `CLASS_TABLE` (`firmware/src/ppe_class.cpp`) lalu menjalankan aksinya.
 
-| Kelas (`cls`) | Gerbang | Zona | OLED |
+| Kelas (`cls`) | Gerbang | Zona | OLED (Wokwi) |
 |---|---|---|---|
 | `kosong` | `IDLE` | `NORMAL` | SIAP / AMAN |
 | `patuh` | `GRANTED` (durasi buka & rearm tetap berlaku) | `NORMAL` | MASUK / AMAN |
@@ -161,8 +173,8 @@ dan umur snapshot. Snapshot berasal dari MQTT, atau dari tombol pada mode TEST d
 | `tanpa_apd` | `DENIED` | `ALARM` setelah bertahan `ZONE_NO_PPE_HOLD_MS` | "HELM + ROMPI" |
 | kelas tak dikenal | seperti `tanpa_apd` (fail-safe) | | |
 
-Nama kelas dinormalisasi (huruf kecil; `kurang_helm`/`kurang_rompi` disamakan dengan `tanpa_*`). Baris kedua OLED
-selalu menampilkan output model, mis. `ML tanpa_helm 91%`, dan Serial mencetak `[ML] cls=... conf=...`.
+Nama kelas dinormalisasi (huruf kecil; `kurang_helm`/`kurang_rompi` disamakan dengan `tanpa_*`). Output model
+ditampilkan dashboard dan OLED simulasi, mis. `ML tanpa_helm 91%`, dan Serial mencetak `[ML] cls=... conf=...`.
 
 Asal kelas dicatat sebagai `driver` di status:
 
@@ -201,7 +213,7 @@ stateDiagram-v2
     DENIED --> FAULT: timeout
 ```
 
-| State | Palang | LED | Buzzer | OLED |
+| State | Palang | LED | Buzzer | OLED (Wokwi) |
 |---|---|---|---|---|
 | `FAULT` | tertutup (terkunci) | kuning berkedip | — | "OFFLINE" |
 | `IDLE` | tertutup | — | — | "SIAP", "TUNGGU" selama izin ditahan, atau "TUNGGU / Gambar gelap / Nyalakan lampu" (layar pekerja: LAMPU) |
@@ -253,7 +265,7 @@ stateDiagram-v2
     ALARM --> NORMAL: patuh, atau kosong ≥ 2 s
 ```
 
-| State | LED | Buzzer | OLED | Event MQTT |
+| State | LED | Buzzer | OLED (Wokwi) | Event MQTT |
 |---|---|---|---|---|
 | `NORMAL` | hijau; padam selama gambar terlalu gelap | — | "AMAN" + jumlah orang (juga selama pelanggaran < `WARN_S`), atau "GELAP / Nyalakan lampu" | — |
 | `WARNING` | kuning | — | "AWAS" + APD yang kurang + durasi | `warning` |
@@ -314,7 +326,7 @@ Sampai Stage 3 firmware ada di satu `main.cpp` 648 baris. Di Stage 4 dipecah men
 | `state_machine` | Aturan pindah state gerbang dan zona |
 | `gate_servo` | Gerakan palang bertahap, dijalankan timer supaya tidak ikut berhenti saat `loop()` tertahan jaringan |
 | `actuators`, `inputs` | LED/buzzer/servo; tombol RESET dan kabel ROLE (tombol simulasi hanya di Wokwi) |
-| `display`, `matrix` | Isi OLED dan pilihan kata layar pekerja; driver MAX7219 |
+| `display`, `matrix` | Pilihan kata layar pekerja, dan isi OLED di simulasi; driver MAX7219 |
 | `net_mqtt`, `report` | WiFi, TLS, MQTT; isi payload `status` dan `event` |
 
 Firmware bisa dijalankan di laptop tanpa board lewat `firmware/test/host/run_host.py`: source yang sama dikompilasi
@@ -399,8 +411,8 @@ scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
 - `frame_brightness`: rata-rata brightness seluruh frame kamera (0..1), pengganti sensor cahaya. Untuk dashboard,
   analisis akurasi vs cahaya, dan aturan gelap di bawah; **bukan** fitur model dan tidak dibaca ESP32.
 - `dark` (Stage 4): `true` setelah `frame_brightness` di bawah 0,08 selama 1 detik, dan hilang lagi setelah di atas 0,10
-  selama 1 detik (`DarkGuard` di `vision/features.py`). Selama itu ESP32 tidak mulai membuka palang, OLED menulis "Gambar
-  gelap", dan layar pekerja menulis LAMPU. Palang yang sudah terbuka tidak ditutup paksa, dan penolakan serta alarm
+  selama 1 detik (`DarkGuard` di `vision/features.py`). Selama itu ESP32 tidak mulai membuka palang, layar pekerja
+  menulis LAMPU, dan OLED simulasi menulis "Gambar gelap". Palang yang sudah terbuka tidak ditutup paksa, dan penolakan serta alarm
   tetap jalan. Di zona, LED hijau padam karena AMAN tidak bisa dijamin. Kalau field ini tidak ada, dianggap `false`.
   Mematikannya: `run_vision.py --min-light 0`. Alasan angkanya ada di log pengujian, L1 sampai L3.
 
@@ -468,9 +480,9 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 Aturan tampilannya:
 
 - Di halaman mana pun, tab Gerbang dan Zona menyebut keadaannya. Alarm, peringatan, dan gangguan mengisi tabnya penuh.
-- **Panel putusan mengikuti `status` dari ESP32, bukan prediksi model.** LED, buzzer, dan OLED di Rincian diturunkan dari
-  `state` itu dengan aturan yang sama seperti firmware; ESP32 tidak mengirim isi OLED-nya, jadi `oled_lines` di `view.py`
-  harus ikut diubah kalau teks firmware berubah.
+- **Panel putusan mengikuti `status` dari ESP32, bukan prediksi model.** LED, buzzer, dan teks status di Rincian diturunkan
+  dari `state` itu dengan aturan yang sama seperti firmware. Teksnya (`oled_lines` di `view.py`) sama dengan OLED simulasi, jadi
+  harus ikut diubah kalau teks firmware berubah. Di rakitan Stage 4 teks itu hanya ada di dashboard, tidak di alatnya.
 - Semua kalimat dibuat di `view.py`, bukan di JavaScript, supaya bisa diuji tanpa browser.
 - Data kamera dianggap stale setelah 3 s, status ESP32 setelah 15 s. Kalau gambarnya berhenti atau alatnya putus, papannya
   bilang begitu dan tidak menampilkan hasil lama. Kalau browser terputus dari server, seluruh layar ditutup peringatan.

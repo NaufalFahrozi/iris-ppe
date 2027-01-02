@@ -579,6 +579,24 @@ Firmware `stage4` sekarang menggerakkan servo 3,6° tiap 20 ms, bukan satu lonca
 
 **Belum diuji:** servo asli, termasuk apakah getarnya memang berkurang.
 
+## Stage 4 — OLED dilepas dari alat (2 Januari 2027)
+
+OLED tidak punya tugas di alat jadi: pekerja membaca LED matrix, petugas membaca dashboard. Kodenya sekarang hanya ikut di build
+Wokwi. Diuji dengan ESP32 virtual:
+
+| Yang dicek | Hasil |
+|---|---|
+| Firmware alat dengan dan tanpa OLED | Sama di 60 skenario acak: log, MQTT, LED, palang, LED matrix |
+| Simulasi dibanding commit sebelumnya (`644f2c9`) | 208 skenario, sama persis |
+| Aturan gerbang dibanding firmware Stage 3 | 282 skenario, semua perpindahan state sama |
+| Cek kabel: RESET ditahan | Tiga LED di gerbang, cuma kuning di zona |
+| Build | `esp32dev`, `esp32cek`, `esp32uji`, `wokwi` berhasil; flash `esp32dev` 63,3% → 60,0% |
+
+Yang ketahuan waktu diuji: setelah WiFi putus sebentar, cuma bagian OLED yang sempat menyadari sesi MQTT sudah mati (4 dari 60
+skenario berbeda). Sekarang sesi lama ditutup begitu WiFi hilang.
+
+**Belum diuji:** semuanya di ESP32 asli.
+
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
 **Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan
@@ -587,7 +605,7 @@ di ESP32 sungguhan; bukti sebelum ini semuanya dari laptop (H, K, dan gladi deng
 Cara mengisi: tulis yang terlihat, termasuk yang gagal. Status cuma `Lulus`, `Sebagian`, `Gagal`, atau `Belum diuji`. Yang tidak
 sempat diukur tetap `Belum diuji`, jangan diisi perkiraan. Foto dan potongan log ditaruh di `docs/assets/uji-board/`.
 
-Firmware lama = `main` commit `a82e9d9` (Stage 3). Firmware baru = branch `stage4` commit `c14ee56`.
+Firmware lama = `main` commit `a82e9d9` (Stage 3). Firmware baru = branch `stage4` commit `2388ae2` (tanpa OLED).
 
 | Catatan sesi | Isi |
 |---|---|
@@ -604,9 +622,9 @@ Wajib 2 Januari:
 | U1 | Firmware lama menyala di rakitan lama | OLED `IRIS gate1 [LIVE]`, OFFLINE sebelum kamera nyala | | | Belum diuji | |
 | U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | | | Belum diuji | |
 | U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | | | Belum diuji | |
-| U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di OLED | | | Belum diuji | |
+| U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di LED saat RESET ditahan (tiga menyala = gerbang) | | | Belum diuji | |
 | U3b-L | LED matrix MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
-| U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali, OFFLINE ±8 detik setelah simulasi berhenti | | | Belum diuji | |
+| U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali; ±8 detik setelah simulasi berhenti LED matrix TUTUP dan kuning berkedip | | | Belum diuji | |
 | U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | | | Belum diuji | |
 | U3c-2 | Firmware baru: hotspot mati saat palang terbuka | Palang turun dan tidak naik lagi, LED hijau padam | | | Belum diuji | |
 | U9-s | Zona versi singkat: helm dilepas, lalu RESET | 3 detik kuning, 8 detik merah dan buzzer, RESET mendiamkan | | | Belum diuji | |
@@ -614,9 +632,9 @@ Wajib 2 Januari:
 | Angka dari sesi ini | Nilai | Cara mengukur |
 |---|---|---|
 | U3: palang naik lagi, berapa kali dari berapa percobaan | | rekaman 2 |
-| U3c-2: detik dari hotspot nyala sampai OFFLINE hilang | | jam atau rekaman |
+| U3c-2: detik dari hotspot nyala sampai kuning berhenti berkedip | | jam atau rekaman |
 | Salah buka: palang terbuka padahal orangnya tidak lengkap / jumlah percobaan tidak lengkap | | dihitung orang, dicocokkan dengan log MQTT |
-| ESP32 restart saat palang bergerak, berapa kali | | OLED dan log MQTT |
+| ESP32 restart saat palang bergerak, berapa kali | | serial kalau tercolok laptop, atau log MQTT |
 
 Menyusul:
 
