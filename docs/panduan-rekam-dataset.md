@@ -13,6 +13,11 @@ berputar, rompi yang cuma disampirkan, ruangan redup, dan helm motor.
 **Siapa:** 4 orang yang belum pernah direkam, kode `C`, `D`, `E`, `F` (aktor lama `A` dan `B`; pakai kode, bukan nama).
 Tetapkan **sebelum merekam** bahwa `E` dan `F` hanya untuk test set. Kalau bisa, rekam mereka di tempat lain.
 
+**Tidak harus sekaligus.** `C` dan `D` bisa direkam dulu, `E` dan `F` menyusul di hari lain, sendiri-sendiri. Tiap sesi pakai
+nama CSV baru (`sesi3.csv`, `sesi4.csv`) dan isi `--persons` dengan orang yang hadir saja. Satu orang ±9 menit. Selama `E` dan
+`F` belum ada, model yang sekarang diuji dulu ke `C` dan `D` **sebelum** data mereka dipakai melatih, lalu model baru dinilai
+bergiliran per orang (`--leave-one-out person`).
+
 **Bawa:** helm proyek, rompi, satu topi biasa, dan helm motor sebanyak mungkin yang warnanya beda. Yang paling dicari helm motor
 **putih atau berwarna**, karena yang hitam sudah ada.
 
