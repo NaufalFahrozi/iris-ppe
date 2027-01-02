@@ -27,7 +27,7 @@ pio run -d firmware -e esp32dev -t upload
 | [`ppe_class`](src/ppe_class.cpp) | tabel kelas ke aksi |
 | [`detection`](src/detection.cpp) | membaca pesan dan menolak yang tidak masuk akal |
 | [`state_machine`](src/state_machine.cpp) | aturan gerbang dan zona, sama dengan [flowchart-nya](../README.md#cara-kerjanya) |
-| [`actuators`](src/actuators.cpp), [`inputs`](src/inputs.cpp) | LED, buzzer, servo; tombol `RESET` dan kabel `ROLE` |
+| [`actuators`](src/actuators.cpp), [`inputs`](src/inputs.cpp) | LED, buzzer, servo; tombol `RESET` dan mode gerbang/zona |
 | [`display`](src/display.cpp), [`matrix`](src/matrix.cpp) | LED matrix untuk pekerja; OLED hanya di simulasi |
 | [`net_mqtt`](src/net_mqtt.cpp), [`report`](src/report.cpp) | WiFi, MQTT, dan laporan balik ke dashboard |
 | [`config.h`](src/config.h) | semua pin dan threshold di satu tempat |

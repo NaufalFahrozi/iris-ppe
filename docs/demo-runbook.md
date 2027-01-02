@@ -20,8 +20,9 @@ Semua output menyala bergiliran tanpa WiFi dan kamera. Setelah itu pasang lagi f
 
 ## 2. Menyalakan
 
-1. Kabel `ROLE` (D32) ke GND untuk gerbang, dilepas untuk zona. Colok ESP32 ke USB.
-2. Double-click `start-iris.bat`, pilih 1 (gerbang) atau 2 (zona), lalu nomor kamera. Launcher menyalakan dashboard dan
+1. Colok ESP32 ke kepala charger HP. Port USB laptop dan power bank sempat membuatnya restart saat servo bergerak (uji 2 Jan).
+2. Double-click `start-iris.bat`, pilih 1 (gerbang) atau 2 (zona), lalu nomor kamera. Kalau alatnya
+   masih di titik lain, buka tab **Gerbang** atau **Zona** di dashboard dan klik **Pindahkan alat ke sini**. Launcher menyalakan dashboard dan
    vision. Webcam USB biasanya nomor 1, dan bergeser kalau HP ikut tersambung; pastikan dari gambarnya.
 
 Sebelum vision mengirim data, OLED menulis `OFFLINE` dan LED kuning berkedip. Itu benar, karena gerbang memang terkunci
@@ -49,7 +50,7 @@ Deteksi paling stabil kalau orangnya menghadap kamera, helmnya berwarna terang, 
 
 | Gejala | Kemungkinan | Yang dilakukan |
 |---|---|---|
-| OLED tetap `OFFLINE` padahal vision jalan | Node tidak cocok dengan kabel `ROLE` | Gerbang memakai `gate1`, zona memakai `zoneA` |
+| Dashboard menulis `Data terputus` atau titiknya `Tidak dipakai` padahal vision jalan | Alatnya sedang dipakai di titik lain | Klik **Pindahkan alat ke sini** di tab yang diinginkan |
 | Serial tidak pernah `[MQTT] connected` | Hotspot 5 GHz atau internet putus | Pindahkan hotspot ke 2,4 GHz; firmware mencoba lagi tiap 5 detik |
 | Layar pekerja `TUNGGU` | Ada orang yang baru terlihat, atau data tersendat. OLED menulis yang mana | Tunggu 1–8 detik. Kalau terus muncul, cek jaringan |
 | Layar pekerja terbalik | Modulnya berbeda, atau konektor DIN terpasang di kiri | Ubah `MATRIX_DIN_LEFT` di `firmware/src/config.h` |

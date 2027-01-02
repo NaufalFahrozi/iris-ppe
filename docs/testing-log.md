@@ -604,7 +604,7 @@ di depan kamera. Aturannya diganti: palang terbuka selama orangnya patuh dan mas
 
 | ID | Test Case | Actual Result | Status |
 |---|---|---|---|
-| N1 | Orang lengkap diam 30 detik, lalu pergi | Palang membuka sekali dan menutup 1 detik setelah area kosong | Lulus di laptop, **belum diuji di board** |
+| N1 | Orang lengkap diam 30 detik, lalu pergi | Palang membuka sekali dan menutup 1 detik setelah area kosong | Lulus di laptop. Di board palang terbuka terus sampai 17,3 detik (U3c-1) |
 | N2 | Palang terbuka, lalu gambar gelap atau orang kedua tidak kunjung dinilai | Menutup setelah 3 detik dan tidak membuka lagi | Lulus di laptop, **belum diuji di board** |
 | N3 | Semua uji perilaku `run_host.py`, dan pembanding Stage 3 dengan batas 5 detik dinyalakan | Semua lulus; 282 skenario sama persis dengan `a82e9d9` | Lulus di laptop |
 | N4 | ESP32 restart sendiri sekali saat menyambung (17.44, `assert failed: udp_new_ip_type`) | Backtrace: pencarian nama server NTP yang belum selesai bertabrakan dengan pencarian nama broker. Server NTP kini ditulis sebagai alamat IP | Diperbaiki, **belum terbukti di board** |
@@ -613,49 +613,56 @@ di depan kamera. Aturannya diganti: palang terbuka selama orangnya patuh dan mas
 
 | ID | Test Case | Actual Result | Status |
 |---|---|---|---|
-| N5 | Kode bunyi: 2 bip tanpa helm, 3 bip tanpa rompi, bip panjang tanpa keduanya, satu bip masuk, bip cepat untuk alarm zona | 7 dari 7 pemeriksaan di `run_host.py` | Lulus di laptop, **belum diuji di board** |
+| N5 | Kode bunyi: 2 bip tanpa helm, 3 bip tanpa rompi, bip panjang tanpa keduanya, satu bip masuk, bip cepat untuk alarm zona | 7 dari 7 pemeriksaan di `run_host.py` | Lulus di laptop. Di board baru didengar untuk tanpa rompi; bunyi lainnya belum dicek satu per satu |
 | N6 | Rakitan asli, daya dari USB laptop, 18.02–18.08 | 25 gerakan palang, sambungan putus 8 kali, semuanya paling lama 2 detik setelah palang bergerak. Serial sempat mencatat `Brownout detector was triggered` | Gagal: daya kurang |
 | N7 | Rakitan asli, daya dari power bank, kabel USB sama | Masih putus | Gagal |
 | N8 | Rakitan asli, daya dari kepala charger HP, kabel USB sama, 18.12–18.16 | 40 gerakan palang, tidak pernah putus | Lulus |
 
 ## Stage 4 — Uji di rakitan asli (mulai 2 Januari 2027)
 
-**Belum dikerjakan. Semua baris di bawah berstatus belum diuji sampai diisi.** Firmware Stage 4 dan LED matrix MAX7219 belum pernah jalan
-di ESP32 sungguhan; bukti sebelum ini semuanya dari laptop (H, K, dan gladi dengan ESP32 virtual).
+Firmware Stage 4 dan LED matrix MAX7219 pertama kali jalan di ESP32 sungguhan pada 2 Januari 2027. Yang dari log MQTT ditulis
+dengan angkanya; yang dilihat atau didengar orang ditulis begitu. Baris `Belum diuji` memang belum dikerjakan.
 
 Cara mengisi: tulis yang terlihat, termasuk yang gagal. Status cuma `Lulus`, `Sebagian`, `Gagal`, atau `Belum diuji`. Yang tidak
 sempat diukur tetap `Belum diuji`, jangan diisi perkiraan. Foto dan potongan log ditaruh di `docs/assets/uji-board/`.
 
-Firmware lama = `main` commit `a82e9d9` (Stage 3). Firmware baru = branch `stage4` commit `2388ae2` (tanpa OLED).
+Firmware lama = `main` commit `a82e9d9` (Stage 3). Firmware baru = branch `stage4`: `2388ae2` untuk uji
+pertama, `d9dcb8e` sejak 18.02 (palang menunggu orangnya lewat), dan `58ecaf3` sejak 20.27 (kode bunyi).
 
 | Catatan sesi | Isi |
 |---|---|
-| Tanggal, jam mulai dan selesai (WITA) | |
-| Tempat dan lampu | |
-| Yang hadir, dan perannya | |
-| Sumber listrik ESP32 | |
-| Jaringan ESP32 dan laptop (tanpa nama WiFi) | |
+| Tanggal, jam mulai dan selesai (WITA) | 2 Januari 2027, 14.43–21.03 dengan jeda 18.37–20.27 |
+| Tempat dan lampu | Dalam ruangan. Uji malam (sejak 20.30) redup: `frame_brightness` median 0,22, sedangkan data latih 0,43 |
+| Yang hadir, dan perannya | Naufal (operator dan orang di depan kamera), Christian (rakitan dan orang di depan kamera) |
+| Sumber listrik ESP32 | USB laptop, power bank, lalu kepala charger HP sejak 18.12. Alasannya di N6–N8 |
+| Jaringan ESP32 dan laptop (tanpa nama WiFi) | Hotspot HP yang sama, broker publik |
 
 Wajib 2 Januari:
 
 | ID | Test Case | Expected Result | Actual Result | Jam | Status | Bukti |
 |---|---|---|---|---|---|---|
-| U1 | Firmware lama menyala di rakitan lama | OLED `IRIS gate1 [LIVE]`, OFFLINE sebelum kamera nyala | | | Belum diuji | |
-| U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | | | Belum diuji | |
-| U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | | | Belum diuji | |
-| U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di LED saat RESET ditahan (tiga menyala = gerbang) | | | Belum diuji | |
-| U3b-L | LED matrix MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | | | Belum diuji | |
-| U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali; ±8 detik setelah simulasi berhenti LED matrix TUTUP dan kuning berkedip | | | Belum diuji | |
-| U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | | | Belum diuji | |
-| U3c-2 | Firmware baru: hotspot mati saat palang terbuka | Palang turun dan tidak naik lagi, LED hijau padam | | | Belum diuji | |
-| U9-s | Zona versi singkat: helm dilepas, lalu RESET | 3 detik kuning, 8 detik merah dan buzzer, RESET mendiamkan | | | Belum diuji | |
+| U1 | Firmware lama menyala di rakitan lama | OLED `IRIS gate1 [LIVE]`, OFFLINE sebelum kamera nyala | Menyala, mode gerbang, dan tersambung | 14.43 | Lulus | log MQTT |
+| U2 | Firmware lama: lengkap, lalu tanpa helm | Palang naik lalu turun; tanpa helm ditolak; LED, buzzer, OLED cocok | Satu orang diam: lengkap terbaca `PATUH` 326 dari 340 pesan, tanpa helm `TANPA_HELM` 275 dari 275. Palang cocok. Tidak pernah salah buka | 14.50 | Lulus | log MQTT |
+| U3 | Firmware lama: hotspot mati saat palang terbuka | Bug lama: palang bisa naik sekali lagi setelah turun | Dilewati; rakitan lama sudah dibongkar | | Belum diuji | |
+| U3b | Cek kabel setelah dirangkai ulang dari breadboard kosong, satu blok lalu dites | 5 V dan GND hidup; LED, buzzer, palang bergiliran; RESET dan ROLE terbaca di LED saat RESET ditahan (tiga menyala = gerbang) | Keenam blok lulus satu per satu, tiga putaran penuh tanpa restart. LED merah dan buzzer sempat mati bergantian karena kabel GND-nya di separuh rail yang tidak tersambung | 16.44–17.31 | Lulus | foto lokal |
+| U3b-L | LED matrix MAX7219 terpasang, sinyal 3,3 V | HELM lalu ROMPI, tegak, tidak berkedip kacau | HELM dan ROMPI terbaca tegak | 17.31 | Lulus | foto lokal |
+| U3b2 | Firmware baru dengan kamera simulasi | Diam, naik, turun, ditolak dua kali; ±8 detik setelah simulasi berhenti LED matrix TUTUP dan kuning berkedip | Urutan state di Serial sesuai dan tanpa restart. Tulisan, palang, LED, dan buzzer dinyatakan cocok oleh yang melihat | 17.35 | Lulus | log Serial |
+| U3c-1 | Firmware baru: lengkap, lalu tanpa helm | Sama seperti U2, layar menulis MASUK lalu PAKAI dan HELM | Lengkap membuka palang, tanpa helm ditolak. Sesudah memakai charger HP: 42 gerakan palang, tidak pernah putus, dan palang terbuka terus paling lama 17,3 detik selama orangnya lengkap. Saat orang bergerak, kelasnya kadang salah sekejap | 17.42 dan 20.30 | Lulus | log MQTT |
+| U3c-2 | Firmware baru: hotspot mati saat palang terbuka | Palang turun dan tidak naik lagi, LED hijau padam | Palang turun, tidak naik lagi, layar TUTUP. Sesudah hotspot nyala semuanya pulih sendiri dan palang membuka lagi 20.38.12 | 20.37 | Lulus | log MQTT, dilihat operator |
+| U9-s | Zona versi singkat: helm dilepas, lalu RESET | 3 detik kuning, 8 detik merah dan buzzer, RESET mendiamkan | Kuning di 3,1–3,2 detik (8 kali), alarm di 8,0–8,3 detik (5 kali). `tanpa_apd` langsung alarm setelah 1,3–1,6 detik. RESET mendiamkan bunyi | 20.39 | Lulus | log MQTT |
 
 | Angka dari sesi ini | Nilai | Cara mengukur |
 |---|---|---|
-| U3: palang naik lagi, berapa kali dari berapa percobaan | | rekaman 2 |
-| U3c-2: detik dari hotspot nyala sampai kuning berhenti berkedip | | jam atau rekaman |
-| Salah buka: palang terbuka padahal orangnya tidak lengkap / jumlah percobaan tidak lengkap | | dihitung orang, dicocokkan dengan log MQTT |
-| ESP32 restart saat palang bergerak, berapa kali | | serial kalau tercolok laptop, atau log MQTT |
+| U3c-2: hotspot nyala sampai kuning berhenti berkedip | Tidak diukur. ESP32 kembali tersambung 40 detik setelah data berhenti, termasuk lama hotspot dimatikan | log MQTT |
+| Salah buka: palang terbuka padahal orangnya tidak lengkap / jumlah percobaan tidak lengkap | Belum dihitung per percobaan. Kasus yang pasti salah ada di N9 dan U6 | dihitung orang, dicocokkan dengan log MQTT |
+| Sambungan ESP32 putus saat palang bergerak | USB laptop 8 dari 25 gerakan; charger HP 0 dari 64 gerakan, lalu 0 dari 42 | log MQTT |
+
+Temuan di luar daftar:
+
+| ID | Yang terjadi | Jam | Status | Tindak lanjut |
+|---|---|---|---|---|
+| N9 | Helm motor half-face hitam dan rompi: 159 dari 174 pesan dinilai `PATUH`. Confidence-nya (median 0,75) malah lebih tinggi dari helm proyek (0,54), jadi menaikkan threshold tidak menolong | 20.44 | Gagal | Model tidak pernah diajari jenis helm. Butuh pembeda tersendiri |
+| N10 | Zona, dua orang di kamera. Yang melanggar hilang dari deteksi 0,3–1,6 detik sementara yang patuh tetap terlihat: alarm selesai lalu menyala lagi, 5 kali dalam 10 detik | 20.40 | Diperbaiki, **belum diuji di board** | Penahan 2 detik dulu cuma berlaku kalau kamera kosong. Urutan aslinya sekarang jadi uji tetap di `run_host.py`: alarm menyala sekali dan selesai sekali |
 
 Menyusul:
 
@@ -665,7 +672,7 @@ Menyusul:
 | U4 | 32 jenis pesan malformed, gerbang dan zona | Palang tidak pernah terbuka | | | Belum diuji | |
 | U3d | Orang kedua masuk setelah palang menutup | Palang menunggu orang kedua dinilai | | | Belum diuji | |
 | U3e | Badan tertutup map di bawah 1 detik | Palang tetap terbuka | | | Belum diuji | |
-| U6 | Topi biasa, rompi disampirkan | `TANPA_HELM`, `TANPA_ROMPI` | | | Belum diuji | |
+| U6 | Topi biasa, rompi disampirkan | `TANPA_HELM`, `TANPA_ROMPI` | Rompi di bahu menghadap kamera: 98 dari 98 `TANPA_ROMPI`. Sambil berputar 50 detik: 110 benar, **89 salah terbaca `PATUH`** dari samping dan belakang. Topi biasa belum diuji | 20.59 dan 21.02 | Sebagian | log MQTT, foto lokal |
 | U7 | Lampu dikurangi sampai di bawah 0,08, lalu dinyalakan | Palang ditahan saat gelap, naik lagi setelah terang | | | Belum diuji | |
 | U9 | Zona: 2, 5, 10 detik tanpa helm, lalu keluar sebentar | Alarm tidak padam karena hilang sesaat | | | Belum diuji | |
 | U9b | Zona: RESET, lalu orang kedua langsung melanggar | Buzzer bunyi lagi ±8 detik kemudian | | | Belum diuji | |
@@ -673,3 +680,16 @@ Menyusul:
 | U8 | Internet putus, dashboard pindah ke Simulasi | Dashboard memberi tahu broker putus | | | Belum diuji | |
 | U10 | Gerbang lewat broker lokal tanpa internet | Gerbang tetap bekerja | | | Belum diuji | |
 | U11 | Nyala 1 jam dari power bank | Tidak mati sendiri, tidak ada `FAULT` yang tidak bisa dijelaskan | | | Belum diuji | |
+
+## Stage 4 — Pindah gerbang dan zona dari dashboard (2 Januari 2027)
+
+Dulu modenya ditentukan kabel `ROLE`, jadi harus mencabut kabel di breadboard. Sekarang lewat tombol **Pindahkan alat ke sini**.
+
+| ID | Test Case | Actual Result | Status |
+|---|---|---|---|
+| M1 | Perintah pindah saat palang terbuka | Palang langsung turun, titik lama berpamitan, lalu aturan zona berlaku (peringatan, alarm) | Lulus di laptop, **belum diuji di board** |
+| M2 | Kembali ke gerbang dengan orang lengkap di depan kamera | Palang tidak terbuka dari data pertama | Lulus di laptop, **belum diuji di board** |
+| M3 | Listrik mati lalu menyala | Mode terakhir dibaca dari NVS | Lulus dengan NVS tiruan, **belum diuji di board** |
+| M4 | Perintah yang sama berulang, dan enam isi pesan yang salah | Tidak memutus sambungan dan tidak menulis flash | Lulus di laptop |
+| M5 | ESP32 virtual, broker publik, dan dashboard di browser | Titik baru melapor 2,5 detik setelah diklik ke zona, 4,2 detik saat kembali | Lulus di laptop |
+| M6 | Kamera yang dinyalakan dari dashboard ikut pindah | Kamera lama dilepas dulu, lalu dibuka di titik baru | Lulus dengan proses kamera tiruan |

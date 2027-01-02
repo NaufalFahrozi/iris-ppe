@@ -10,7 +10,7 @@ flowchart LR
     subgraph Input
         CAM[Kamera gerbang / zona]
         BTN[Tombol RESET]
-        SW[Kabel ROLE<br/>gerbang atau zona]
+        SW[Mode tersimpan<br/>gerbang atau zona]
     end
     subgraph Server["Server vision (laptop RTX 4050)"]
         YOLO[YOLO26m + ByteTrack<br/>+ classifier scikit-learn]
@@ -61,7 +61,7 @@ urutan `TANPA_APD`, `TANPA_HELM`, `TANPA_ROMPI`, lalu `PATUH`.
 | OLED SSD1306 128×64 I2C (`board-ssd1306`) | 1 | Rincian di simulasi. **Tidak dipasang di rakitan Stage 4** | Muat empat baris rincian. Di alat asli petugas melihatnya di dashboard dan pekerja melihat LED matrix, jadi OLED tidak punya tugas lagi |
 | LED matrix MAX7219 4-in-1, 32×8 titik merah (rakitan fisik saja) | 1 | Satu kata besar untuk pekerja: SIAP, MASUK, HELM, ROMPI | Huruf OLED terlalu kecil dibaca dari 2,5 m; huruf di layar ini setinggi ±28 mm (hitungan, belum diukur) |
 | Push button (`wokwi-pushbutton`) | 1 (Wokwi: 4) | `RESET` untuk petugas; di Wokwi ditambah `PERSON`, `HELMET`, `VEST` | Mute alarm tetap bisa dilakukan tanpa laptop |
-| Slide switch (`wokwi-slide-switch`) | 2 (rakitan fisik: satu kabel `ROLE`) | `ROLE` (GATE/ZONE); `SOURCE` (LIVE/TEST) hanya di Wokwi | Satu rangkaian bisa mendemokan kedua mode |
+| Slide switch (`wokwi-slide-switch`) | 2 (hanya di Wokwi) | `ROLE` (GATE/ZONE) dan `SOURCE` (LIVE/TEST) | Satu rangkaian bisa mendemokan kedua mode. Di rakitan fisik modenya dipindah dari dashboard |
 | Label teks (`wokwi-text`) | 4 | Keterangan INPUT/OUTPUT dan fungsi slide switch | Hanya visual di Wokwi, agar rangkaian mudah dibaca |
 | Kamera (di luar Wokwi) | 1/titik | Sumber citra server vision | Komponen utama deteksi APD, sekaligus satu-satunya sensor IRIS. Tingkat cahaya juga diukur dari gambar kamera (`frame_brightness`), jadi tidak perlu sensor cahaya terpisah |
 
@@ -69,7 +69,9 @@ Tombol `PERSON/HELMET/VEST` dan kabel `SOURCE` ada di rakitan Stage 3, lalu dica
 tanpa kamera, dan tiga pinnya sekarang dipakai layar pekerja. Menguji tanpa kamera tetap bisa lewat
 `vision/sim_publisher.py`, dan kabelnya dicek dengan build `esp32cek`.
 
-Satu ESP32 per titik (gerbang/zona) dengan `ROLE` tetap. Di rakitan fisik Stage 3, servo mendapat 5 V dari pin `VIN`
+Satu ESP32 menjaga satu titik dalam satu waktu. Di rakitan fisik modenya dipindah dari dashboard lewat topic `mode` dan
+disimpan di NVS, jadi tetap sama setelah listriknya mati; alat yang belum pernah diberi mode menjadi gerbang. Kabel `ROLE`
+(D32) di rakitan Stage 3 tidak dipakai lagi. Di rakitan fisik Stage 3, servo mendapat 5 V dari pin `VIN`
 (USB) dengan elko 16 V di rail 5 V dekat servo, dan buzzer aktif dari kit cukup diberi logika HIGH.
 
 **Kenapa tidak ada sensor tambahan (keputusan 2026-12-04):** IRIS adalah gerbang APD berbasis kamera. PIR, LDR,
@@ -86,7 +88,7 @@ urutan pin dari atas ke bawah, sehingga kabel tidak saling silang (lihat `firmwa
 
 | GPIO | Sisi | Arah | Terhubung ke | Catatan |
 |---|---|---|---|---|
-| 32 | kiri | Input, pull-up internal | Kabel `ROLE` ke GND | Tersambung = GATE, lepas = ZONE |
+| 32 | kiri | – | Tidak dipakai | Wokwi: switch `ROLE`, kiri = GATE, kanan = ZONE |
 | 25 | kiri | Output | Layar pekerja, DIN | Wokwi: tombol `PERSON` |
 | 26 | kiri | Output | Layar pekerja, CS | Wokwi: tombol `HELMET` |
 | 27 | kiri | Output | Layar pekerja, CLK | Wokwi: tombol `VEST` |
@@ -282,7 +284,8 @@ menghitung sendiri sejak pelanggar pertama terlihat (fallback durasi level frame
 
 **Penahan alarm (Stage 4).** Di uji zona 10 Desember alarm sering berkedip: 29 dari 43 event `cleared` terjadi karena
 orang hilang sesaat dari deteksi. Sekarang selama `WARNING`/`ALARM` state tidak turun sebelum semua orang patuh atau
-kamera kosong 2 detik penuh, dan `tanpa_apd` harus bertahan 1 detik sebelum alarm. Memakai helm saja saat alarm
+pelanggarnya tidak terlihat 2 detik penuh. Pelanggar dianggap hilang, bukan sudah lengkap, kalau kamera kosong, ada orang yang
+belum dinilai, atau jumlah orangnya lebih sedikit daripada saat pelanggaran terakhir terlihat. Selain itu, `tanpa_apd` harus bertahan 1 detik sebelum alarm. Memakai helm saja saat alarm
 `tanpa_apd` juga belum memadamkannya. Hasil replay rekaman aslinya ada di `docs/testing-log.md`.
 
 **Mute lewat `RESET` hanya untuk pelanggaran yang sedang berlangsung.** Selama alarm ditahan, orangnya bisa berganti tanpa
@@ -307,7 +310,7 @@ dan membunyikan buzzer lagi dengan batas yang sama seperti biasa: 8 detik, atau 
 | `ZONE_WARN_S` | 3 | Pelanggaran lebih singkat dari ini diabaikan |
 | `ZONE_ALARM_S` | 8 | Batas eskalasi ke alarm |
 | `ZONE_NO_PPE_HOLD_MS` | 1000 | `tanpa_apd` harus bertahan selama ini sebelum alarm |
-| `ZONE_EMPTY_HOLD_MS` | 2000 | Orang hilang dari kamera kurang dari ini tidak mengakhiri peringatan/alarm |
+| `ZONE_EMPTY_HOLD_MS` | 2000 | Pelanggar yang hilang dari kamera kurang dari ini tidak mengakhiri peringatan/alarm, juga kalau di sebelahnya ada orang yang patuh |
 | `STATUS_PERIOD_MS` | 5000 | Publish status periodik |
 | `MATRIX_INTENSITY` | 3 (0–15) | Brightness layar pekerja |
 | `MATRIX_WORD_MS` | 800 | Lama tiap kata saat bergantian |
@@ -330,7 +333,7 @@ Sampai Stage 3 firmware ada di satu `main.cpp` 648 baris. Di Stage 4 dipecah men
 | `detection` | Payload `detection` → `Snapshot`; tidak menyentuh pin atau jaringan |
 | `state_machine` | Aturan pindah state gerbang dan zona |
 | `gate_servo` | Gerakan palang bertahap, dijalankan timer supaya tidak ikut berhenti saat `loop()` tertahan jaringan |
-| `actuators`, `inputs` | LED/buzzer/servo; tombol RESET dan kabel ROLE (tombol simulasi hanya di Wokwi) |
+| `actuators`, `inputs` | LED/buzzer/servo; tombol RESET dan mode gerbang/zona (tombol dan switch simulasi hanya di Wokwi) |
 | `display`, `matrix` | Pilihan kata layar pekerja, dan isi OLED di simulasi; driver MAX7219 |
 | `net_mqtt`, `report` | WiFi, TLS, MQTT; isi payload `status` dan `event` |
 
@@ -368,7 +371,7 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
 - `setup` (sekali) membuat sertifikat, password, dan `firmware/src/local_broker.h`; ketiganya tidak di-commit. `run`
   menyalakan broker. `start-iris.bat` memakainya otomatis kalau `setup` pernah dijalankan. Untuk perintah manual:
   `IRIS_BROKER=local`.
-- Broker ini meminta login. ESP32 (user `node`) hanya boleh membaca `detection`, `override`, dan `heartbeat`, serta
+- Broker ini meminta login. ESP32 (user `node`) hanya boleh membaca `detection`, `override`, `mode`, dan `heartbeat`, serta
   menulis `status`, `event`, dan `trace`.
 - Bridge (`broker/bridge.py`) meneruskan semua topic ke broker publik supaya dashboard jarak jauh dan Wokwi tetap bisa
   ikut. Dari arah sebaliknya hanya `status` dan `event` yang masuk, jadi pesan `PATUH` palsu di broker publik tidak
@@ -386,8 +389,16 @@ gerbang tidak bergantung pada internet dan pesannya tidak memutar lewat server d
 | `<prefix>/<node>/status` | ESP32 → dashboard | 0 / **retain** | `{"ts":...,"node":"gate1","mode":"gate","source":"live","state":"DENIED","gate":"closed","missing":["helmet"],"person_count":2,"violation_s":0.0,"cls":"tanpa_helm","conf":0.91,"driver":"ml"}` |
 | `<prefix>/<node>/event` | ESP32 → dashboard | 0 | `{"ts":...,"node":"gate1","type":"denied","level":2,"missing":["helmet"],"person_count":2,"duration_s":0.0,"cls":"tanpa_helm","conf":0.91}` |
 | `<prefix>/<node>/override` | dashboard/supervisor → ESP32 | 1 | `{"cmd":"reset"}` |
+| `<prefix>/<board>/mode` | dashboard → ESP32 | 1 / **retain** | `{"mode":"gate"}` atau `{"mode":"zone"}`. `<board>` adalah `BOARD_ID` di `config.h` (`board1`), yang juga disebut di `status.board` |
 | `<prefix>/<node>/explain` | server → dashboard | 0 | Alasan keputusan classifier, maks. 2 Hz, lihat di bawah. Opsional dan tidak dibaca ESP32 |
 | `<prefix>/server/heartbeat` | server → ESP32 | 0 | `{"ts":...,"fps":24.5,"source":"vision","node":"gate1"}`; `node` hanya untuk dashboard, ESP32 mengabaikannya |
+
+**Stage 4: pindah mode.** Topic-nya memakai nama alat, bukan nama titik, karena nama titiknya ikut berganti. Saat menerima
+mode baru ESP32 menutup palang, membuang data mode lama, mengirim `{"state":"OFFLINE","moved_to":"zoneA"}` (retain) ke
+`status` titik lama, lalu tersambung ulang sebagai titik baru dalam `FAULT` sampai datanya masuk. Palang tidak terbuka dari
+pesan pertama. `moved_to` membedakan alat yang dipindah dari alat yang rusak: dashboard menulis "Tidak dipakai", bukan
+"Terputus", dan tidak mencatatnya sebagai gangguan. Di broker publik siapa pun bisa mengirim `mode`, sama seperti
+`detection` dan `override`; akibat terburuknya palang tertutup atau zona berhenti terpantau. Broker lokal menolaknya.
 
 **Stage 3: prediksi classifier di `detection`.** Payload `detection` di atas tetap, ditambah field dari classifier
 scikit-learn (`vision/ppe_classifier.py`, rincian di bagian 7):
@@ -484,6 +495,8 @@ ulang dan tidak berkedip. Font dan gambarnya lokal, jadi semua tetap tampil tanp
 
 Aturan tampilannya:
 
+- Titik yang alatnya sedang dipakai di tempat lain menulis `Tidak dipakai` dan menawarkan **Pindahkan alat ke sini**. Kamera yang
+  dinyalakan dari dashboard ikut pindah, kecuali titik tujuannya sudah punya kamera sendiri.
 - Di halaman mana pun, tab Gerbang dan Zona menyebut keadaannya. Alarm, peringatan, dan gangguan mengisi tabnya penuh.
 - **Panel putusan mengikuti `status` dari ESP32, bukan prediksi model.** LED, buzzer, dan teks status di Rincian diturunkan
   dari `state` itu dengan aturan yang sama seperti firmware. Teksnya (`oled_lines` di `view.py`) sama dengan OLED simulasi, jadi

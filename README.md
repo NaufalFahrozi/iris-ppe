@@ -355,8 +355,8 @@ jalan di CPU, hanya jauh lebih lambat.
 | 4 | Dashboard, kameranya dipilih di sana |
 | 5 | Dashboard mode simulasi |
 
-Launcher juga menanyakan ESP32-nya rakitan fisik atau Wokwi. Di rakitan: kabel `ROLE` (D32) ke GND untuk gerbang, dilepas
-untuk zona. Di Wokwi: tekan ▶, geser `SOURCE` ke kiri untuk LIVE, lalu `ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
+Launcher juga menanyakan ESP32-nya rakitan fisik atau Wokwi. Di rakitan: pindahkan alat antara
+gerbang dan zona dengan tombol **Pindahkan alat ke sini** di dashboard. Di Wokwi: tekan ▶, geser `SOURCE` ke kiri untuk LIVE, lalu `ROLE` ke kiri untuk gerbang atau ke kanan untuk zona.
 
 Menjalankan satu per satu, memakai broker lokal, dan merekam data: [docs/menjalankan.md](docs/menjalankan.md).
 
@@ -387,7 +387,7 @@ sampai akhir Stage 3 Rp102.000: servo, kabel jumper, dua rompi, dan elko.
 | LED matrix MAX7219 32×8 | satu kata besar untuk pekerja (Stage 4, belum dipasang) | DIN 25, CS 26, CLK 27 |
 | OLED SSD1306 128×64 (I2C) | rincian untuk petugas | SDA 22, SCL 21 |
 | Push button | `RESET`, mute alarm | GPIO 14 |
-| Kabel `ROLE` | ke GND = gerbang, lepas = zona | GPIO 32 |
+| Kabel `ROLE` (Stage 3) | ke GND = gerbang, lepas = zona. Di Stage 4 diganti tombol di dashboard | GPIO 32 |
 | Elko 16 V | menahan lonjakan arus saat servo bergerak | VIN dan GND, dekat servo |
 
 Nomor pinnya sama dengan [`firmware/src/config.h`](firmware/src/config.h). Panduan dan sketch untuk mengetes komponen satu per

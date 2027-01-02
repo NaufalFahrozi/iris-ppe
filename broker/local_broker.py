@@ -102,6 +102,7 @@ user node
 topic read {prefix}/server/#
 topic read {prefix}/+/detection
 topic read {prefix}/+/override
+topic read {prefix}/+/mode
 topic write {prefix}/+/status
 topic write {prefix}/+/event
 topic write {prefix}/+/trace

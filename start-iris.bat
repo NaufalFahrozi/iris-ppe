@@ -1,6 +1,6 @@
 @echo off
 rem IRIS launcher: double-click, pilih mode dari menu. Dashboard dan vision dibuka di jendela masing-masing.
-rem ESP32: rakitan fisik (kabel ROLE) atau simulasi wokwi.com (tombol play dan slide switch diklik manual).
+rem ESP32: rakitan fisik (modenya dipindah dari dashboard) atau simulasi wokwi.com (tombol play dan slide switch diklik manual).
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 title IRIS Launcher
@@ -43,9 +43,9 @@ set /p "CHOICE=Pilih nomor: "
 set "NODE=gate1"
 set "PREVIEW=8765"
 set "ROLE=GATE (kiri)"
-set "JUMPER=dicolok ke GND"
+set "TAB=Gerbang"
 if "%CHOICE%"=="1" goto :vision
-if "%CHOICE%"=="2" (set "NODE=zoneA" & set "PREVIEW=8766" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & goto :vision)
+if "%CHOICE%"=="2" (set "NODE=zoneA" & set "PREVIEW=8766" & set "ROLE=ZONE (kanan)" & set "TAB=Zona" & goto :vision)
 if "%CHOICE%"=="3" goto :simulator
 if "%CHOICE%"=="4" (call :broker & call :dashboard & goto :end)
 if "%CHOICE%"=="5" (set "DASHARGS=-- --sim" & call :dashboard & goto :end)
@@ -73,7 +73,7 @@ goto :end
 set "NODE=gate1"
 set "SCEN=demo"
 set /p "SIMZ=Mode simulator - 1 = Gerbang, 2 = Zona [Enter = 1]: "
-if "%SIMZ%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "JUMPER=dilepas dari GND" & set "SCEN=zone-escalation")
+if "%SIMZ%"=="2" (set "NODE=zoneA" & set "ROLE=ZONE (kanan)" & set "TAB=Zona" & set "SCEN=zone-escalation")
 call :askesp
 call :broker
 call :dashboard
@@ -121,8 +121,8 @@ exit /b
 :board
 echo.
 echo ---------------- Rakitan fisik ESP32 ----------------
-echo  1. Colok ESP32 ke USB, tunggu OLED menulis "IRIS %NODE% [LIVE]"
-echo  2. Kabel ROLE di D32 %JUMPER%
+echo  1. Colok ESP32 ke USB, tunggu layarnya menyala
+echo  2. Alatnya masih di titik lain? Dashboard, tab %TAB%, klik "Pindahkan alat ke sini"
 echo  3. Hotspot WiFi harus 2,4 GHz dan WPA2, ESP32 tidak bisa 5 GHz
 echo ------------------------------------------------------
 exit /b
