@@ -49,6 +49,7 @@ STATE_VIEW = {
     "ALARM": ("stop", "Alarm"),
     "FAULT": ("fault", "Kamera mati"),
     "OFFLINE": ("off", "Terputus"),
+    "MOVED": ("idle", "Tidak dipakai"),  # alatnya dipindah ke titik lain, bukan rusak (store.normalize_status)
 }
 EVENT_LABEL = {"granted": "Izin masuk", "denied": "Ditolak", "warning": "Peringatan", "alarm": "Alarm",
                "cleared": "Selesai", "fault": "Kamera mati", "recovered": "Kamera kembali",

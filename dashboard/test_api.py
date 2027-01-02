@@ -267,6 +267,43 @@ def test_camera_routes(app, _api, hub):
         hub.inputs = real
 
 
+def test_move_route(app, _api, hub):
+    sent, moved = [], []
+
+    class FakeMqtt:
+        def send_mode(self, board, mode):
+            sent.append((board, mode))
+            return True
+
+    class FakeInputs:
+        def move(self, source, target):
+            moved.append((source, target))
+
+    store = api_module.Store(log_csv=False)
+    real_get, real_inputs = hub.get, hub.inputs
+    hub.get, hub.inputs = lambda mode: (store, FakeMqtt()), FakeInputs()
+    try:
+        c, hdr = make_client(app), {"Origin": "http://127.0.0.1:8501"}
+        nothing = c.post("/iris/move", json={"node": "zoneA"}, headers=hdr).json()
+        assert not nothing["ok"] and nothing["why"] and not sent
+        store.ingest("gate1", "status", {"state": "IDLE", "board": "board1"})
+        assert c.post("/iris/move", json={"node": "zoneA"}, headers=hdr).json() == {"ok": True, "why": None}
+        assert sent == [("board1", "zone")] and moved == [("gate1", "zoneA")]
+        assert not c.post("/iris/move", json={"node": "gate1"}, headers=hdr).json()["ok"], "sudah di sana"
+        store.ingest("gate1", "status", {"state": "OFFLINE", "moved_to": "zoneA"})
+        store.ingest("zoneA", "status", {"state": "NORMAL", "board": "board1"})
+        assert c.post("/iris/move", json={"node": "gate1"}, headers=hdr).json()["ok"] and sent[-1] == ("board1", "gate")
+        count = len(sent)
+        for body in ({"node": "gate9"}, {"node": ["gate1"]}, {}, []):
+            assert c.post("/iris/move", json=body, headers=hdr).status_code == 400, body
+        assert c.post("/iris/move", json={"node": "zoneA"}).status_code == 403
+        remote = make_client(app, client=("192.168.1.9", 5))
+        assert remote.post("/iris/move", json={"node": "zoneA"}, headers=hdr).status_code == 403
+        assert len(sent) == count
+    finally:
+        hub.get, hub.inputs = real_get, real_inputs
+
+
 def test_malformed_and_non_object_post_bodies_do_not_500(app, _api, _hub):
     c = make_client(app)
     hdr = {"Origin": "http://127.0.0.1:8501", "Content-Type": "application/json"}

@@ -8,6 +8,8 @@ import { NO_PEOPLE_LABEL, pickSample, SAMPLE_LABEL } from "./samples.js";
 const LED_NAME = { green: "Hijau", yellow: "Kuning", red: "Merah" };
 const TONE_NADA = { ok: "hijau", stop: "merah", warn: "kuning", idle: "netral", fault: "gangguan", off: "gangguan", none: "gangguan" };
 
+const MOVE_MS = 40000;  // putus dari titik lama, sambung ulang TLS, lalu status pertama; biasanya jauh lebih cepat
+
 const MARKUP = `
 <div class="live-wrap">
   <main class="pantau">
@@ -26,6 +28,7 @@ const MARKUP = `
       <p class="aksi"></p>
       <div class="tmbl">
         <button type="button" class="tombol" data-diam hidden></button>
+        <button type="button" class="tombol" data-pindah hidden></button>
         <button type="button" class="taut" data-rinci>Rincian</button>
       </div>
       <p class="hanyahp"></p>
@@ -48,6 +51,7 @@ export function createLive(actions) {
   let paused = false;
   let detailsOpen = false;
   let lastDetailsDraw = 0;
+  let moving = null;  // { node, until }: perintah pindah sudah dikirim, alatnya belum melapor dari titik ini
 
   const preview = createPreview($(".shot canvas"), {
     onChange(on) {
@@ -85,6 +89,13 @@ export function createLive(actions) {
     else actions.openCameras(node);
   });
   for (const sel of ["[data-pilih]", "[data-ganti]"]) $(sel).addEventListener("click", () => actions.openCameras(node));
+
+  $("[data-pindah]").addEventListener("click", async () => {
+    const mine = moving = { node, until: Date.now() + MOVE_MS };
+    syncMove();
+    if (!(await actions.move(mine.node)) && moving === mine) moving = null;
+    syncMove();
+  });
 
   $("[data-rinci]").addEventListener("click", () => {
     if (lastData) showDetails(lastData);
@@ -128,6 +139,7 @@ export function createLive(actions) {
       btn.hidden = !d.board.can_reset || !actions.control;
       nowKey = [d.node, d.board.title, ...Object.values(d.board.ppe)].join("|");
       syncHush();
+      syncMove();
 
       renderPeople(d);
       renderCamera(d);
@@ -161,6 +173,21 @@ export function createLive(actions) {
     const btn = $("[data-diam]");
     btn.disabled = done;
     text(btn, done ? "Bunyi diam sampai pelanggaran ini selesai" : "Diamkan bunyi");
+  }
+
+  function syncMove() {
+    const d = lastData;
+    if (!d) return;
+    if (moving?.node === d.node && !d.can_move && d.device.known) moving = null;  // sudah melapor dari sini
+    if (moving && Date.now() > moving.until) {
+      if (moving.node === d.node) actions.toast("Alatnya belum pindah. Cek apakah alatnya masih menyala.");
+      moving = null;
+    }
+    const busy = moving?.node === d.node;
+    const btn = $("[data-pindah]");
+    btn.hidden = !actions.control || !(d.can_move || busy);
+    btn.disabled = busy;
+    text(btn, busy ? "Memindahkan alat" : "Pindahkan alat ke sini");
   }
 
   function renderCamera(d) {
@@ -228,6 +255,7 @@ export function createLive(actions) {
   // Kotak gambar yang kosong menyebut sebabnya dan tombol untuk membetulkannya.
   function offerCamera(d, input) {
     const say = $(".mati span");
+    if (d.moved) return text(say, "Tidak ada gambar");  // kameranya ikut pindah bersama alatnya
     if (!input || (input.state === "mati" && d.camera.live)) return text(say, "Tidak ada gambar");
     const place = d.mode === "zone" ? "zona" : "gerbang";
     text(say, input.state === "mati" ? `Kamera ${place} belum dinyalakan`
@@ -404,7 +432,7 @@ export function createLive(actions) {
         box.replaceChildren(html(`<div class="lajur-gerbang"><div class="palang"></div><div class="tiang"></div><p class="kata"></p></div>`));
       }
       const pos = d.gate.position;
-      let kata = "Posisi palang tidak diketahui";
+      let kata = d.moved ? "Tidak ada alat di gerbang" : "Posisi palang tidak diketahui";
       if (pos === "open") {
         kata = d.timer ? `Palang terbuka, menutup dalam ${d.timer.value} detik` : "Palang terbuka";
       } else if (pos === "closed") {
@@ -420,7 +448,7 @@ export function createLive(actions) {
     const box = $(".isilajur");
     const z = d.zone;
     if (!z.known) {
-      const msg = d.board.tone === "fault" ? "Hitungan berhenti selama kamera mati" : "Status zona tidak diketahui";
+      const msg = d.board.tone === "fault" ? "Hitungan berhenti selama kamera mati" : d.moved ? "Tidak ada alat di zona" : "Status zona tidak diketahui";
       if (!box.querySelector(".tenang")) box.replaceChildren(html(`<p class="tenang"></p>`));
       text(box.querySelector(".tenang"), msg);
       return;

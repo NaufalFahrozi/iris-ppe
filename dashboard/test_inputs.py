@@ -46,6 +46,19 @@ class Bench:
         return [(n, c) for n, c, p in self.started if p.poll() is None]
 
 
+def test_camera_moves_with_the_box(b):
+    assert b.inputs.move("gate1", "zoneA") is None and not b.started, "tidak ada kamera yang bisa dibawa"
+    b.inputs.choose("gate1", "Webcam")
+    b.wait("gate1", "nyala")
+    assert b.inputs.move("gate1", "zoneA") is None
+    assert b.wait("zoneA", "nyala")["camera"] == "Webcam" and b.inputs.status("gate1")["state"] == "mati"
+    assert b.alive() == [("zoneA", "Webcam")] and not b.overlap
+    b.inputs.choose("gate1", "Kamera HP")
+    b.wait("gate1", "nyala")
+    assert b.inputs.move("zoneA", "gate1") is None
+    assert sorted(b.alive()) == [("gate1", "Kamera HP"), ("zoneA", "Webcam")], "titik yang punya kamera sendiri tidak diganggu"
+
+
 def test_choose_switch_and_turn_off(b):
     assert b.inputs.status("gate1")["state"] == "mati" and not b.started, "tidak ada kamera yang menyala sendiri"
     assert b.inputs.choose("gate1", "Webcam") is None

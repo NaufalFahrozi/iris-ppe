@@ -9,6 +9,7 @@ Semua kalimat dan keputusan tampilan dibuat di sini, bukan di JavaScript, supaya
 
 import json
 import math
+import re
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -62,6 +63,9 @@ def load_metrics(path: Path = METRICS_JSON) -> dict:
         return {}
 
 
+AWAY = (None, "OFFLINE", "MOVED")  # tidak ada alat yang sedang bekerja di titik ini
+
+
 def is_sim(snap: dict, node: str) -> bool:
     """True kalau datanya buatan: mode simulasi dashboard, atau sim_publisher.py di jalur live."""
     hb, pred = snap["heartbeat"] or {}, snap["latest_prediction"].get(node) or {}
@@ -77,7 +81,21 @@ def node_state(snap: dict, node: str, now: float) -> str | None:
         return None
     if snap.get("broker") is False:
         return "OFFLINE"
+    if s.get("state") == "MOVED":  # kabar terakhir titik ini; tetap berlaku sampai alatnya kembali
+        return "MOVED"
     return str(s.get("state", "OFFLINE")) if now - s["_rx"] <= STATUS_STALE_S else "OFFLINE"
+
+
+def movable(snap, node, now) -> tuple[str, str] | None:
+    """(alat, titik asalnya) yang bisa dipindah ke `node`, kalau di sini sedang tidak ada alat yang bekerja."""
+    if node_state(snap, node, now) not in AWAY:
+        return None
+    for other, status in snap["nodes"].items():
+        board = status.get("board") or ""
+        # Nama alat dipakai sebagai topic, dan statusnya datang dari broker publik
+        if other != node and re.fullmatch(r"[\w-]{1,24}", board) and node_state(snap, other, now) not in AWAY:
+            return board, other
+    return None
 
 
 def state_since(snap, node, state, now) -> float | None:
@@ -103,7 +121,7 @@ def camera_trusted(snap, node, now) -> bool:
 def violation_seconds(state, status, pred) -> float:
     """Lama pelanggaran zona. Dari detection lebih segar (±5 Hz) daripada status ESP32 (saat berubah / tiap 5 s), kecuali
     saat orangnya baru hilang: detection sudah kembali ke 0 sedangkan ESP32 masih menahan alarmnya."""
-    gone = pred and pred["cls"] == "KOSONG" and state in ("WARNING", "ALARM")
+    gone = pred and pred["cls"] in ("KOSONG", "PATUH") and state in ("WARNING", "ALARM")
     return number(pred.get("violation_s") if pred and not gone else status.get("violation_s")) or 0.0
 
 
@@ -169,9 +187,10 @@ def build(snap: dict, node: str, now: float, *, preview_ports=(), metrics: dict 
         "people": spots, "recent": recent(snap["recent"], node, state),
         "since": time.strftime("%H.%M", time.localtime(snap["started"])),
         "dark": dark, "timer": _timer(state, violation, held),
-        "gate": {"position": status.get("gate") if state not in (None, "OFFLINE") else None},
+        "gate": {"position": status.get("gate") if state not in AWAY else None},
+        "moved": state == "MOVED", "can_move": movable(snap, node, now) is not None,
         "zone": {"warn": ZONE_WARN_S, "alarm": ZONE_ALARM_S, "seconds": violation, "early": _early_alarm(state, violation, held),
-                 "known": state not in (None, "OFFLINE", "FAULT")},
+                 "known": state not in (*AWAY, "FAULT")},
         "doubt": "Belum pasti" if dark else None,  # pengganti "Lengkap" di atas orangnya
         "camera": _camera(persons, live, light, now, list(preview_ports)),
         "explain": _explain(explain, spots, pred),
@@ -201,6 +220,9 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     if state is None:
         return board("Belum ada data", f"{box} belum mengirim kabar",
                      "Nyalakan alat dan kameranya, atau pilih Simulasi di menu kanan atas.")
+    if state == "MOVED":
+        here, there = ("zona", "gerbang") if zone else ("gerbang", "zona")
+        return board(f"{here.capitalize()} tidak aktif", f"Alatnya sedang dipakai di {there}", "Satu alat hanya bisa menjaga satu titik.")
     if state == "OFFLINE":
         return board("Zona tidak terpantau" if zone else "Palang tidak terpantau",
                      "Awasi zona langsung" if zone else "Tahan antrean, jangan tinggalkan palang",
@@ -275,6 +297,9 @@ def _board(zone, state, status, persons, violation, vision, spots=(), since=None
     if cls == "KOSONG" and state in ("WARNING", "ALARM"):  # masa tunggu ZONE_EMPTY_HOLD_MS di firmware
         return board("Peringatan" if state == "WARNING" else "Alarm", "Orangnya baru saja hilang dari kamera",
                      f"Berhenti sendiri kalau zona tetap kosong {ZONE_EMPTY_S:.0f} detik.")
+    if cls == "PATUH" and state in ("WARNING", "ALARM"):  # sama, tapi masih ada orang lain yang lengkap
+        return board("Peringatan" if state == "WARNING" else "Alarm", "Pelanggarnya baru saja hilang dari kamera",
+                     f"Berhenti sendiri kalau tidak terlihat lagi selama {ZONE_EMPTY_S:.0f} detik.")
     worn = where or (f"{item} tidak dipakai" if item else f"Kelas tidak dikenal: {cls or '-'}")
     call = f"Hubungi pengawas zona. Orangnya keluar dulu, lalu {need}." if where else "Hubungi pengawas zona."
     if state == "WARNING":
@@ -395,7 +420,9 @@ def health(snap, node, now, broker=None, camera_input=None) -> dict:
             {"tone": "bad", "text": "Broker terputus, cek internet"}
     camera = vision_chip(snap, node, now)[1] == "ok"
     state = node_state(snap, node, now)
-    board = state not in (None, "OFFLINE")
+    if state == "MOVED":
+        return {"tone": "ok", "text": f"Alat dipakai di {'zona' if node.startswith('gate') else 'gerbang'}"}
+    board = state not in AWAY
     if board and (camera_input or {}).get("state") == "menyiapkan":  # data kamera lama masih segar beberapa detik
         return {"tone": "wait", "text": "Kamera sedang disiapkan"}
     if camera and board:
@@ -413,7 +440,7 @@ def health(snap, node, now, broker=None, camera_input=None) -> dict:
 
 def _ppe(state, missing, count):
     """Helm/rompi orang terburuk menurut ESP32: "ok", "missing", atau "unknown"."""
-    if state in (None, "OFFLINE", "FAULT") or not count:
+    if state in (*AWAY, "FAULT") or not count:
         return {"helmet": "unknown", "vest": "unknown"}
     return {k: "missing" if k in missing else "ok" for k in ("helmet", "vest")}
 
@@ -499,7 +526,7 @@ def _no_probs():
 
 def _device(zone, node, state, status, now, sim=False, pred=None):
     """Output alat menurut tabel state di docs/design.md 4.1-4.2. ESP32 hanya melaporkan state, palang, dan kelas."""
-    if state in (None, "OFFLINE"):
+    if state in AWAY:
         age = now - status["_rx"] if "_rx" in status else None
         return {"known": False, "age": None if age is None or age > 3000 else f"Status terakhir {age:.0f} detik lalu"}
     leds = {"GRANTED": "green", "NORMAL": "green", "WARNING": "yellow", "FAULT": "yellow", "DENIED": "red",
@@ -549,6 +576,8 @@ def summary(snap, node, now) -> dict:
     state = node_state(snap, node, now)
     tone, label = STATE_VIEW.get(state, ("off", "Belum ada data" if state is None else state))
     item = missing_text((snap["nodes"].get(node) or {}).get("missing"))
+    if state == "MOVED":
+        return {"tone": tone, "label": label, "reason": ""}
     if tone in ("ok", "idle") and not camera_trusted(snap, node, now):
         tone, label = "warn", "Gambar terhenti"
     elif tone in ("ok", "idle") and is_dark(snap, node, now):

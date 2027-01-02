@@ -99,11 +99,12 @@ def _count(value) -> int:
 
 def normalize_status(data: dict) -> dict:
     """Broker publik bisa ditulisi siapa pun. Isi yang jenisnya salah dibuang, bukan membuat halaman error."""
-    return {**data, "state": str(data.get("state") or "OFFLINE"), "cls": str(data.get("cls") or ""),
+    moved = _text(data.get("moved_to"))
+    return {**data, "state": "MOVED" if moved else str(data.get("state") or "OFFLINE"), "moved_to": moved, "cls": str(data.get("cls") or ""),
             "missing": normalize_missing(data.get("missing")),
             "person_count": _count(data.get("person_count")),
             "violation_s": number(data.get("violation_s")) or 0.0, "conf": number(data.get("conf")),
-            **{k: _text(data.get(k)) for k in ("gate", "driver", "source", "held")}}
+            **{k: _text(data.get(k)) for k in ("gate", "driver", "source", "held", "board")}}
 
 
 def normalize_event(data: dict) -> dict:
@@ -310,6 +311,13 @@ class MqttSource:
             return False
         iris_mqtt.publish_json(self.client, iris_mqtt.topic(node, "override"), {"cmd": "reset", "by": "dashboard"},
                                qos=1)
+        return True
+
+    def send_mode(self, board: str, mode: str) -> bool:
+        """Retained, supaya alat yang sedang mati ikut pindah begitu menyala. Topic-nya milik alat, bukan titiknya."""
+        if not self.connected:
+            return False
+        iris_mqtt.publish_json(self.client, iris_mqtt.topic(board, "mode"), {"mode": mode}, qos=1, retain=True)
         return True
 
     def close(self):

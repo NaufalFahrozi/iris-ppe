@@ -8,6 +8,7 @@
     GET  /iris/cameras                       kamera yang tercolok di laptop ini
     POST /iris/camera {"node","camera"}      menyalakan, mengganti, atau mematikan (null) kamera satu titik
     POST /iris/reset  {"node","mode"}        mendiamkan buzzer
+    POST /iris/move   {"node"}               memindahkan alat (dan kameranya) ke titik ini
     POST /iris/scene  {"scene"}              menahan satu keadaan di mode simulasi
     GET  /iris/ui/...                        file tampilan (dashboard/ui)
 
@@ -116,14 +117,14 @@ class Api:
         ports = [] if mode == "sim" else [chosen["port"]] if chosen and chosen["port"] else self.hub.opt.preview_port
         data = view.build(snap, node, now, preview_ports=ports, metrics=view.load_metrics(), camera_input=chosen)
         fps = view.fps(snap, node, now)
-        on = sum(view.node_state(snap, n, now) not in (None, "OFFLINE") for n in self.hub.opt.nodes)
+        on = sum(view.node_state(snap, n, now) not in view.AWAY for n in self.hub.opt.nodes)
         points = []
         for n in self.hub.opt.nodes:
             st = view.node_state(snap, n, now)
             points.append({
                 "node": n, "title": NODE_TITLE[n], "short": NODE_SHORT[n],
                 "mode": "gate" if n.startswith("gate") else "zone",
-                "seen": n in snap["nodes"], "alive": st not in (None, "OFFLINE"),
+                "seen": n in snap["nodes"], "alive": st not in view.AWAY,
                 "seconds": self._point_seconds(snap, n, st, now),
                 **view.summary(snap, n, now),
             })
@@ -220,6 +221,20 @@ class Api:
         why = await run_in_threadpool(self.hub.inputs.choose, node, name)
         return JSONResponse({"ok": why is None, "why": why})
 
+    async def move(self, request):
+        """Satu alat, dua titik: alat yang sedang dipakai di titik lain dipindah ke `node`."""
+        body = await self._command(request)
+        if body is None or body.get("node") not in self.hub.opt.nodes:
+            return JSONResponse({"ok": False}, status_code=403 if body is None else 400)
+        node = body["node"]
+        store, source = await self._source("live")
+        found = view.movable({**store.latest(), "broker": self.hub.broker_up(source)}, node, time.time())
+        if not found or not await run_in_threadpool(source.send_mode, found[0], "gate" if node.startswith("gate") else "zone"):
+            return JSONResponse({"ok": False, "why": "Alatnya belum tersambung, jadi belum bisa dipindah."})
+        if found[1] in self.hub.opt.nodes:
+            return JSONResponse({"ok": True, "why": await run_in_threadpool(self.hub.inputs.move, found[1], node)})
+        return JSONResponse({"ok": True, "why": None})
+
     async def scene(self, request):
         body = await self._command(request)
         if body is None or body.get("scene") not in list(SCENES):
@@ -243,6 +258,7 @@ class Api:
                 Route("/iris/csv/{what:str}", self.csv), Route("/iris/model", self.model),
                 Route("/iris/model/laporan", self.report), Route("/iris/reset", self.reset, methods=["POST"]),
                 Route("/iris/cameras", self.cameras), Route("/iris/camera", self.camera, methods=["POST"]),
+                Route("/iris/move", self.move, methods=["POST"]),
                 Route("/iris/scene", self.scene, methods=["POST"]), Mount("/iris/ui", UiFiles(directory=UI))]
 
 

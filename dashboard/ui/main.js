@@ -119,6 +119,12 @@ function start(root, config, host) {
     rekam,
     mode: () => mode,
     chooseCamera,
+    async move(target) {
+      const res = await fetch("/iris/move", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ node: target }) }).catch(() => null);
+      const answer = res ? await res.json().catch(() => ({})) : {};
+      if (!answer.ok || answer.why) toast(answer.why ?? "Alatnya belum bisa dipindah. Coba lagi.");
+      return answer.ok === true;
+    },
     openCameras(target) {
       camerasFocus = target;
       $("#iris-menu").showPopover();

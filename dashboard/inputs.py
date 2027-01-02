@@ -138,6 +138,15 @@ class Inputs:
         threading.Thread(target=self._switch, args=(node, point, camera, turn), daemon=True, name=f"kamera-{node}").start()
         return None
 
+    def move(self, source: str, target: str) -> str | None:
+        """Kamera ikut pindah bersama alatnya. Titik tujuan yang sudah punya kamera sendiri tidak diganggu."""
+        with self.lock:
+            camera, taken = self.points[source].holding, self.points[target].holding
+        if not camera or taken:
+            return None
+        self.choose(source, None)
+        return self.choose(target, camera)
+
     def close(self):
         for node in self.points:
             self.choose(node, None)

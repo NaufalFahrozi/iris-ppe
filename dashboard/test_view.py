@@ -455,6 +455,46 @@ def test_open_gate_waits_for_the_person():
     assert build(s)["timer"] is None
 
 
+def test_moved_box_is_not_a_broken_box():
+    s = store()
+    status(s, "NORMAL", node="zoneA", board="board1")
+    status(s, "OFFLINE", node="zoneA", now=T + 1, moved_to="gate1")
+    status(s, "IDLE", now=T + 5, board="board1")
+    at = T + 6
+    zone, gate = build(s, "zoneA", at), build(s, "gate1", at)
+    assert zone["board"]["title"] == "Zona tidak aktif" and "gerbang" in zone["board"]["reason"], zone["board"]
+    assert zone["moved"] and zone["can_move"] and not zone["zone"]["known"] and not zone["device"]["known"]
+    assert not gate["moved"] and not gate["can_move"]
+    snap = s.latest()
+    assert view.summary(snap, "zoneA", at) == {"tone": "idle", "label": "Tidak dipakai", "reason": ""}
+    assert view.health(snap, "zoneA", at, True)["tone"] == "ok"
+    assert "2 alat" not in view.health(snap, "gate1", at, True)["text"]
+    assert not [e for e in snap["recent"] if e["type"] in ("offline", "online")], "pindah bukan alat rusak"
+    assert view.node_state(snap, "zoneA", T + 9000) == "MOVED", "tidak menjadi basi"
+    assert view.node_state({**snap, "broker": False}, "zoneA", at) == "OFFLINE"
+    status(s, "FAULT", node="zoneA", now=T + 10, board="board1")
+    assert view.node_state(s.latest(), "zoneA", T + 11) == "FAULT"
+
+
+def test_only_a_named_live_box_can_be_moved():
+    for kw, want in (({"board": "board1"}, ("board1", "gate1")), ({}, None), ({"board": "a/b"}, None), ({"board": "+"}, None),
+                     ({"board": "#"}, None), ({"board": 5}, None), ({"board": "x" * 40}, None)):
+        s = store()
+        status(s, "IDLE", **kw)
+        assert view.movable(s.latest(), "zoneA", T + 1) == want, kw
+        assert view.movable(s.latest(), "gate1", T + 1) is None, "sudah di sini"
+        assert view.movable(s.latest(), "zoneA", T + 60) is None, "alatnya sudah tidak ada kabar"
+        assert view.movable({**s.latest(), "broker": False}, "zoneA", T + 1) is None
+
+
+def test_alarm_held_beside_a_compliant_person():
+    s = store()
+    status(s, "ALARM", node="zoneA", cls="patuh", person_count=1, violation_s=9.0)
+    detect(s, [(True, True, 0.0)], node="zoneA")
+    b = build(s, "zoneA")["board"]
+    assert b["title"] == "Alarm" and "hilang dari kamera" in b["reason"] and "tidak dikenal" not in b["reason"], b
+
+
 def test_lost_box_is_logged_once():
     """ESP32 yang mati tidak bisa melapor, jadi dashboard mencatatnya dari Last Will. Putus kedua tidak dobel."""
     s = store()
