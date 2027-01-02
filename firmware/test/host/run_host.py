@@ -201,7 +201,8 @@ def returns_to_test(s) -> bool:
 def compare(base: Path, new: Path, seeds: int, gate_only: bool, no_leds: bool, steady: bool) -> int:
     cases = [(n, s, STEADY_END.get(n, e) if steady else e) for n, s, e in fixed_scenarios() if not steady or n in STEADY_END]
     cases += [(f"random_{i}", *random_scenario(i, gate_only, steady)) for i in range(seeds)]
-    norm = lambda tr: [x for x in tr if not (no_leds and " GPIO " in x)]
+    # Topic mode baru ada sejak 2 Jan; build simulasi membacanya tapi tidak menurutinya
+    norm = lambda tr: [x for x in tr if not (no_leds and " GPIO " in x) and not (" SUB " in x and x.endswith("/mode"))]
     if gate_only:
         cases = [c for c in cases if not any(op.startswith(f"pin {PIN_ROLE} 1") for _, op in c[1].items)]
     if steady:
