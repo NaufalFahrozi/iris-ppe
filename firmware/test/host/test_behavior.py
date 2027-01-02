@@ -91,6 +91,40 @@ def test_zone(exe):
     return bad
 
 
+def test_zone_partner(exe):
+    """Pelanggar hilang sekejap dari deteksi selagi ada orang lain yang patuh (rakitan asli, 2 Jan, 20.40.53-20.41.06)."""
+    OK, BAD = "PATUH", "TANPA_APD"
+
+    def play(*rows):
+        """rows: (durasi_ms, jumlah orang, kelas terburuk[, pending])."""
+        s, t = Scenario(ZONE), 4000
+        for ms, n, cls, *pending in rows:
+            for u in range(t, t + ms, 200):
+                people = [{"id": 1, "helmet": True, "vest": True, "cls": OK, "violation_s": 0}][:n]
+                if cls != OK:
+                    people[-1 if n > 1 else 0:] = [{"id": 2, "helmet": False, "vest": False, "cls": cls, "violation_s": (u - 4000) / 1000}]
+                s.det(u, {"person_count": n, "persons": people, "pending": pending[0] if pending else 0,
+                          "prediction": {"cls": cls, "conf": 0.9, "violation_s": 0 if cls == OK else (u - 4000) / 1000}})
+            t += ms
+        return [(at, k) for at, k in events(run(exe, s.text(t))) if k in ("warning", "alarm", "cleared")]
+
+    kinds = lambda got: [k for _, k in got]
+    real = play((6400, 2, BAD), (1600, 1, OK), (800, 2, BAD), (400, 1, OK), (1200, 2, BAD), (200, 1, OK), (1400, 2, BAD),
+                (200, 1, OK), (4000, 2, BAD), (4000, 1, OK))
+    fixed = play((4000, 2, BAD), (2000, 2, OK))
+    waiting = play((4000, 2, BAD), (1200, 2, OK, 1), (1000, 2, BAD), (2000, 2, OK))
+    alone = play((4000, 1, BAD), (2000, 1, OK))
+    joined = play((4000, 1, BAD), (2000, 2, OK))
+    return report("pelanggar hilang di samping orang patuh", [
+        ("urutan asli 2 Jan: alarm menyala sekali dan selesai sekali", kinds(real) == ["alarm", "cleared"], real),
+        ("selesai 2 s setelah pelanggarnya benar-benar pergi", bool(real) and 22200 <= real[-1][0] <= 22300, real[-1:]),
+        ("jumlah orang tetap dan semua lengkap: selesai saat itu juga", kinds(fixed) == ["alarm", "cleared"] and fixed[-1][0] <= 8060, fixed),
+        ("masih ada yang belum dinilai: alarm ditahan", kinds(waiting) == ["alarm", "cleared"], waiting),
+        ("sendirian lalu lengkap: selesai saat itu juga", kinds(alone) == ["alarm", "cleared"] and alone[-1][0] <= 8060, alone),
+        ("orang patuh datang: tidak menahan alarm", kinds(joined) == ["alarm", "cleared"] and joined[-1][0] <= 8060, joined),
+    ])
+
+
 def leds_at(trace, t):
     pins = {}
     for x in trace:
@@ -702,7 +736,7 @@ def test_without_oled(board, with_oled):
 
 
 def main(exe, local_exe=None, board_exe=None, direct_exe=None, oled_exe=None) -> int:
-    bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
+    bad = test_invalid(exe) + test_zone(exe) + test_zone_partner(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
     bad += test_hold(exe) + test_ack_hidden(exe) + test_rollover_zero(exe)

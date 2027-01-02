@@ -79,19 +79,25 @@ static bool alarmDue() {
   return noPpe || violationSeconds() >= ZONE_ALARM_S;
 }
 
+// Semua yang terlihat patuh, tapi belum tentu pelanggarnya sudah lengkap: bisa jadi cuma tidak terdeteksi sekejap
+static bool violatorMissing() {
+  return currentRule().gate == GateAct::IDLE || app.snap.pending > 0 || app.snap.personCount < app.violationPersons;
+}
+
 // Aksi zona juga dari baris kelas; ESCALATE memakai durasi pelanggaran (kebijakan eskalasi, bukan klasifikasi).
 // Deteksi yang berkedip tidak boleh menyalakan atau memadamkan alarm: selama peringatan/alarm, state hanya turun
-// kalau semua orang patuh, atau kamera benar-benar kosong selama ZONE_EMPTY_HOLD_MS.
+// kalau semua orang patuh, atau pelanggarnya tidak terlihat lagi selama ZONE_EMPTY_HOLD_MS.
 static State evaluateZone() {
   bool alerting = app.state == State::WARNING || app.state == State::ALARM;
   ZoneAct act = currentRule().zone;
   if (act != ZoneAct::ALARM) app.noPpeSinceMs = 0;
   if (act == ZoneAct::NORMAL) {
-    if (alerting && currentRule().gate == GateAct::IDLE && heldFor(app.emptySinceMs) < ZONE_EMPTY_HOLD_MS) return app.state;
+    if (alerting && violatorMissing() && heldFor(app.emptySinceMs) < ZONE_EMPTY_HOLD_MS) return app.state;
     app.violationStartMs = app.emptySinceMs = 0;
     return State::NORMAL;
   }
   app.emptySinceMs = 0;
+  app.violationPersons = app.snap.personCount;
   if (app.violationStartMs == 0) app.violationStartMs = millis();
 
   float longest = max(violationSeconds(), app.snap.longestViolationS);  // bisa orang lain, bukan yang terberat
