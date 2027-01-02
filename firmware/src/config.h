@@ -6,13 +6,17 @@
 // layar pekerja.
 #ifdef IRIS_WOKWI
 #define IRIS_TEST_INPUTS
+#define IRIS_OLED  // OLED hanya ada di simulasi; alat asli memakai LED matrix dan dashboard
 #endif
 
 // ---- Pin (lihat docs/design.md bagian 3): input di sisi kiri board, output di sisi kanan ----
 // Output (sisi kanan, urut dari atas)
 constexpr int PIN_BUZZER = 23;
+#ifdef IRIS_OLED
 constexpr int PIN_SDA = 22;
 constexpr int PIN_SCL = 21;
+constexpr int OLED_ADDR = 0x3C;
+#endif
 constexpr int PIN_SERVO = 19;
 constexpr int PIN_LED_GREEN = 18;
 constexpr int PIN_LED_YELLOW = 17;
@@ -92,7 +96,6 @@ constexpr int SERVO_OPEN_DEG = 90;
 #endif
 constexpr unsigned long GATE_MOVE_MS = IRIS_GATE_MOVE_MS;  // lama palang naik atau turun; 0 = langsung lompat (cara lama)
 constexpr int BUZZER_FREQ_HZ = 2000;
-constexpr int OLED_ADDR = 0x3C;
 constexpr bool MATRIX_DIN_LEFT = false;              // true kalau konektor DIN layar di kiri dilihat dari depan
 constexpr int MATRIX_INTENSITY = 3;                  // 0-15; arus naik bersama angka ini, USB dibagi dengan servo
 constexpr unsigned long MATRIX_WORD_MS = 800;        // lama tiap kata saat bergantian

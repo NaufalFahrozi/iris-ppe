@@ -1,6 +1,6 @@
-// OLED SSD1306 128x64 (status untuk petugas) dan kata untuk layar pekerja.
+// Kata untuk layar pekerja, dan OLED SSD1306 128x64 di simulasi (IRIS_OLED).
 #pragma once
 
 void beginDisplay();
 void drawWorkerDisplay();  // layar besar untuk pekerja
-void drawDisplay();  // hanya menggambar kalau isinya berubah
+void drawDisplay();  // OLED, hanya digambar kalau isinya berubah; kosong di alat asli

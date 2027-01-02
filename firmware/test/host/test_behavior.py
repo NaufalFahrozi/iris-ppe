@@ -649,12 +649,27 @@ def test_smooth_servo(smooth, direct):
         ("tutup di tengah gerakan: langsung berbalik", 0 < peak < 90 and down[0][1] < peak and down[0][0] - denied <= 40
          and all(a[1] >= b[1] for a, b in zip(down, down[1:])) and down[-1][1] == 0, (peak, denied, down[:2])),
         ("tetap menutup selagi TLS menahan loop()", shut - fault <= 540 and shut < blocked, (fault, shut, blocked)),
-        ("log, MQTT, LED, OLED, layar sama dengan servo yang lompat", same == 60, same),
+        ("log, MQTT, LED, layar sama dengan servo yang lompat", same == 60, same),
         ("selalu berakhir di posisi yang diperintahkan", worst == 0, worst),
     ])
 
 
-def main(exe, local_exe=None, board_exe=None, direct_exe=None) -> int:
+def test_without_oled(board, with_oled):
+    """Alat asli tidak memasang OLED: selain isi OLED, semua output-nya harus sama persis."""
+    same = titles = drawn = 0
+    for seed in range(60):
+        text = (lambda s: s[0].text(s[1]))(random_scenario(seed))
+        a, b = run(board, text), run(with_oled, text)
+        drawn += sum(" OLED " in x for x in a)
+        titles += sum(" OLED " in x for x in b)
+        same += a == [x for x in b if " OLED " not in x]
+    return report("alat asli tanpa OLED", [
+        ("tidak ada perintah ke OLED", drawn == 0 and titles > 0, (drawn, titles)),
+        ("log, MQTT, LED, buzzer, palang, layar sama dengan versi ber-OLED", same == 60, same),
+    ])
+
+
+def main(exe, local_exe=None, board_exe=None, direct_exe=None, oled_exe=None) -> int:
     bad = test_invalid(exe) + test_zone(exe) + test_leds(exe) + test_disconnect(exe, local_exe) + test_ack(exe)
     bad += test_zone_reconnect(exe) + test_random_gate(exe)
     bad += test_backlog(exe) + test_test_mode(exe, local_exe) + test_rollover(exe) + test_masked_violation(exe)
@@ -666,4 +681,6 @@ def main(exe, local_exe=None, board_exe=None, direct_exe=None) -> int:
         bad += test_board_build(board_exe)
     if direct_exe:
         bad += test_smooth_servo(board_exe, direct_exe)
+    if oled_exe:
+        bad += test_without_oled(board_exe, oled_exe)
     return 1 if bad else 0

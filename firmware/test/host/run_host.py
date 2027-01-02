@@ -54,9 +54,10 @@ def export_rev(rev: str, dest: Path) -> None:
 
 DIRECT_SERVO = "-DIRIS_GATE_MOVE_MS=0"  # logic diuji dengan servo yang langsung lompat; gerak bertahap punya ujinya sendiri
 TEST_INPUTS = "-DIRIS_TEST_INPUTS"  # mode TEST (tombol) dipakai banyak skenario; versi rakitan fisik diuji terpisah
+OLED = "-DIRIS_OLED"  # cuma ada di simulasi; trace-nya dipakai untuk membandingkan dengan versi lama
 
 
-def build(src: Path, exe: Path, flags=(TEST_INPUTS,)) -> Path:
+def build(src: Path, exe: Path, flags=(TEST_INPUTS, OLED)) -> Path:
     cmd = ["g++", "-std=gnu++17", "-O1", "-DARDUINOJSON_ENABLE_ARDUINO_STRING=1", *flags, f"-I{HERE / 'mock'}",
            f"-I{json_include()}", f"-I{src}", str(HERE / "harness.cpp"), *map(str, sorted(src.glob("*.cpp"))), "-o", str(exe)]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -271,16 +272,18 @@ def main() -> None:
             if "IRIS_GATE_EMPTY_HOLD_MS" not in (tmp / "base" / "config.h").read_text(encoding="utf-8"):
                 flags.append("-DIRIS_GATE_EMPTY_HOLD_MS=0")  # firmware Stage 3 belum punya jeda ini
         flags.append(DIRECT_SERVO)
-        jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, *flags])]
+        jobs = [(tmp / "new", tmp / "new.exe", [TEST_INPUTS, OLED, *flags])]
         if not args.base and (tmp / "new" / "brokers.h").exists():  # varian dengan broker lokal, isinya karangan
             shutil.copytree(tmp / "new", tmp / "lokal")
             (tmp / "lokal" / "local_broker.h").write_text(FAKE_LOCAL_BROKER, encoding="ascii")
-            jobs.append((tmp / "lokal", tmp / "lokal.exe", [TEST_INPUTS, *flags]))
+            jobs.append((tmp / "lokal", tmp / "lokal.exe", [TEST_INPUTS, OLED, *flags]))
             if (tmp / "new" / "matrix.cpp").exists():
                 physical = [f for f in flags if f != DIRECT_SERVO]
                 jobs.append((tmp / "new", tmp / "alat.exe", physical))  # persis firmware rakitan fisik
                 if (tmp / "new" / "gate_servo.cpp").exists():
                     jobs.append((tmp / "new", tmp / "lompat.exe", flags))  # pembanding untuk uji gerak bertahap
+                if "IRIS_OLED" in (tmp / "new" / "config.h").read_text(encoding="utf-8"):
+                    jobs.append((tmp / "new", tmp / "oled.exe", [OLED, *physical]))  # pembanding: alat asli + OLED
         if args.base:
             jobs.append((tmp / "base", tmp / "base.exe"))
         with ThreadPoolExecutor(3) as pool:

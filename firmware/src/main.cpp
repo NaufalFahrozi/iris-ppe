@@ -50,7 +50,7 @@ void loop() {
 
   updateIndicators();
   drawWorkerDisplay();
-  if (millis() - lastDisplayMs > DISPLAY_PERIOD_MS) {  // perbarui durasi di OLED (hanya digambar jika berubah)
+  if (millis() - lastDisplayMs > DISPLAY_PERIOD_MS) {  // perbarui durasi di OLED simulasi (hanya digambar jika berubah)
     lastDisplayMs = millis();
     drawDisplay();
   }

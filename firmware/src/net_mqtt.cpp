@@ -115,6 +115,8 @@ static bool wifiReady(unsigned long now) {
   if (wifiUp) {
     wifiUp = false;
     Serial.println("[NET] wifi lost");
+    tlsClient.stop();   // sesi lama tidak dipakai lagi: begitu WiFi kembali, langsung sambung baru
+    mqtt.connected();   // PubSubClient baru mencatat sesinya putus kalau ditanya
   }
   if (lastWifiAttemptMs == 0 || now - lastWifiAttemptMs > 2 * NET_RETRY_MS) {
     lastWifiAttemptMs = now;

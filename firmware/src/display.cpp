@@ -1,11 +1,13 @@
 #include "display.h"
 
+#include "app.h"
+#include "matrix.h"
+
+#ifdef IRIS_OLED
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
 
-#include "app.h"
-#include "matrix.h"
 #include "net_mqtt.h"
 
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
@@ -92,6 +94,10 @@ void drawDisplay() {
   oled.print(line2);
   oled.display();
 }
+#else
+void beginDisplay() { beginMatrix(); }
+void drawDisplay() {}
+#endif
 
 // Satu kata sekali tampil, supaya hurufnya setinggi layar. Yang kurang ditampilkan bergantian: PAKAI, HELM, ROMPI.
 static const char* workerWord() {
